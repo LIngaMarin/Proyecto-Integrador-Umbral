@@ -84,6 +84,37 @@ class AutenticacionHttpTests {
         assertEquals(400,login("alumno.demo","x".repeat(129)).statusCode())
     }
 
+    @Test
+    fun `Android inicia sesion y consulta el horario y progreso que le corresponden`() {
+        val clave = UUID.randomUUID().toString()
+        jdbc.update("UPDATE auth_user SET password=? WHERE id=2", hash(clave))
+        val payload = json.writeValueAsString(mapOf("correo" to "alumno@example.invalid", "clave" to clave))
+        val acceso = request("POST", "/api/auth/login", payload)
+        assertEquals(200, acceso.statusCode(), acceso.body())
+        val sesion = json.readTree(acceso.body())
+        val token = sesion.get("token").asString()
+        assertEquals(sesion.get("accessToken").asString(), token)
+        assertEquals(2, sesion.get("usuario").get("id").asInt())
+        assertEquals("ALUMNO", sesion.get("usuario").get("rol").asString())
+
+        val horario = request("GET", "/api/horario", token = token)
+        assertEquals(200, horario.statusCode(), horario.body())
+        val clases = json.readTree(horario.body())
+        assertEquals(1, clases.size())
+        assertEquals("Demo A", clases.get(0).get("seccion").asString())
+        assertEquals(1, clases.get(0).get("dia").asInt())
+        assertEquals("09:00", clases.get(0).get("horaInicio").asString())
+
+        val progreso = request("GET", "/api/alumno/progreso", token = token)
+        assertEquals(200, progreso.statusCode(), progreso.body())
+        assertEquals("Matemática", json.readTree(progreso.body()).get(0).get("curso").asString())
+
+        val temas = request("GET", "/api/alumno/temas-debiles", token = token)
+        assertEquals(200, temas.statusCode(), temas.body())
+        assertTrue(json.readTree(temas.body()).isEmpty)
+        assertEquals(401, request("GET", "/api/horario").statusCode())
+    }
+
     @Test fun `usuario inactivo y rol no autorizado no pueden iniciar sesion`() {
         val password=UUID.randomUUID().toString()
         jdbc.update("UPDATE auth_user SET username='inactivo',password=?,is_active=false WHERE id=4",hash(password))

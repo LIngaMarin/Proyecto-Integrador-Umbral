@@ -1,12 +1,16 @@
 package com.umbral.umbral_backend.controller
 
+import com.fasterxml.jackson.annotation.JsonAlias
 import com.umbral.umbral_backend.service.AutenticacionService
 import jakarta.servlet.http.HttpServletRequest
 import org.springframework.http.*
 import org.springframework.web.bind.annotation.*
 
 /** No registra contraseñas ni las devuelve en respuestas; evita incluir el DTO en mensajes de depuración. */
-class LoginDTO(val usuario: String,val password: String)
+class LoginDTO(
+    @param:JsonAlias("correo") val usuario: String,
+    @param:JsonAlias("clave") val password: String
+)
 
 /** Acceso convencional; las APIs anteriores continúan aceptando sus access tokens habituales. */
 @RestController

@@ -36,7 +36,8 @@ class AutenticacionService(private val jdbc: JdbcTemplate,private val identidad:
     fun iniciar(usuario: String,password: String,ip: String): Map<String,Any> {
         limitar(ip)
         val rows=identidad.consulta {
-            jdbc.queryForList("""SELECT u.id,u.password,u.is_active,p.rol FROM auth_user u
+            jdbc.queryForList("""SELECT u.id,u.password,u.is_active,u.first_name,u.last_name,u.email,u.username,
+                p.id AS perfil_id,p.rol FROM auth_user u
                 JOIN adm_perfil p ON p.user_id=u.id WHERE LOWER(u.email)=? OR LOWER(u.username)=?""",
                 usuario.trim().lowercase(Locale.ROOT),usuario.trim().lowercase(Locale.ROOT))
                 .map { row -> row.mapKeys { it.key.lowercase() } }
@@ -51,6 +52,17 @@ class AutenticacionService(private val jdbc: JdbcTemplate,private val identidad:
             .claim("token_type","access").issueTime(Date.from(now)).expirationTime(Date.from(now.plusSeconds(1800)))
             .jwtID(UUID.randomUUID().toString()).build()
         val jwt=SignedJWT(JWSHeader(JWSAlgorithm.HS256),claims).also { it.sign(MACSigner(jwtKey.encoded)) }
-        return mapOf("accessToken" to jwt.serialize(),"expiresIn" to 1800,"rol" to row["rol"]!!)
+        val token = jwt.serialize()
+        val rol = row.getValue("rol").toString()
+        val nombre = listOf("first_name", "last_name").mapNotNull { row[it] as? String }
+            .joinToString(" ").trim().ifBlank { (row["email"] as? String).orEmpty() }
+            .ifBlank { row.getValue("username").toString() }
+
+        // El campus consume accessToken; Android consume token y el perfil académico.
+        return mapOf(
+            "accessToken" to token, "expiresIn" to 1800, "rol" to rol,
+            "token" to token,
+            "usuario" to mapOf("id" to row.getValue("perfil_id"), "nombre" to nombre, "rol" to rol)
+        )
     }
 }

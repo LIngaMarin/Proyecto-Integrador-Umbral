@@ -14,7 +14,7 @@ data class Actor(val id: Long, val rol: String, val email: String)
 @Service
 class IdentidadAcademica(private val jdbc: JdbcTemplate) {
     /** Obtiene el perfil del usuario activo y comprueba el rol requerido por la operación. */
-    fun actor(jwt: Jwt, rol: String): Actor {
+    fun actor(jwt: Jwt, vararg roles: String): Actor {
         val userId = jwt.getClaimAsString("user_id")?.toLongOrNull()
             ?: throw ResponseStatusException(HttpStatus.UNAUTHORIZED)
         val actores = consulta {
@@ -23,7 +23,7 @@ class IdentidadAcademica(private val jdbc: JdbcTemplate) {
                 { rs, _ -> Actor(rs.getLong("id"), rs.getString("rol"), rs.getString("email")) }, userId)
         }
         val actor = actores.singleOrNull() ?: throw ResponseStatusException(HttpStatus.UNAUTHORIZED)
-        if (actor.rol != rol) throw ResponseStatusException(HttpStatus.FORBIDDEN)
+        if (actor.rol !in roles) throw ResponseStatusException(HttpStatus.FORBIDDEN)
         return actor
     }
 
