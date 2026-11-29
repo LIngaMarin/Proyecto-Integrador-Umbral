@@ -128,3 +128,44 @@ son datos de prueba. Para ejecutar pruebas: `mvnw.cmd -B test` con JDK >=25.
 Pendiente contrastar criterios Scrum: `SITES10.pdf` corresponde a Aforo Light,
 no a UMBRAL. Las reglas de este contrato implementan el alcance del mensaje
 de Sheila del 27/10/2026 y deben validarse con el equipo antes del despliegue.
+
+## Conectar Android con Django y Spring Boot en local
+
+La app Android y el campus llaman a Spring Boot por HTTP. Django administra
+usuarios, matrículas y horarios en PostgreSQL. Spring Boot lee esos datos y
+guarda los intentos de práctica en sus propias tablas.
+
+1. Crea una base PostgreSQL de desarrollo y aplica `python manage.py migrate`
+   desde `admin/backend` de la rama `main`. Para probar con datos ficticios,
+   ejecuta también `python manage.py cargar_demo` allí.
+2. En la rama `web`, define estas variables para ejecutar Spring Boot:
+
+   | Variable | Ejemplo local |
+   |---|---|
+   | `SPRING_PROFILES_ACTIVE` | `integrado` |
+   | `UMBRAL_DB_URL` | `jdbc:postgresql://127.0.0.1:5432/umbral_admin?currentSchema=umbral_web,public` |
+   | `UMBRAL_DB_USERNAME` | Usuario PostgreSQL de desarrollo |
+   | `UMBRAL_DB_PASSWORD` | Contraseña local de ese usuario |
+
+   Usa JDK 25 y ejecuta `bash ./mvnw spring-boot:run` desde `backend/`.
+   En Windows, usa `.\mvnw.cmd spring-boot:run`. Flyway administra `umbral_web`
+   y JDBC busca las tablas de Django en `public`. La primera ejecución debe tener
+   permisos para crear el esquema, o un esquema vacío ya creado por el administrador.
+   Este perfil es para instalaciones nuevas en el esquema dedicado. Si ya tienes
+   datos de Spring Boot en `public`, conserva tu perfil actual hasta migrarlos.
+
+3. Abre `mobile/` de `mobiles` o del `main` que ya incluye la app Retrofit.
+   En `mobile/app/build.gradle.kts`, usa `USAR_DEMO=false` y conserva
+   `API_URL=http://10.0.2.2:8080/` si Spring Boot corre en la misma máquina que el
+   emulador. Sincroniza Gradle, vuelve a ejecutar la app e inicia sesión con una
+   cuenta de alumno configurada en Django. Una API ubicada en otra máquina
+   necesita una dirección accesible desde el emulador.
+
+Android puede enviar `{ "correo": "...", "clave": "..." }` a
+`POST /api/auth/login`. La respuesta incluye `token` y
+`usuario: { id, nombre, rol }` para Retrofit, junto con los campos que consume
+el campus. Con ese token, la pantalla inicial del alumno consulta `GET /api/horario`,
+`GET /api/alumno/progreso` y `GET /api/alumno/temas-debiles`. Las asignaciones
+activas se leen de Django y los indicadores usan los intentos de Spring Boot.
+El contrato de práctica de Android aún necesita adaptarse para que la corrección
+y el solucionario se consulten después de responder, usando el flujo del campus.
