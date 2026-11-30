@@ -2,17 +2,21 @@ package com.umbral.app.ui.alumno
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.umbral.app.ui.common.ErrorConReintento
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -21,14 +25,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.umbral.app.domain.Clase
-import com.umbral.app.domain.TemaDebil
+import com.umbral.app.R
 import com.umbral.app.domain.Usuario
 import com.umbral.app.domain.nombreDia
-import com.umbral.app.ui.common.Encabezado
 import com.umbral.app.ui.common.EstadoVacio
 import com.umbral.app.ui.common.Tarjeta
 import com.umbral.app.ui.common.TarjetaDato
@@ -40,6 +47,8 @@ private val margenH = Modifier.padding(horizontal = 16.dp)
 fun InicioAlumnoScreen(
     usuario: Usuario,
     onIrAPractica: () -> Unit,
+    onIrAHorario: () -> Unit,
+    onCuenta: (() -> Unit)?,
     onSalir: () -> Unit,
 ) {
     val vm: InicioAlumnoViewModel = viewModel(factory = InicioAlumnoViewModel.Factory)
@@ -55,10 +64,26 @@ fun InicioAlumnoScreen(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                 horizontalArrangement = Arrangement.End,
             ) {
+                onCuenta?.let { TextButton(onClick = it) { Text("Mi cuenta") } }
                 TextButton(onClick = onSalir) { Text("Salir") }
             }
         }
-        item { Encabezado(titulo = "Hola, ${usuario.nombre}", subtitulo = "Tu avance de esta semana") }
+        item {
+            Box(margenH.fillMaxWidth().clip(RoundedCornerShape(20.dp))) {
+                Image(painterResource(R.drawable.inicio_estudio), contentDescription = null,
+                    modifier = Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+                Box(Modifier.matchParentSize().background(Brush.horizontalGradient(
+                    listOf(Color(0xFF101B3B), Color(0xC2101B3B)),
+                )))
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Hola, ${usuario.nombre}", color = Color.White, style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold)
+                    Text("Organiza tu semana y practica a tu ritmo.", color = Color.White)
+                    Button(onClick = onIrAPractica) { Text("Ir a prácticas") }
+                    TextButton(onClick = onIrAHorario) { Text("Ver mi horario", color = Color.White) }
+                }
+            }
+        }
         val errorCarga = estado.error
         if (errorCarga != null) {
             item { ErrorConReintento(errorCarga, onReintentar = { vm.cargar() }, modifier = margenH) }

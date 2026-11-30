@@ -49,6 +49,7 @@ fun MisHijosScreen(
     onElegirHijo: (Int) -> Unit,
     onSalir: () -> Unit,
     modifier: Modifier = Modifier,
+    onCuenta: (() -> Unit)? = null,
 ) {
     val vm: MisHijosViewModel = viewModel(factory = MisHijosViewModel.Factory)
     val estado by vm.estado.collectAsStateWithLifecycle()
@@ -62,6 +63,7 @@ fun MisHijosScreen(
 
     Column(modifier.fillMaxSize().background(Fondo)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.End) {
+            onCuenta?.let { TextButton(onClick = it) { Text("Mi cuenta") } }
             TextButton(onClick = onSalir) { Text("Salir") }
         }
         Encabezado("Mis hijos", "Hola, $nombre")

@@ -24,6 +24,7 @@ import androidx.navigation.compose.rememberNavController
 import com.umbral.app.BuildConfig
 import com.umbral.app.domain.Hijo
 import com.umbral.app.domain.Usuario
+import com.umbral.app.ui.common.CuentaScreen
 import com.umbral.app.ui.common.ErrorConReintento
 import com.umbral.app.ui.common.PantallaCarga
 import com.umbral.app.ui.navegacion.ContenedorConPestanas
@@ -62,9 +63,11 @@ fun ApoderadoRoot(usuario: Usuario, onSalir: () -> Unit) {
                         hijoId = estado.hijoId,
                         onElegirHijo = vm::elegirHijo,
                         onSalir = onSalir,
+                        onCuenta = if (BuildConfig.USAR_DEMO) null else ({ nav.navigate("cuenta") }),
                     )
                 }
                 composable("avisos") { AvisosScreen() }
+                if (!BuildConfig.USAR_DEMO) composable("cuenta") { CuentaScreen { nav.popBackStack() } }
                 if (!BuildConfig.USAR_DEMO) composable("practicas") {
                     PracticasHijoScreen(estado.hijos, estado.hijoId, vm::elegirHijo)
                 }

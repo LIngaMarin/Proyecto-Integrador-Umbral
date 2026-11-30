@@ -7,6 +7,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.umbral.app.domain.Usuario
+import com.umbral.app.ui.common.CuentaScreen
 import com.umbral.app.ui.navegacion.ContenedorConPestanas
 import com.umbral.app.ui.navegacion.Pestana
 import com.umbral.app.ui.navegacion.irAPestana
@@ -30,6 +31,8 @@ fun AlumnoRoot(usuario: Usuario, onSalir: () -> Unit) {
                 InicioAlumnoScreen(
                     usuario = usuario,
                     onIrAPractica = { nav.irAPestana("practica") },
+                    onIrAHorario = { nav.irAPestana("horario") },
+                    onCuenta = if (BuildConfig.USAR_DEMO) null else ({ nav.navigate("cuenta") }),
                     onSalir = onSalir,
                 )
             }
@@ -38,6 +41,7 @@ fun AlumnoRoot(usuario: Usuario, onSalir: () -> Unit) {
             }
             composable("progreso") { ProgresoScreen() }
             composable("horario") { HorarioScreen() }
+            if (!BuildConfig.USAR_DEMO) composable("cuenta") { CuentaScreen { nav.popBackStack() } }
             if (!BuildConfig.USAR_DEMO) composable("agenda") { AgendaAlumnoScreen() }
         }
     }

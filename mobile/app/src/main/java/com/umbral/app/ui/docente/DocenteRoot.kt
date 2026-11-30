@@ -6,6 +6,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.umbral.app.domain.Usuario
+import com.umbral.app.ui.common.CuentaScreen
 import com.umbral.app.ui.alumno.HorarioScreen
 import com.umbral.app.ui.navegacion.ContenedorConPestanas
 import com.umbral.app.ui.navegacion.Pestana
@@ -24,10 +25,12 @@ fun DocenteRoot(usuario: Usuario, onSalir: () -> Unit) {
         else PESTANAS_DOCENTE + Pestana("practicas", "📈", "Prácticas")
     ContenedorConPestanas(nav, pestanas) { mod ->
         NavHost(navController = nav, startDestination = "hoy", modifier = mod) {
-            composable("hoy") { HoyScreen(nombre = usuario.nombre, onSalir = onSalir) }
+            composable("hoy") { HoyScreen(nombre = usuario.nombre, onSalir = onSalir,
+                onCuenta = if (BuildConfig.USAR_DEMO) null else ({ nav.navigate("cuenta") })) }
             composable("alumnos") { AlumnosScreen() }
             composable("dudas") { DudasScreen() }
             composable("horario") { HorarioScreen() }
+            if (!BuildConfig.USAR_DEMO) composable("cuenta") { CuentaScreen { nav.popBackStack() } }
             if (!BuildConfig.USAR_DEMO) composable("practicas") { ActividadPracticasScreen() }
         }
     }
