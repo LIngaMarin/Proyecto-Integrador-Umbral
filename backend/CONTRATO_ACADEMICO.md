@@ -180,8 +180,10 @@ al volver a entrar. Las preguntas ya respondidas quedan fuera de futuras prácti
 El banco actual asocia cada pregunta a un docente. La selección usa los docentes
 del curso asignados a la sección activa del alumno.
 
-La práctica requiere diez preguntas aprobadas y nuevas para el alumno. Para cargar
-dos prácticas por nivel de Matemática en una instalación de demostración, ejecuta
-`backend/scripts/practicas-demo-postgresql.sql` en pgAdmin sobre la base integrada,
-después de aplicar las migraciones. El script incluye solucionarios y conserva
-las preguntas ya cargadas. El resto de los cursos depende de su banco docente.
+La práctica requiere diez preguntas aprobadas y nuevas para el alumno. El script
+`backend/scripts/practicas-demo-postgresql.sql` carga 120 preguntas ficticias por
+nivel para cada curso de demostración: Matemática, Física, Química y Comunicación.
+Ejecuta el archivo en pgAdmin sobre la base integrada después de las migraciones.
+Las preguntas incluyen cuatro opciones y un solucionario. El script preserva
+las preguntas y respuestas existentes. Cuando se agota un banco, un docente
+puede publicar preguntas nuevas; cada estudiante consume su propio banco.
