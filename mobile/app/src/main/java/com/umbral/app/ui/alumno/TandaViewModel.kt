@@ -36,8 +36,6 @@ class TandaViewModel(
     private val _estado = MutableStateFlow(TandaUiState())
     val estado = _estado.asStateFlow()
 
-    init { cargar() }
-
     /** Recupera el orden del servidor, incluso si la práctica empezó en el Campus. */
     fun cargar() = ejecutar {
         val activa = api.practicaActiva().practica
@@ -48,6 +46,13 @@ class TandaViewModel(
     fun iniciar(cursoId: Long, nivel: String) = ejecutar {
         val creada = api.iniciarTanda(IniciarTandaDto(cursoId, nivel))
         _estado.update { it.copy(tanda = creada, soluciones = emptyMap()) }
+    }
+
+    fun cerrar(tandaId: Long) = ejecutar {
+        api.cerrarTanda(tandaId)
+        _estado.update { it.copy(tanda = null, soluciones = emptyMap()) }
+        val cursos = api.cursosPractica()
+        _estado.update { it.copy(cursos = cursos) }
     }
 
     fun responder(respuesta: String) {

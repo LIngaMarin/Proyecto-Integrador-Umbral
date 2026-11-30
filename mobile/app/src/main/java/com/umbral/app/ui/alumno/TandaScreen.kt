@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Button
@@ -39,6 +40,8 @@ fun TandaScreen(vm: TandaViewModel) {
     val estado by vm.estado.collectAsStateWithLifecycle()
     val tanda = estado.tanda
     val pregunta = tanda?.pregunta
+    var enExamen by remember { mutableStateOf(false) }
+    var confirmarCierre by remember { mutableStateOf(false) }
     var cursoId by remember { mutableStateOf<Long?>(null) }
     var nivel by remember { mutableStateOf(niveles.first()) }
     var respuesta by remember(pregunta?.id) { mutableStateOf<String?>(null) }
@@ -58,16 +61,36 @@ fun TandaScreen(vm: TandaViewModel) {
                     !estado.cargando) { cursoId = estado.cursos[it].id }
                 Selector(nivel.second, niveles.map { it.second }, !estado.cargando) { nivel = niveles[it] }
                 Button(
-                    onClick = { curso?.let { vm.iniciar(it.id, nivel.first) } },
+                    onClick = { curso?.let { enExamen = true; vm.iniciar(it.id, nivel.first) } },
                     enabled = curso != null && !estado.cargando,
                 ) { Text("Iniciar práctica") }
                 if (estado.error != null && estado.cursos.isEmpty()) {
                     OutlinedButton(onClick = vm::cargar, enabled = !estado.cargando) { Text("Reintentar") }
                 }
             }
+            pregunta != null && !enExamen -> {
+                Text("Práctica pendiente", style = MaterialTheme.typography.titleLarge)
+                Text("${tanda.curso} · ${tanda.respondidas} de 10 respondidas")
+                Button(onClick = { enExamen = true }, enabled = !estado.cargando) { Text("Continuar práctica") }
+                OutlinedButton(onClick = { confirmarCierre = true }, enabled = !estado.cargando) {
+                    Text("Cerrar esta práctica")
+                }
+                if (confirmarCierre) AlertDialog(
+                    onDismissRequest = { confirmarCierre = false },
+                    title = { Text("¿Cerrar esta práctica?") },
+                    text = { Text("Las respuestas enviadas seguirán en tu historial.") },
+                    confirmButton = { Button(onClick = { confirmarCierre = false; vm.cerrar(tanda.id) }) { Text("Cerrar práctica") } },
+                    dismissButton = { OutlinedButton(onClick = { confirmarCierre = false }) { Text("Volver") } },
+                )
+            }
             pregunta != null -> {
-                Text(tanda.curso)
-                Text("Pregunta ${tanda.respondidas + 1} de 10")
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                        Text("Práctica de admisión", style = MaterialTheme.typography.labelLarge)
+                        Text(tanda.curso, style = MaterialTheme.typography.titleLarge)
+                        Text("Pregunta ${tanda.respondidas + 1} de 10")
+                    }
+                }
                 val bloques = pregunta.enunciado.split("\n\n")
                 if (bloques.size > 1) {
                     Text(bloques.first(), style = MaterialTheme.typography.labelLarge)
@@ -94,6 +117,7 @@ fun TandaScreen(vm: TandaViewModel) {
                     onClick = { respuesta?.let(vm::responder) },
                     enabled = respuesta != null && !estado.cargando,
                 ) { Text(if (tanda.respondidas == 9) "Terminar práctica" else "Guardar y avanzar") }
+                OutlinedButton(onClick = { enExamen = false }, enabled = !estado.cargando) { Text("Pausar práctica") }
             }
             else -> {
                 Text("Resultados de la práctica", style = MaterialTheme.typography.titleLarge)

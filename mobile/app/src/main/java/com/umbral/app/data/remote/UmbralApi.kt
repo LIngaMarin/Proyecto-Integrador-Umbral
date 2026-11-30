@@ -29,6 +29,9 @@ interface UmbralApi {
     @POST("api/alumno/tandas")
     suspend fun iniciarTanda(@Body solicitud: IniciarTandaDto): EstadoTandaDto
 
+    @PUT("api/alumno/tandas/{id}/cerrar")
+    suspend fun cerrarTanda(@Path("id") id: Long)
+
     @POST("api/alumno/tandas/{id}/respuestas")
     suspend fun responderTanda(@Path("id") id: Long, @Body solicitud: ResponderTandaDto): EstadoTandaDto
 
