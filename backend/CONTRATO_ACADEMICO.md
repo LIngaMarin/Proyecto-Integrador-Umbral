@@ -21,8 +21,9 @@ Actualización 04/11/2026: se añadió `POST /api/auth/login` con usuario/correo
 
 Un alumno puede responder preguntas aprobadas de docentes con horario activo
 en una sección activa en que tiene matrícula activa. El catálogo sigue público
-y no contiene respuestas. Las respuestas admiten intentos sucesivos y conservan
-fecha, opción y evaluación de cada intento.
+y no contiene respuestas. Se califica una sola respuesta por alumno y pregunta. Un reenvío devuelve la
+evaluación original. El historial muestra la primera respuesta incluso si la
+base contiene reenvíos de versiones anteriores.
 
 Para clientes autenticados, `GET /api/alumno/practicas/preguntas?tema=Algebra&dificultad=FACIL`
 requiere rol ALUMNO y limita el catálogo a docentes con horario activo en una

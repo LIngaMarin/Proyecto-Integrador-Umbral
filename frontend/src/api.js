@@ -28,7 +28,7 @@ export async function api(path, { method = 'GET', body, signal = AbortSignal.tim
       session.clear();
       window.dispatchEvent(new Event('session-expired'));
     }
-    throw new Error(error.detail || error.message || ({ 400:'Revisa los datos ingresados.', 401: path==='/auth/login'?'Usuario o contraseña incorrectos.':'La sesión no es válida o ha vencido.', 403: 'No tienes permiso para esta operación.', 404: 'El contenido solicitado todavía no está disponible.', 409: 'El registro ha cambiado. Actualiza e inténtalo de nuevo.', 429:'Demasiados intentos. Espera cinco minutos y vuelve a intentarlo.', 503: 'El servicio académico no está disponible.' }[response.status]) || `No se pudo completar la solicitud (${response.status}).`);
+    throw Object.assign(new Error(error.detail || error.message || ({ 400:'Revisa los datos ingresados.', 401: path==='/auth/login'?'Usuario o contraseña incorrectos.':'La sesión no es válida o ha vencido.', 403: 'No tienes permiso para esta operación.', 404: 'El contenido solicitado todavía no está disponible.', 409: 'El registro ha cambiado. Actualiza e inténtalo de nuevo.', 429:'Demasiados intentos. Espera cinco minutos y vuelve a intentarlo.', 503: 'El servicio académico no está disponible.' }[response.status]) || `No se pudo completar la solicitud (${response.status}).`), { status: response.status });
   }
   return blob ? response.blob() : response.status === 204 ? null : response.json();
 }

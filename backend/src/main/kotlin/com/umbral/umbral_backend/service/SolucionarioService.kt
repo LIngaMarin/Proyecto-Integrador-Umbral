@@ -70,7 +70,12 @@ class SolucionarioService(
         val match = ECUACION_LINEAL.find(pregunta.enunciado)
             ?: throw preguntaNoResuelta()
 
-        val coeficiente = match.groupValues[1].toBigDecimalOrNull() ?: throw preguntaNoResuelta()
+        // En x + b = c y -x + b = c el coeficiente está implícito.
+        val coeficiente = when (val texto = match.groupValues[1]) {
+            "", "+" -> BigDecimal.ONE
+            "-" -> BigDecimal.ONE.negate()
+            else -> texto.toBigDecimalOrNull() ?: throw preguntaNoResuelta()
+        }
         // No se puede despejar x si su coeficiente es cero.
         if (coeficiente.compareTo(BigDecimal.ZERO) == 0) throw preguntaNoResuelta()
 
@@ -118,6 +123,6 @@ class SolucionarioService(
     )
 
     private companion object {
-        val ECUACION_LINEAL = Regex("""([+-]?\d+)\s*[xX]\s*([+-])\s*(\d+)\s*=\s*([+-]?\d+)""")
+        val ECUACION_LINEAL = Regex("""(?<![\w.,+-])([+-]?\d*)\s*[xX]\s*([+-])\s*(\d+)\s*=\s*([+-]?\d+)""")
     }
 }

@@ -78,6 +78,8 @@ class PanelMovilService(private val jdbc: JdbcTemplate, private val identidad: I
             SELECT q.tema, SUM(CASE WHEN r.correcta THEN 1 ELSE 0 END) AS aciertos, COUNT(*) AS intentos
             FROM respuestas_practica r JOIN preguntas q ON q.id = r.pregunta_id
             WHERE r.alumno_id = ?
+              AND r.id = (SELECT MIN(primera.id) FROM respuestas_practica primera
+                          WHERE primera.alumno_id = r.alumno_id AND primera.pregunta_id = r.pregunta_id)
             GROUP BY q.tema
             ORDER BY AVG(CASE WHEN r.correcta THEN 1.0 ELSE 0.0 END), q.tema
         """.trimIndent(), { rs, _ ->

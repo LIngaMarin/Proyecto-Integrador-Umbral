@@ -223,6 +223,12 @@ class RespuestasHttpTests {
         val ok = request("POST", "/api/practicas/respuestas", body = body)
         assertEquals(201, ok.statusCode(), ok.body())
         assertTrue(respuestas.existsByAlumnoIdAndPreguntaId(2, p.id))
+        val reenvio = request("POST", "/api/practicas/respuestas", body = body.replace("\"4\"", "\"2\""))
+        assertEquals(201, reenvio.statusCode())
+        assertTrue(reenvio.body().contains("\"respuesta\":\"4\""))
+        assertTrue(reenvio.body().contains("\"correcta\":true"))
+        assertEquals(1, respuestas.findByAlumnoIdOrderByFechaDescIdDesc(2).count { it.preguntaId == p.id })
+
         assertTrue(ok.body().contains("\"correcta\":true"))
         assertEquals(401, request("POST", "/api/practicas/respuestas", user = null, body = body).statusCode())
         assertEquals(403, request("POST", "/api/practicas/respuestas", user = 1, body = body).statusCode())

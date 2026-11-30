@@ -3,12 +3,17 @@ package com.umbral.umbral_backend.repository
 import com.umbral.umbral_backend.model.Dificultad
 import com.umbral.umbral_backend.model.EstadoPregunta
 import com.umbral.umbral_backend.model.Pregunta
+import jakarta.persistence.LockModeType
+import org.springframework.data.jpa.repository.Lock
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.stereotype.Repository
 
 @Repository
 /** Acceso JPA a preguntas; Spring Data deriva filtros de los nombres de estos métodos. */
 interface PreguntaRepository : JpaRepository<Pregunta, Long> {
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    fun findOneById(id: Long): Pregunta?
+
     fun findByEstadoAndTemaAndDificultad(
         estado: EstadoPregunta,
         tema: String,
