@@ -41,6 +41,12 @@ interface UmbralApi {
     @GET("api/alumno/asistencia")
     suspend fun asistenciaAlumno(): List<AsistenciaAlumnoDto>
 
+    @GET("api/docente/actividad-practicas")
+    suspend fun actividadPracticas(@Query("semana") semana: String?): List<ActividadPracticaDto>
+
+    @GET("api/apoderado/alumnos/{id}/practicas")
+    suspend fun resumenPracticasHijo(@Path("id") id: Int): ResumenPracticasHijoDto
+
     // ---- Alumno y docente ----
     @GET("api/horario")
     suspend fun horario(): List<ClaseDto>

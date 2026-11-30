@@ -1,6 +1,7 @@
 package com.umbral.app.ui.docente
 
 import androidx.compose.runtime.Composable
+import com.umbral.app.BuildConfig
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -17,11 +18,14 @@ private val PESTANAS_DOCENTE = listOf(
 @Composable
 fun DocenteRoot(usuario: Usuario, onSalir: () -> Unit) {
     val nav = rememberNavController()
-    ContenedorConPestanas(nav, PESTANAS_DOCENTE) { mod ->
+    val pestanas = if (BuildConfig.USAR_DEMO) PESTANAS_DOCENTE
+        else PESTANAS_DOCENTE + Pestana("practicas", "📈", "Prácticas")
+    ContenedorConPestanas(nav, pestanas) { mod ->
         NavHost(navController = nav, startDestination = "hoy", modifier = mod) {
             composable("hoy") { HoyScreen(nombre = usuario.nombre, onSalir = onSalir) }
             composable("alumnos") { AlumnosScreen() }
             composable("dudas") { DudasScreen() }
+            if (!BuildConfig.USAR_DEMO) composable("practicas") { ActividadPracticasScreen() }
         }
     }
 }

@@ -68,7 +68,14 @@ fun TandaScreen(vm: TandaViewModel) {
             pregunta != null -> {
                 Text(tanda.curso)
                 Text("Pregunta ${tanda.respondidas + 1} de 10")
-                Text(pregunta.enunciado, style = MaterialTheme.typography.titleLarge)
+                val bloques = pregunta.enunciado.split("\n\n")
+                if (bloques.size > 1) {
+                    Text(bloques.first(), style = MaterialTheme.typography.labelLarge)
+                    if (bloques.size > 2) Card(Modifier.fillMaxWidth()) {
+                        Text(bloques.drop(1).dropLast(1).joinToString("\n\n"), Modifier.padding(16.dp))
+                    }
+                }
+                Text(bloques.last(), style = MaterialTheme.typography.titleLarge)
                 LinearProgressIndicator(
                     progress = { tanda.respondidas / 10f },
                     modifier = Modifier.fillMaxWidth(),

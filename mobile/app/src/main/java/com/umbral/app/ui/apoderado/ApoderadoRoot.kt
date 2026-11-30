@@ -21,6 +21,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.umbral.app.BuildConfig
 import com.umbral.app.domain.Hijo
 import com.umbral.app.domain.Usuario
 import com.umbral.app.ui.common.ErrorConReintento
@@ -44,7 +45,9 @@ fun ApoderadoRoot(usuario: Usuario, onSalir: () -> Unit) {
     val estado by vm.estado.collectAsStateWithLifecycle()
     val nav = rememberNavController()
 
-    ContenedorConPestanas(nav, PESTANAS_APODERADO) { mod ->
+    val pestanas = if (BuildConfig.USAR_DEMO) PESTANAS_APODERADO
+        else PESTANAS_APODERADO + Pestana("practicas", "📈", "Prácticas")
+    ContenedorConPestanas(nav, pestanas) { mod ->
         val error = estado.error
         when {
             estado.cargando && estado.hijos.isEmpty() -> PantallaCarga(mod)
@@ -62,6 +65,9 @@ fun ApoderadoRoot(usuario: Usuario, onSalir: () -> Unit) {
                     )
                 }
                 composable("avisos") { AvisosScreen() }
+                if (!BuildConfig.USAR_DEMO) composable("practicas") {
+                    PracticasHijoScreen(estado.hijos, estado.hijoId, vm::elegirHijo)
+                }
                 composable("simulacros") {
                     SimulacrosScreen(
                         hijos = estado.hijos,
