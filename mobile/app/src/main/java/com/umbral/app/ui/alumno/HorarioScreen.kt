@@ -8,17 +8,23 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.umbral.app.domain.Clase
+import com.umbral.app.domain.nombreDia
 import com.umbral.app.ui.common.Encabezado
 import com.umbral.app.ui.common.EstadoVacio
 import com.umbral.app.ui.common.Tarjeta
@@ -32,34 +38,49 @@ fun HorarioScreen() {
     val vm: HorarioViewModel = viewModel(factory = HorarioViewModel.Factory)
     val estado by vm.state.collectAsStateWithLifecycle()
 
+    HorarioContenido(estado.dias.flatMap { it.clases }, estado.cargando, estado.error, vm::cargar)
+}
+
+@Composable
+fun HorarioContenido(clases: List<Clase>, cargando: Boolean, error: String?, reintentar: () -> Unit,
+                     modifier: Modifier = Modifier) {
+    var dia by remember(clases) { mutableIntStateOf(clases.firstOrNull()?.dia ?: 1) }
+    val clasesDelDia = clases.filter { it.dia == dia }
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+        modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { Encabezado(titulo = "Horario", subtitulo = "Tus clases de la semana") }
-        val errorCarga = estado.error
+        item {
+            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items((1..7).toList()) { opcion ->
+                    FilterChip(selected = opcion == dia, onClick = { dia = opcion }, label = { Text(nombreDia(opcion)) })
+                }
+            }
+        }
+        val errorCarga = error
         if (errorCarga != null) {
-            item { ErrorConReintento(errorCarga, onReintentar = { vm.cargar() }, modifier = margenH) }
+            item { ErrorConReintento(errorCarga, onReintentar = reintentar, modifier = margenH) }
         }
 
-        if (estado.cargando) {
+        if (cargando) {
             item { CircularProgressIndicator(modifier = margenH) }
         }
 
-        if (!estado.cargando && estado.error == null && estado.dias.isEmpty()) {
+        if (!cargando && error == null && clasesDelDia.isEmpty()) {
             item {
                 EstadoVacio(
                     titulo = "Sin clases programadas",
-                    detalle = "Cuando tu docente publique el horario, lo verás aquí.",
+                    detalle = "Elige otro día en el calendario.",
                     modifier = margenH,
                 )
             }
         }
 
-        estado.dias.forEach { dia ->
-            item { TituloSeccion(dia.nombre, modifier = margenH) }
-            items(dia.clases) { clase ->
+        if (!cargando && error == null) {
+            item { TituloSeccion(nombreDia(dia), modifier = margenH) }
+            items(clasesDelDia) { clase ->
                 Tarjeta(modifier = margenH) {
                     Text(
                         "${clase.horaInicio} – ${clase.horaFin}",

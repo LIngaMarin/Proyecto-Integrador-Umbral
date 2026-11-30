@@ -6,6 +6,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.umbral.app.domain.Usuario
+import com.umbral.app.ui.alumno.HorarioScreen
 import com.umbral.app.ui.navegacion.ContenedorConPestanas
 import com.umbral.app.ui.navegacion.Pestana
 
@@ -13,6 +14,7 @@ private val PESTANAS_DOCENTE = listOf(
     Pestana("hoy", "🗓️", "Hoy"),
     Pestana("alumnos", "👥", "Alumnos"),
     Pestana("dudas", "💬", "Dudas"),
+    Pestana("horario", "📆", "Horario"),
 )
 
 @Composable
@@ -25,6 +27,7 @@ fun DocenteRoot(usuario: Usuario, onSalir: () -> Unit) {
             composable("hoy") { HoyScreen(nombre = usuario.nombre, onSalir = onSalir) }
             composable("alumnos") { AlumnosScreen() }
             composable("dudas") { DudasScreen() }
+            composable("horario") { HorarioScreen() }
             if (!BuildConfig.USAR_DEMO) composable("practicas") { ActividadPracticasScreen() }
         }
     }

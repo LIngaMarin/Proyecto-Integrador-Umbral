@@ -98,13 +98,16 @@ interface UmbralApi {
     @GET("api/apoderado/hijos")
     suspend fun hijos(): List<HijoDto>
 
+    @GET("api/apoderado/alumnos/{id}/horario")
+    suspend fun horarioHijo(@Path("id") hijoId: Int): List<ClaseDto>
+
     @GET("api/apoderado/hijos/{id}/asistencia")
     suspend fun asistenciaHijo(@Path("id") hijoId: Int): List<RegistroAsistenciaDto>
 
     @GET("api/apoderado/hijos/{id}/resultados")
     suspend fun resultadosHijo(@Path("id") hijoId: Int): List<ResultadoSimulacroDto>
 
-    @GET("api/apoderado/hijos/{id}/simulacros")
+    @GET("api/apoderado/alumnos/{id}/simulacros")
     suspend fun simulacrosProgramados(@Path("id") hijoId: Int): List<SimulacroProgramadoDto>
 
     @GET("api/apoderado/avisos")

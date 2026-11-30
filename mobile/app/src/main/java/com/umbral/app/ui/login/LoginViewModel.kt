@@ -42,6 +42,8 @@ class LoginViewModel(
 
     fun cambiarClave(texto: String) = _estado.update { it.copy(clave = texto, error = null) }
 
+    fun cerrarError() = _estado.update { it.copy(error = null) }
+
     fun ingresar() {
         val actual = _estado.value
         if (!actual.puedeIngresar) return

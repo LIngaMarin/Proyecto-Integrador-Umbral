@@ -134,3 +134,10 @@ usas en el Campus y apunta ambos a la misma instancia de Spring Boot. El
 servidor elige diez preguntas nuevas, registra el avance y entrega el resultado.
 Si empiezas en el Campus, abrir Práctica en Android recupera la pregunta pendiente.
 El modo demo de Android sigue siendo local.
+
+### Probar cuentas matriculadas en Administración
+
+La app usa Spring Boot por defecto. Con Spring Boot en la misma computadora
+que el emulador, `10.0.2.2:8080` apunta al servidor local. La cuenta creada
+en Administración usa la misma contraseña en Android y en el Campus web.
+La demo sin servidor es optativa mediante la propiedad Gradle `umbralDemo=true`.

@@ -21,8 +21,8 @@ android {
         // URL de la API REST de Spring Boot. 10.0.2.2 = la PC desde el emulador.
         // En un celular real, cambiar por la IP de la PC en la red (ej. http://192.168.1.4:8080/).
         buildConfigField("String", "API_URL", "\"http://10.0.2.2:8080/\"")
-        // true = datos de demostracion (sin servidor). false = usa la API de Spring Boot.
-        buildConfigField("boolean", "USAR_DEMO", "true")
+        // Usa Spring Boot por defecto. La demo sin servidor se habilita con -PumbralDemo=true.
+        buildConfigField("boolean", "USAR_DEMO", providers.gradleProperty("umbralDemo").orNull.toBoolean().toString())
     }
 
     buildTypes {

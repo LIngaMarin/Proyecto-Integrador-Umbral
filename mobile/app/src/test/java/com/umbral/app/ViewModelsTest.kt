@@ -100,7 +100,7 @@ class ViewModelsTest {
 
     // ---- Tendencia de simulacros (apoderado) ----
     private fun resultados(vararg puntajes: Int) =
-        puntajes.mapIndexed { i, p -> ResultadoSimulacro("Simulacro ${i + 1}", "2026-11-0${i + 1}", p) }
+        puntajes.mapIndexed { i, p -> ResultadoSimulacro("Simulacro ${i + 1}", "2026-11-0${i + 1}", p.toDouble()) }
 
     @Test
     fun tendenciaSegunLosDosUltimosSimulacros() {

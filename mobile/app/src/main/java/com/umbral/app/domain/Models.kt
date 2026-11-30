@@ -62,7 +62,7 @@ enum class EstadoAsistencia(val texto: String) {
 
 data class RegistroAsistencia(val fecha: String, val estado: EstadoAsistencia)
 
-data class ResultadoSimulacro(val nombre: String, val fecha: String, val puntaje: Int)
+data class ResultadoSimulacro(val nombre: String, val fecha: String, val puntaje: Double)
 
 data class SimulacroProgramado(val nombre: String, val fecha: String, val hora: String, val aula: String)
 

@@ -46,7 +46,7 @@ fun ApoderadoRoot(usuario: Usuario, onSalir: () -> Unit) {
     val nav = rememberNavController()
 
     val pestanas = if (BuildConfig.USAR_DEMO) PESTANAS_APODERADO
-        else PESTANAS_APODERADO + Pestana("practicas", "📈", "Prácticas")
+        else PESTANAS_APODERADO + listOf(Pestana("practicas", "📈", "Prácticas"), Pestana("horario", "📆", "Horario"))
     ContenedorConPestanas(nav, pestanas) { mod ->
         val error = estado.error
         when {
@@ -67,6 +67,9 @@ fun ApoderadoRoot(usuario: Usuario, onSalir: () -> Unit) {
                 composable("avisos") { AvisosScreen() }
                 if (!BuildConfig.USAR_DEMO) composable("practicas") {
                     PracticasHijoScreen(estado.hijos, estado.hijoId, vm::elegirHijo)
+                }
+                if (!BuildConfig.USAR_DEMO) composable("horario") {
+                    HorarioHijoScreen(estado.hijos, estado.hijoId, vm::elegirHijo)
                 }
                 composable("simulacros") {
                     SimulacrosScreen(
