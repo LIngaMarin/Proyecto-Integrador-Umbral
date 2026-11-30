@@ -156,7 +156,7 @@ private fun Selector(etiqueta: String, opciones: List<String>, habilitado: Boole
         }
         DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
             opciones.forEachIndexed { i, opcion ->
-                DropdownMenuItem(text = { Text("${'A' + indice}. $opcion") }, onClick = { abierto = false; seleccionar(i) })
+                DropdownMenuItem(text = { Text(opcion) }, onClick = { abierto = false; seleccionar(i) })
             }
         }
     }
