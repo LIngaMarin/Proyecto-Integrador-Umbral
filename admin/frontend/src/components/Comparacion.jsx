@@ -43,7 +43,7 @@ export default function Comparacion() {
     Promise.all([api.get('/cursos/'), api.get('/simulacros/')])
       .then(([c, s]) => {
         setCursos(c.data.filter((x) => x.activo))
-        setSimulacros(s.data.filter((x) => x.activa))
+        setSimulacros(s.data.filter((x) => x.activa && x.tiene_resultados !== false))
       })
       .catch(() => setError('No se pudieron cargar los cursos y simulacros'))
       .finally(() => setCargado(true))
