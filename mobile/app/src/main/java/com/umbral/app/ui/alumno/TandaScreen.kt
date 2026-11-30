@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -23,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
@@ -66,14 +69,18 @@ fun TandaScreen(vm: TandaViewModel) {
                 Text(tanda.curso)
                 Text("Pregunta ${tanda.respondidas + 1} de 10")
                 Text(pregunta.enunciado, style = MaterialTheme.typography.titleLarge)
-                pregunta.opciones.forEach { opcion ->
+                LinearProgressIndicator(
+                    progress = { tanda.respondidas / 10f },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                pregunta.opciones.forEachIndexed { indice, opcion ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(
                             selected = respuesta == opcion,
                             onClick = { respuesta = opcion },
                             enabled = !estado.cargando,
                         )
-                        Text(opcion)
+                        Text("${'A' + indice}. $opcion")
                     }
                 }
                 Button(
@@ -84,14 +91,24 @@ fun TandaScreen(vm: TandaViewModel) {
             else -> {
                 Text("Resultados de la práctica", style = MaterialTheme.typography.titleLarge)
                 Text("${tanda.correctas} de 10 correctas")
-                tanda.errores.forEach { error ->
-                    Text(error.enunciado, style = MaterialTheme.typography.titleMedium)
-                    Text("Tu respuesta: ${error.respuesta}")
-                    OutlinedButton(
-                        onClick = { vm.solucion(error.preguntaId) },
-                        enabled = !estado.cargando,
-                    ) { Text("Ver solucionario") }
-                    estado.soluciones[error.preguntaId]?.let { Text(it) }
+                tanda.revision.ifEmpty { tanda.errores }.forEach { item ->
+                    val fondo = if (item.correcta) Color(0xFFEFFAF3) else Color(0xFFFFF3F4)
+                    val texto = if (item.correcta) Color(0xFF16603C) else Color(0xFF942D38)
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = fondo, contentColor = texto),
+                    ) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(if (item.correcta) "✓ Correcta" else "✕ Incorrecta")
+                            Text(item.enunciado, style = MaterialTheme.typography.titleMedium)
+                            Text("Tu respuesta: ${item.respuesta}")
+                            OutlinedButton(
+                                onClick = { vm.solucion(item.preguntaId) },
+                                enabled = !estado.cargando,
+                            ) { Text("Ver solucionario") }
+                            estado.soluciones[item.preguntaId]?.let { Text(it) }
+                        }
+                    }
                 }
                 Button(onClick = vm::cargar, enabled = !estado.cargando) { Text("Iniciar otra práctica") }
             }
@@ -108,7 +125,7 @@ private fun Selector(etiqueta: String, opciones: List<String>, habilitado: Boole
         }
         DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
             opciones.forEachIndexed { i, opcion ->
-                DropdownMenuItem(text = { Text(opcion) }, onClick = { abierto = false; seleccionar(i) })
+                DropdownMenuItem(text = { Text("${'A' + indice}. $opcion") }, onClick = { abierto = false; seleccionar(i) })
             }
         }
     }

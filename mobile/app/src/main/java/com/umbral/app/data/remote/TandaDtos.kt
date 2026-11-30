@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 @Serializable data class ResponderTandaDto(val preguntaId: Long, val respuesta: String)
 @Serializable data class TandaActivaDto(val practica: EstadoTandaDto? = null)
 @Serializable data class PreguntaTandaDto(val id: Long, val enunciado: String, val opciones: List<String>)
-@Serializable data class ErrorTandaDto(val preguntaId: Long, val enunciado: String, val respuesta: String)
+@Serializable data class ErrorTandaDto(val preguntaId: Long, val enunciado: String, val respuesta: String, val correcta: Boolean = false)
 @Serializable data class EstadoTandaDto(
     val id: Long,
     val curso: String,
@@ -16,6 +16,7 @@ import kotlinx.serialization.Serializable
     val pregunta: PreguntaTandaDto? = null,
     val correctas: Int? = null,
     val errores: List<ErrorTandaDto> = emptyList(),
+    val revision: List<ErrorTandaDto> = emptyList(),
 )
 @Serializable data class SolucionTandaDto(
     val respuestaCorrecta: String,
