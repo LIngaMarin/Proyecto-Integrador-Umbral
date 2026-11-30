@@ -212,6 +212,75 @@ async function calendario() {
   return `<p class="eyebrow">Seguimiento académico</p><h1>Calendario académico</h1><p class="muted">Consulta las próximas fechas de simulacros de tus alumnos vinculados.</p>${account.hijos.length ? `<form id="calendar-search" class="panel filters"><label>Alumno<select class="form-select" name="alumno">${account.hijos.map(h => `<option value="${h.id}">${esc(h.email)}</option>`).join('')}</select></label>${field('Desde', 'desde', 'date', 'required')}${field('Hasta', 'hasta', 'date', 'required')}${button('Consultar calendario')}</form><div id="calendar-list">${empty('Selecciona un rango de fechas para consultar las actividades.')}</div>` : empty('No tienes alumnos vinculados.')}`;
 }
 
+/** Reconstruye las tandas con el catálogo y las respuestas guardadas en el servidor. */
+function mostrarTandas(panel, preguntas, historial) {
+  const respuestas = new Map(historial.map(r => [r.preguntaId, r]));
+  const ordenadas = [...preguntas].sort((a, b) => a.id - b.id);
+  const tandas = Array.from({ length: Math.ceil(ordenadas.length / 10) },
+    (_, i) => ordenadas.slice(i * 10, (i + 1) * 10));
+  const pendiente = tandas.findIndex(tanda => tanda.some(p => !respuestas.has(p.id)));
+
+  panel.innerHTML = `<label>Práctica<select class="form-select" data-tanda>
+    ${tandas.map((tanda, i) => `<option value="${i}">Práctica ${i + 1} · ${tanda.length} preguntas</option>`).join('')}
+    </select></label><div class="mt-3" data-paso></div>`;
+  const selector = panel.querySelector('[data-tanda]');
+  const paso = panel.querySelector('[data-paso]');
+  selector.value = String(pendiente < 0 ? tandas.length - 1 : pendiente);
+  selector.onchange = mostrar;
+  mostrar();
+
+  function mostrar() {
+    const tanda = tandas[Number(selector.value)];
+    const indice = tanda.findIndex(p => !respuestas.has(p.id));
+    if (indice < 0) {
+      const errores = tanda.filter(p => !respuestas.get(p.id).correcta);
+      paso.innerHTML = `<section class="panel"><h2>Práctica terminada</h2>
+        <p>${tanda.length - errores.length} respuestas correctas de ${tanda.length}.</p>
+        <a href="#resultados">Ver mi historial</a></section>`
+        + errores.map(p => `<article class="panel"><h3>${esc(p.enunciado)}</h3>
+          <p>Tu respuesta: ${esc(respuestas.get(p.id).respuesta)}</p>
+          <button type="button" class="btn btn-outline-secondary" data-solucion="${p.id}">Ver solucionario</button>
+          <div class="preserve mt-3" aria-live="polite"></div></article>`).join('');
+      paso.querySelectorAll('[data-solucion]').forEach(b => {
+        b.onclick = () => perform(b, async () => {
+          const salida = b.nextElementSibling;
+          try {
+            const s = await api(`/practicas/preguntas/${b.dataset.solucion}/solucionario`);
+            salida.textContent = [`Respuesta: ${s.respuestaCorrecta}`, s.pasoAPaso, s.explicacionErroresComunes].filter(Boolean).join('\n');
+          } catch (error) {
+            salida.textContent = error.status === 404 ? 'El docente todavía no ha publicado un solucionario.' : error.message;
+          }
+        });
+      });
+      return;
+    }
+
+    const p = tanda[indice];
+    paso.innerHTML = `<article class="panel"><p>Pregunta ${indice + 1} de ${tanda.length}</p>
+      <h2 class="preserve">${esc(p.enunciado)}</h2><form><fieldset><legend class="fs-6">Selecciona una opción</legend>
+      ${p.opciones.map(o => `<label class="d-block p-2"><input type="radio" name="respuesta" value="${esc(o)}" required> ${esc(o)}</label>`).join('')}
+      </fieldset><div class="actions">${button(indice === tanda.length - 1 ? 'Terminar práctica' : 'Guardar y avanzar', 'type="submit"')}</div>
+      </form></article>`;
+    const form = paso.querySelector('form');
+    form.onsubmit = event => {
+      event.preventDefault();
+      const enviar = form.querySelector('button[type="submit"]');
+      if (enviar.disabled || !validar(form)) return;
+      const respuesta = new FormData(form).get('respuesta');
+      selector.disabled = true;
+      return perform(enviar, async () => {
+        try {
+          const guardada = await api('/practicas/respuestas', { method: 'POST', body: { preguntaId: p.id, respuesta } });
+          respuestas.set(p.id, guardada);
+          if (panel.isConnected) mostrar();
+        } finally {
+          selector.disabled = false;
+        }
+      });
+    };
+  }
+}
+
 /** La lista de asistencia sale de las matrículas reales; no se escriben alumnos manualmente. */
 async function clases() {
   if (account.rol !== 'DOCENTE') return empty('Esta sección está disponible para docentes.');
@@ -254,31 +323,24 @@ function bind(page) {
   });
   click('[data-presente]', async b => { await api(`/docente/clases/${b.dataset.classId}/presentes/${b.dataset.presente}`, { method: 'PUT' }); b.outerHTML = badge('PRESENTE'); });
   form('#practice-search', async values => {
+    const panel = document.querySelector('#questions');
     const alumno = account.rol === 'ALUMNO';
-    const [questions, historial] = await Promise.all([
+    const [preguntas, historial] = await Promise.all([
       api(`${alumno ? '/alumno' : ''}/practicas/preguntas?${query(values)}`),
       alumno ? api('/practicas/respuestas') : [],
     ]);
-    const respondidas = new Set(historial.map(r => r.preguntaId));
-    document.querySelector('#questions').innerHTML = questions.map(p => `<article class="panel"><span class="status">${esc(p.dificultad)}</span><h2 class="mt-3 preserve">${esc(p.enunciado)}</h2><form data-practice="${p.id}">${p.opciones.map((o, i) => `<label class="d-block p-2"><input type="radio" name="respuesta" value="${esc(o)}" required> ${String.fromCharCode(65 + i)}. ${esc(o)}</label>`).join('')}<div class="actions">${respondidas.has(p.id) ? badge('Ya respondida') : button('Enviar respuesta', 'type="submit"')}<button type="button" class="btn btn-outline-secondary" data-student-solution="${p.id}">Ver solucionario</button></div></form><div id="attempt-${p.id}" class="preserve mt-3"></div></article>`).join('') || empty('No hay preguntas publicadas para este tema y dificultad.');
-    bind('practice-list');
-  });
-  form('[data-practice]', async (values, f) => {
-    if (account.rol === 'VISITANTE') throw new Error('Ingresa con tu acceso de alumno para enviar respuestas.');
-    const r = await api('/practicas/respuestas', { method: 'POST', body: { preguntaId: Number(f.dataset.practice), respuesta: values.respuesta } });
-    f.querySelector('button[type=submit]')?.remove();
-    document.querySelector(`#attempt-${f.dataset.practice}`).textContent = r.correcta ? 'Respuesta correcta. ¡Sigue avanzando!' : 'Respuesta registrada. Revisa el solucionario para reforzar el tema.';
-  });
-  click('[data-student-solution]', async b => {
-    const destino = document.querySelector(`#attempt-${b.dataset.studentSolution}`);
-    try {
-      const s = await api(`/practicas/preguntas/${b.dataset.studentSolution}/solucionario`);
-      destino.textContent = [`Respuesta: ${s.respuestaCorrecta}`, s.pasoAPaso, s.explicacionErroresComunes].filter(Boolean).join('\n');
-    } catch (error) {
-      destino.textContent = error.status === 404 ? 'El docente todavía no ha publicado un solucionario.'
-        : error.status === 403 && account.rol === 'ALUMNO' ? 'Envía tu respuesta a una pregunta de tu práctica para ver su solucionario.'
-        : error.message;
+    if (!panel.isConnected) return;
+    if (!preguntas.length) {
+      panel.innerHTML = empty('No hay preguntas publicadas para este tema y dificultad.');
+      return;
     }
+    if (!alumno) {
+      panel.innerHTML = `<p><a href="#acceso">Inicia sesión para resolver la práctica</a></p>`
+        + preguntas.map(p => `<article class="panel"><h2>${esc(p.enunciado)}</h2>
+          <ol type="A">${p.opciones.map(o => `<li>${esc(o)}</li>`).join('')}</ol></article>`).join('');
+      return;
+    }
+    mostrarTandas(panel, preguntas, historial);
   });
   form('#new-doubt', async values => { const s = account.secciones[Number(values.seccion)]; await api('/alumno/dudas', { method: 'POST', body: { docenteId: s.docente_id, seccionId: s.id, tema: values.tema, texto: values.texto } }); await render(); notice('Tu consulta fue registrada.', true); });
   const doubtState = document.querySelector('#doubt-state');
