@@ -343,3 +343,32 @@ caption{caption-side:top;padding:0 0 12px}
 .revision-correcta { color: #16603c; background: #effaf3; }
 .revision-incorrecta { color: #942d38; background: #fff3f4; }
 .revision-estado { font-weight: 700; }
+
+.activity-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: .8rem;
+  margin: 1rem 0 1.5rem;
+}
+.activity-metrics > div {
+  padding: .85rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: .75rem;
+}
+.activity-metrics dt { font-size: .88rem; font-weight: 600; }
+.activity-metrics dd, .activity-details dd { margin: 0; }
+.activity-details > div { display: flex; justify-content: space-between; gap: 1rem; padding: .4rem 0; }
+.practice-reading {
+  margin: 1rem 0;
+  padding: 1rem 1.2rem;
+  border-inline-start: 3px solid var(--bs-border-color);
+  background: var(--hueso);
+  max-width: 72ch;
+  line-height: 1.7;
+}
+.class-layout { display: grid; gap: 1.25rem; align-items: start; }
+.class-form { display: grid; gap: 1rem; }
+.class-form > button { justify-self: start; }
+@media (min-width: 1120px) {
+  .class-layout { grid-template-columns: minmax(15rem, 1fr) minmax(0, 1.6fr); }
+}

@@ -29,15 +29,19 @@ data class EstadisticasSemanaDTO(
     """.trimIndent()
 }
 
+data class ActividadAlumnoDto(val id: Long, val nombre: String, val intentos: Long, val aciertos: Long)
+
 @Service
 class EstadisticasSemanaService(private val jdbc: JdbcTemplate,private val clock: Clock) {
     /** Obtiene el lunes de la semana anterior según la zona horaria configurada. */
-    fun semanaAnterior(): LocalDate = LocalDate.now(clock).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).minusWeeks(1)
+    fun semanaActual(): LocalDate = LocalDate.now(clock).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+
+    fun semanaAnterior(): LocalDate = semanaActual().minusWeeks(1)
 
     /** Cuenta la actividad del docente durante una semana completa usando registros persistidos. */
     @Transactional(readOnly=true)
-    fun calcular(docente: Actor,inicio: LocalDate): EstadisticasSemanaDTO {
-        validarSemana(inicio,LocalDate.now(clock))
+    fun calcular(docente: Actor,inicio: LocalDate, incluirEnCurso: Boolean = false): EstadisticasSemanaDTO {
+        if (!incluirEnCurso || inicio != semanaActual()) validarSemana(inicio, LocalDate.now(clock))
         val desde=inicio.atStartOfDay()
         // Incluye el lunes inicial y excluye el siguiente para no mezclar semanas.
         val hasta=inicio.plusWeeks(1).atStartOfDay()
@@ -56,6 +60,35 @@ class EstadisticasSemanaService(private val jdbc: JdbcTemplate,private val clock
             contar("""SELECT COUNT(*) FROM historial_dudas h JOIN dudas d ON d.id=h.duda_id
                 JOIN grupos_dudas g ON g.id=d.grupo_id WHERE g.docente_id=? AND h.fecha>=? AND h.fecha<? AND h.evento='RESUELTA'"""))
     }
+    @Transactional(readOnly = true)
+    fun actividadAlumnos(docente: Actor, inicio: LocalDate): List<ActividadAlumnoDto> {
+        if (inicio != semanaActual()) validarSemana(inicio, LocalDate.now(clock))
+        return jdbc.query("""
+            SELECT a.id, u.first_name, u.last_name, COUNT(*) AS intentos,
+              SUM(CASE WHEN r.correcta THEN 1 ELSE 0 END) AS aciertos
+            FROM respuestas_practica r
+            JOIN preguntas p ON p.id = r.pregunta_id
+            JOIN adm_perfil a ON a.id = r.alumno_id AND a.rol = 'ALUMNO'
+            JOIN auth_user u ON u.id = a.user_id AND u.is_active = true
+            WHERE p.docente_id = ? AND r.fecha >= ? AND r.fecha < ?
+              AND EXISTS (
+                SELECT 1 FROM adm_matricula m
+                JOIN adm_seccion s ON s.id = m.seccion_id AND s.activa = true
+                JOIN adm_horario h ON h.seccion_id = s.id AND h.activa = true
+                WHERE m.alumno_id = a.id AND m.activa = true AND h.docente_id = p.docente_id
+              )
+            GROUP BY a.id, u.first_name, u.last_name
+            ORDER BY u.last_name, u.first_name, a.id
+        """.trimIndent(), { rs, _ ->
+            ActividadAlumnoDto(
+                rs.getLong("id"),
+                listOf(rs.getString("first_name"), rs.getString("last_name"))
+                    .filterNotNull().filter { it.isNotBlank() }.joinToString(" ").ifBlank { "Alumno ${rs.getLong("id")}" },
+                rs.getLong("intentos"), rs.getLong("aciertos")
+            )
+        }, docente.id, inicio.atStartOfDay(), inicio.plusWeeks(1).atStartOfDay())
+    }
+
     companion object {
         /** Exige un lunes de inicio y una semana que ya haya terminado. */
         fun validarSemana(inicio: LocalDate,hoy: LocalDate) {

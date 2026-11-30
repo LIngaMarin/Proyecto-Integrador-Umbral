@@ -51,20 +51,28 @@ class TandaPracticaService(
         // El banco actual identifica preguntas por docente. Solo considera docentes
         // asignados al curso elegido que también tienen una sección activa del alumno.
         val candidatas = identidad.consulta {
-            jdbc.queryForList("""
-                SELECT q.id FROM preguntas q
+            jdbc.query("""
+                SELECT q.id, q.tema, q.enunciado FROM preguntas q
                 WHERE q.estado = 'APROBADA' AND q.dificultad = ?
                   AND EXISTS (SELECT 1 FROM adm_matricula m
                       JOIN adm_seccion s ON s.id = m.seccion_id AND s.activa = true
                       JOIN adm_horario h ON h.seccion_id = s.id AND h.activa = true
                       JOIN adm_perfil p ON p.id = h.docente_id AND p.rol = 'DOCENTE'
                       JOIN auth_user u ON u.id = p.user_id AND u.is_active = true
-                      WHERE m.alumno_id = ? AND m.activa = true AND s.curso_id = ? AND p.id = q.docente_id)
+                      WHERE m.alumno_id = ? AND m.activa = true AND s.curso_id = ? AND p.id = q.docente_id
+                      AND NOT (u.email = 'patricia.huaman@demo.umbral.pe'
+                        AND q.tema IN ('Comunicación', 'Comunicacion demo')
+                        AND q.enunciado LIKE 'Completa con el verbo «%'))
                   AND EXISTS (SELECT 1 FROM pregunta_opciones o WHERE o.pregunta_id = q.id)
                   AND NOT EXISTS (SELECT 1 FROM respuestas_practica r
                       WHERE r.alumno_id = ? AND r.pregunta_id = q.id)
                 ORDER BY q.id
-            """.trimIndent(), Long::class.java, dificultad.name, alumno.id, cursoId, alumno.id)
+            """.trimIndent(), { rs, _ ->
+                val enunciado = rs.getString("enunciado")
+                val habilidad = if (rs.getString("tema") == "Comunicación" && "\n\n" in enunciado)
+                    enunciado.substringBefore("\n\n") else rs.getString("tema")
+                rs.getLong("id") to habilidad
+            }, dificultad.name, alumno.id, cursoId, alumno.id)
         }
         if (candidatas.size < TOTAL) throw ResponseStatusException(
             HttpStatus.UNPROCESSABLE_ENTITY,
@@ -75,7 +83,12 @@ class TandaPracticaService(
             VALUES (?, ?, ?, ?, ?)
         """.trimIndent(), alumno.id, alumno.id, curso.id, curso.nombre, dificultad.name)
         val tanda = checkNotNull(buscar(alumno.id))
-        candidatas.shuffled().take(TOTAL).forEachIndexed { i, id ->
+        // Alterna habilidades cuando el banco ofrece varias, sin repetir preguntas respondidas.
+        val grupos = candidatas.shuffled().groupBy({ it.second }, { it.first }).values
+        val seleccion = (0 until TOTAL).asSequence()
+            .flatMap { posicion -> grupos.asSequence().mapNotNull { it.getOrNull(posicion) } }
+            .take(TOTAL)
+        seleccion.forEachIndexed { i, id ->
             jdbc.update("INSERT INTO tanda_preguntas (tanda_id, posicion, pregunta_id) VALUES (?, ?, ?)", tanda.id, i + 1, id)
         }
         return estado(tanda)

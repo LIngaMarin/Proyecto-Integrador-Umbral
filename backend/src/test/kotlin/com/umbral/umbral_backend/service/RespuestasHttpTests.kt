@@ -429,6 +429,25 @@ class RespuestasHttpTests {
         assertEquals(403,request("GET",ruta,user=2).statusCode())
     }
 
+    @Test fun `actividad docente muestra la semana en curso y limita alumnos a sus secciones`() {
+        val propia = pregunta()
+        val fecha = estadisticas.semanaActual().atStartOfDay()
+        for (alumno in listOf(2L, 4L)) {
+            respuestas.saveAndFlush(RespuestaPractica(preguntaId = propia.id, alumnoId = alumno,
+                respuesta = "4", correcta = true, fecha = fecha))
+        }
+        val resumen = request("GET", "/api/docente/resumen-semanal", user = 1)
+        assertEquals(200, resumen.statusCode())
+        assertTrue(resumen.body().contains("\"inicio\":\"${estadisticas.semanaActual()}\""))
+        val actividad = request("GET", "/api/docente/actividad-practicas", user = 1)
+        assertEquals(200, actividad.statusCode(), actividad.body())
+        assertTrue(actividad.body().contains("\"id\":2"))
+        assertFalse(actividad.body().contains("\"id\":4"))
+        assertEquals(403, request("GET", "/api/docente/actividad-practicas", user = 2).statusCode())
+        assertEquals(200, request("GET", "/api/apoderado/alumnos/2/practicas", user = 3).statusCode())
+        assertEquals(403, request("GET", "/api/apoderado/alumnos/4/practicas", user = 3).statusCode())
+    }
+
     @Test fun `resumen semanal usa intervalo real y programador simula envio una sola vez`() {
         val semana=estadisticas.semanaAnterior()
         val inicio=semana.atStartOfDay()

@@ -212,3 +212,16 @@ Con Django y Spring Boot configurados para la misma base PostgreSQL:
 La asistencia diaria de Django y la asistencia por clase de Spring Boot
 tienen granularidades distintas. Ambas se guardan en PostgreSQL. Android
 en modo servidor comparte las prácticas si apunta al mismo Spring Boot.
+
+### Actividad de prácticas y banco de Comunicación
+
+- **Docente → Resultados** abre la semana en curso en la zona horaria de Lima.
+  El selector acepta cualquier día del período y consulta su lunes. La lista
+  nominal incluye alumnos con matrícula activa en secciones del docente y
+  respuestas a preguntas de su autoría.
+- **Apoderado → Prácticas** muestra los totales de las cuentas vinculadas.
+- El banco integrado contiene 20 preguntas nuevas por nivel de Comunicación.
+  Activa `UMBRAL_CARGAR_BANCO_DEMO=true` al arrancar Spring Boot para
+  incorporarlas a una base existente. Las tandas nuevas mezclan habilidades y
+  omiten la plantilla antigua del docente de demostración. Las tandas ya
+  iniciadas y sus respuestas conservan las preguntas que se les asignaron.

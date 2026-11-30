@@ -14,12 +14,22 @@ class RespuestaPracticaService(
     private val respuestas: RespuestaPracticaRepository,
     private val identidad: IdentidadAcademica
 ) {
+    @Transactional(readOnly = true)
+    fun resumenHijo(apoderado: Actor, alumnoId: Long): Map<String, Int> {
+        identidad.exigirHijo(apoderado.id, alumnoId)
+        val intentos = intentosOficiales(alumnoId)
+        return mapOf("intentos" to intentos.size, "aciertos" to intentos.count { it.correcta })
+    }
+
+    private fun intentosOficiales(alumnoId: Long) =
+        respuestas.findByAlumnoIdOrderByFechaDescIdDesc(alumnoId)
+            .sortedBy { it.id }.distinctBy { it.preguntaId }
+
     /** Recupera respuestas propias persistidas, sin incluir soluciones ni registros de otros alumnos. */
     @Transactional(readOnly=true)
     fun historial(alumno: Actor): List<Map<String,Any>> {
         // Conserva la primera respuesta como calificación oficial, incluso en bases con reenvíos antiguos.
-        val intentos = respuestas.findByAlumnoIdOrderByFechaDescIdDesc(alumno.id)
-            .sortedBy { it.id }.distinctBy { it.preguntaId }
+        val intentos = intentosOficiales(alumno.id)
             .sortedWith(compareByDescending<RespuestaPractica> { it.fecha }.thenByDescending { it.id })
         val banco=preguntas.findAllById(intentos.map{it.preguntaId}.distinct()).associateBy{it.id}
         return intentos.map{r -> mapOf("id" to r.id,"preguntaId" to r.preguntaId,

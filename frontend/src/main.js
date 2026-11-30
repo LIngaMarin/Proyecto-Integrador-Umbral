@@ -92,7 +92,7 @@ function publicHome(){
 
 function shell(page) {
   clearLanding();
-  const links = [['inicio', 'Inicio'], ...(account.rol === 'ALUMNO' ? [['practicas', 'Prácticas'], ['consultas', 'Mis consultas'], ['resultados', 'Resultados'], ['calendario', 'Simulacros'], ['asistencia', 'Asistencia']] : account.rol === 'DOCENTE' ? [['consultas', 'Consultas académicas'], ['clases', 'Clases y asistencia'], ['banco', 'Banco de preguntas'], ['resultados', 'Resultados'], ['reportes', 'Reportes académicos']] : account.rol === 'VISITANTE' ? [['practicas', 'Prácticas'], ['acceso', 'Ingresar']] : [['calendario', 'Calendario'], ['notificaciones', 'Notificaciones']]), ...(account.rol === 'VISITANTE' ? [] : [['cuenta', 'Mi cuenta']])];
+  const links = [['inicio', 'Inicio'], ...(account.rol === 'ALUMNO' ? [['practicas', 'Prácticas'], ['consultas', 'Mis consultas'], ['resultados', 'Resultados'], ['calendario', 'Simulacros'], ['asistencia', 'Asistencia']] : account.rol === 'DOCENTE' ? [['consultas', 'Consultas académicas'], ['clases', 'Clases y asistencia'], ['banco', 'Banco de preguntas'], ['resultados', 'Resultados'], ['reportes', 'Reportes académicos']] : account.rol === 'VISITANTE' ? [['practicas', 'Prácticas'], ['acceso', 'Ingresar']] : [['resultados', 'Prácticas'], ['calendario', 'Calendario'], ['notificaciones', 'Notificaciones']]), ...(account.rol === 'VISITANTE' ? [] : [['cuenta', 'Mi cuenta']])];
   app.innerHTML = `<div class="shell"><aside class="sidebar"><div><div class="brand">${marca()} UMBRAL</div><div class="eyebrow mt-2">Campus académico</div></div><nav aria-label="Navegación principal">${links.map(([id, label]) => `<a href="#${id}" class="${page === id ? 'active' : ''}" ${page === id ? 'aria-current="page"' : ''}>${label}</a>`).join('')}</nav><footer>Tu siguiente paso,<br>cada día más cerca.</footer></aside><div class="workspace"><header class="topbar"><div>${esc(roles[account.rol])}<br><small>${esc(account.email)}</small></div><button id="logout" class="btn btn-outline-secondary">Cerrar sesión</button></header><main><div id="notice" aria-live="polite"></div><section id="content" aria-live="polite"></section></main></div></div>`;
   document.querySelector('#logout').textContent=account.rol==='VISITANTE'?'Iniciar sesión':'Cerrar sesión';
   document.querySelector('#logout').onclick = () => { session.clear(); limpiarResultados(); history.replaceState(null,'',account.rol==='VISITANTE'?'#acceso':'#portada'); if(account.rol==='VISITANTE')login();else publicHome(); };
@@ -211,19 +211,62 @@ async function resultados() {
     academicResults=attempts;
     return `<p class="eyebrow">Aprende de cada intento</p><h1>Mis resultados</h1><p class="muted">Tus respuestas y avances registrados en las prácticas.</p><div class="cards"><article class="panel"><p class="eyebrow">Intentos registrados</p><div class="metric">${attempts.length}</div></article><article class="panel"><p class="eyebrow">Respuestas correctas</p><div class="metric">${attempts.filter(r=>r.correcta).length}</div></article></div><article class="panel"><h2>Historial de prácticas</h2><label>Resultado<select id="result-state" class="form-select"><option value="">Todos</option><option value="correcta">Correctas</option><option value="incorrecta">Por reforzar</option></select></label><div id="result-list">${resultsHtml(attempts)}</div></article>`;
   }
+  if (account.rol === 'APODERADO') {
+    const alumnos = await Promise.all(account.hijos.map(async h => ({
+      ...h, ...(await api(`/apoderado/alumnos/${h.id}/practicas`)),
+    })));
+    return `<h1>Prácticas de mis alumnos</h1>
+      ${alumnos.map(a => `<article class="panel"><h2>${esc(a.email)}</h2>
+        <dl class="activity-metrics"><div><dt>Respuestas enviadas</dt><dd class="metric">${a.intentos}</dd></div>
+        <div><dt>Aciertos</dt><dd class="metric">${a.aciertos}</dd></div></dl></article>`).join('') || empty('No tienes alumnos vinculados.')}`;
+  }
   if (account.rol !== 'DOCENTE') return empty('Esta sección está disponible para docentes.');
-  const summary = await api('/docente/resumen-semanal');
-  return `<p class="eyebrow">Seguimiento del aprendizaje</p><h1>Resultados y reportes</h1><article class="panel"><h2>Resumen semanal</h2><form id="weekly" class="filters">${field('Semana (lunes)', 'semana', 'date', `required value="${summary.inicio}" step="7"`)}${button('Consultar')}</form><div id="weekly-result" class="mt-3">${summaryHtml(summary)}</div></article><article class="panel"><h2>Rendimiento por sección</h2>${account.secciones.length ? `<form id="section-results" class="filters"><label>Sección<select class="form-select" name="seccion">${sectionOptions()}</select></label>${button('Consultar temas por reforzar')}<button type="button" class="btn btn-outline-secondary" id="download-pdf">Descargar informe PDF</button></form><div id="weak-topics" class="mt-3"></div>` : empty('No tienes secciones asignadas.')}</article>`;
+  const [summary, alumnos] = await cargarActividad();
+  return `<p class="eyebrow">Seguimiento del aprendizaje</p><h1>Resultados y reportes</h1><article class="panel"><h2>Resumen semanal</h2><form id="weekly" class="filters">${field('Fecha de la semana', 'semana', 'date', `required value="${summary.inicio}" max="${fechaLima.format(new Date())}"`)}${button('Consultar')}</form><div id="weekly-result" class="mt-3">${summaryHtml(summary, alumnos)}</div></article><article class="panel"><h2>Rendimiento por sección</h2>${account.secciones.length ? `<form id="section-results" class="filters"><label>Sección<select class="form-select" name="seccion">${sectionOptions()}</select></label>${button('Consultar temas por reforzar')}<button type="button" class="btn btn-outline-secondary" id="download-pdf">Descargar informe PDF</button></form><div id="weak-topics" class="mt-3"></div>` : empty('No tienes secciones asignadas.')}</article>`;
 }
 
-function summaryHtml(s) {
-  const labels = { preguntasCreadas: 'Preguntas creadas', preguntasCreadasActualmenteAprobadas: 'Preguntas aprobadas', intentosPractica: 'Intentos de práctica', aciertosPractica: 'Aciertos', alumnosPractica: 'Alumnos que practicaron', dudasRegistradas: 'Consultas registradas', respuestasAgrupadas: 'Respuestas grupales', dudasResueltas: 'Consultas resueltas' };
-  return `<p class="muted">Desde ${esc(s.inicio)} hasta ${esc(s.finExclusivo)} (fin no incluido)</p><div class="table-wrap"><table class="table"><tbody>${Object.entries(labels).map(([key, label]) => `<tr><th scope="row">${label}</th><td>${esc(s[key])}</td></tr>`).join('')}</tbody></table></div>`;
+function cargarActividad(semana) {
+  const filtro = semana ? `?${query({ semana })}` : '';
+  return Promise.all([
+    api(`/docente/resumen-semanal${filtro}`),
+    api(`/docente/actividad-practicas${filtro}`),
+  ]);
+}
+
+function lunesDeSemana(fecha) {
+  const dia = new Date(`${fecha}T00:00:00Z`);
+  dia.setUTCDate(dia.getUTCDate() - (dia.getUTCDay() + 6) % 7);
+  return dia.toISOString().slice(0, 10);
+}
+
+function summaryHtml(s, alumnos) {
+  const metricas = [
+    ['Respuestas enviadas', s.intentosPractica],
+    ['Aciertos', s.aciertosPractica],
+    ['Alumnos que practicaron', s.alumnosPractica],
+  ];
+  const operacion = [
+    ['Preguntas creadas', s.preguntasCreadas],
+    ['Preguntas aprobadas', s.preguntasCreadasActualmenteAprobadas],
+    ['Consultas recibidas', s.dudasRegistradas],
+    ['Respuestas grupales', s.respuestasAgrupadas],
+    ['Consultas resueltas', s.dudasResueltas],
+  ];
+  const inicio = new Date(`${s.inicio}T00:00:00Z`);
+  const fin = new Date(`${s.finExclusivo}T00:00:00Z`);
+  fin.setUTCDate(fin.getUTCDate() - 1);
+  const formato = new Intl.DateTimeFormat('es-PE', { dateStyle: 'medium', timeZone: 'UTC' });
+  return `<p class="muted">${esc(formato.formatRange(inicio, fin))}${fechaLima.format(new Date()) < s.finExclusivo ? ' · Semana en curso' : ''}</p>
+    <dl class="activity-metrics">${metricas.map(([nombre, cantidad]) => `<div><dt>${nombre}</dt><dd class="metric">${cantidad}</dd></div>`).join('')}</dl>
+    <h3>Actividad por alumno</h3>
+    ${alumnos.length ? `<div class="table-wrap"><table class="table"><thead><tr><th scope="col">Alumno</th><th scope="col">Respuestas</th><th scope="col">Aciertos</th></tr></thead><tbody>
+      ${alumnos.map(a => `<tr><th scope="row">${esc(a.nombre)}</th><td>${a.intentos}</td><td>${a.aciertos}</td></tr>`).join('')}</tbody></table></div>` : empty('Tus alumnos aún no registran respuestas en esta semana.')}
+    <details><summary>Preguntas y consultas de la semana</summary><dl class="activity-details">${operacion.map(([nombre, cantidad]) => `<div><dt>${nombre}</dt><dd>${cantidad}</dd></div>`).join('')}</dl></details>`;
 }
 
 /** El historial muestra la evaluación guardada por el servidor, nunca calcula una nota local. */
 function resultsHtml(rows){
-  return rows.map(r=>`<article class="question"><div class="d-flex justify-content-between gap-3"><span class="status">${r.correcta?'Correcta':'Por reforzar'}</span><small class="muted">${esc(date(r.fecha))}</small></div><h3 class="mt-3 preserve">${esc(r.enunciado)}</h3><p class="muted">${esc(r.tema)}</p><p class="preserve">Tu respuesta: ${esc(r.respuesta)}</p></article>`).join('')||empty('Todavía no tienes intentos registrados para este filtro.');
+  return rows.map(r=>`<article class="question"><div class="d-flex justify-content-between gap-3"><span class="status ${r.correcta ? 'revision-correcta' : 'revision-incorrecta'}">${r.correcta?'Correcta':'Por reforzar'}</span><small class="muted">${esc(date(r.fecha))}</small></div><h3 class="mt-3 preserve">${esc(r.enunciado)}</h3><p class="muted">${esc(r.tema)}</p><p class="preserve">Tu respuesta: ${esc(r.respuesta)}</p></article>`).join('')||empty('Todavía no tienes intentos registrados para este filtro.');
 }
 
 const fechaLima = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Lima' });
@@ -266,6 +309,18 @@ async function calendario() {
     ${button('Consultar calendario')}</form><div id="calendar-list" aria-live="polite">${eventosHtml(eventos)}</div>`;
 }
 
+function enunciadoHtml(texto, tema) {
+  const bloques = texto.split(/\n\s*\n/);
+  if (tema === 'Comunicación' && bloques.length > 1) {
+    const [habilidad, ...contenido] = bloques;
+    const pregunta = contenido.pop();
+    return `<p class="eyebrow">${esc(habilidad)}</p>
+      ${contenido.length ? `<blockquote class="practice-reading preserve">${esc(contenido.join('\n\n'))}</blockquote>` : ''}
+      <h2 class="practice-prompt preserve">${esc(pregunta)}</h2>`;
+  }
+  return `<h2 class="practice-prompt preserve">${esc(texto)}</h2>`;
+}
+
 /** Muestra solo la pregunta vigente; el servidor conserva el orden y confirma cada avance. */
 function mostrarPractica(panel, estado) {
   const p = estado.pregunta;
@@ -298,7 +353,7 @@ function mostrarPractica(panel, estado) {
   panel.innerHTML = `<article class="panel"><p>${esc(estado.curso)} · ${esc(estado.dificultad)}</p>
     <p>Pregunta ${estado.respondidas + 1} de 10</p>
     <progress class="practice-progress" max="10" value="${estado.respondidas}" aria-label="Preguntas respondidas"></progress>
-    <h2 class="preserve practice-prompt">${esc(p.enunciado)}</h2><form><fieldset><legend class="fs-6">Selecciona una opción</legend>
+    ${enunciadoHtml(p.enunciado, p.tema)}<form><fieldset><legend class="fs-6">Selecciona una opción</legend>
     ${p.opciones.map((o, i) => `<label class="practice-option"><input type="radio" name="respuesta" value="${esc(o)}" required><strong>${String.fromCharCode(65 + i)}.</strong><span class="preserve">${esc(o)}</span></label>`).join('')}
     </fieldset><div class="actions">${button(estado.respondidas === 9 ? 'Terminar práctica' : 'Guardar y avanzar', 'type="submit"')}</div>
     </form></article>`;
@@ -321,8 +376,29 @@ function mostrarPractica(panel, estado) {
 /** La lista de asistencia sale de las matrículas reales; no se escriben alumnos manualmente. */
 async function clases() {
   if (account.rol !== 'DOCENTE') return empty('Esta sección está disponible para docentes.');
-  const list = await api('/docente/clases');
-  return `<p class="eyebrow">Acompañamiento diario</p><h1>Clases y asistencia</h1><p class="muted">Registra la presencia antes del cierre de la clase.</p><article class="panel"><h2>Programar clase</h2>${account.secciones.length ? `<form id="new-class"><div class="filters"><label>Sección<select class="form-select" name="seccion">${sectionOptions()}</select></label>${field('Nombre de la clase', 'titulo', 'text', 'required maxlength="150"')}${field('Finalización (hora de Lima)', 'fin', 'datetime-local', 'required')}</div>${button('Programar clase', 'type="submit"')}</form>` : empty('No tienes secciones asignadas.')}</article>${list.map(c => `<article class="panel"><div class="d-flex justify-content-between"><h2>${esc(c.titulo)}</h2>${badge(c.cerrada ? 'CERRADA' : 'ABIERTA')}</div><p class="muted">Finalización: ${esc(date(c.fin))} · ${esc(account.secciones.find(s => s.id === c.seccion_id)?.nombre)}</p><div class="actions"><button class="btn btn-outline-secondary" data-class-students="${c.id}" data-class-closed="${c.cerrada}">Ver asistencia</button>${!c.cerrada ? button('Cerrar asistencia', `data-close-class="${c.id}"`) : ''}</div><div id="class-${c.id}" class="mt-3"></div></article>`).join('') || empty('Todavía no tienes clases programadas.')}`;
+  const lista = await api('/docente/clases');
+  const abiertas = lista.filter(c => !c.cerrada).sort((a, b) => a.fin.localeCompare(b.fin));
+  const cerradas = lista.filter(c => c.cerrada).sort((a, b) => b.fin.localeCompare(a.fin));
+  return `<h1>Clases y asistencia</h1><div class="class-layout">
+    <section class="panel"><h2>Programar clase</h2>${account.secciones.length ? `<form id="new-class" class="class-form">
+      ${field('Nombre de la clase', 'titulo', 'text', 'required maxlength="150"')}
+      <label>Sección<select class="form-select" name="seccion">${sectionOptions()}</select></label>
+      ${field('Finalización (hora de Lima)', 'fin', 'datetime-local', 'required')}
+      ${button('Programar clase', 'type="submit"')}</form>` : empty('No tienes secciones asignadas.')}</section>
+    <section><h2>Clases abiertas <span class="status">${abiertas.length}</span></h2>
+      ${abiertas.map(claseHtml).join('') || empty('No hay clases abiertas.')}
+      <details class="mt-4"><summary>Clases cerradas (${cerradas.length})</summary>
+        <div class="mt-3">${cerradas.map(claseHtml).join('') || empty('Todavía no hay clases cerradas.')}</div></details>
+    </section></div>`;
+}
+
+function claseHtml(c) {
+  const seccion = account.secciones.find(s => s.id === c.seccion_id)?.nombre;
+  return `<article class="panel"><div class="d-flex justify-content-between align-items-start gap-2">
+    <h3>${esc(c.titulo)}</h3>${badge(c.cerrada ? 'CERRADA' : 'ABIERTA')}</div>
+    <p class="muted">${esc(date(c.fin))}${seccion ? ` · Sección ${esc(seccion)}` : ''}</p>
+    <div class="actions"><button class="btn btn-outline-secondary" data-class-students="${c.id}" data-class-closed="${c.cerrada}">Ver asistencia</button>
+      ${!c.cerrada ? button('Cerrar asistencia', `data-close-class="${c.id}"`) : ''}</div><div id="class-${c.id}" class="mt-3"></div></article>`;
 }
 
 /** Solo ofrece hijos vinculados; el servidor vuelve a comprobar el vínculo en cada consulta. */
@@ -421,7 +497,11 @@ function bind(page) {
     b.replaceWith(message);
   });
   form('#approve-solution', async values => { const s = await api(`/docente/solucionarios/${Number(values.id)}/aprobar`, { method: 'PUT' }); document.querySelector('#solution-review').textContent = `Solucionario ${s.id} · ${s.estado}\n${s.pasoAPaso}`; });
-  form('#weekly', async values => { const s = await api(`/docente/resumen-semanal?${query(values)}`); document.querySelector('#weekly-result').innerHTML = summaryHtml(s); });
+  form('#weekly', async values => {
+    const salida = document.querySelector('#weekly-result');
+    const [resumen, alumnos] = await cargarActividad(lunesDeSemana(values.semana));
+    if (salida.isConnected) salida.innerHTML = summaryHtml(resumen, alumnos);
+  });
   form('#section-results', async values => { const s = account.secciones[Number(values.seccion)]; const topics = await api(`/docente/secciones/${s.id}/temas-debiles`); document.querySelector('#weak-topics').innerHTML = topics.length ? `<table class="table"><thead><tr><th>Tema</th><th>Errores registrados</th></tr></thead><tbody>${topics.map(t => `<tr><td>${esc(t.tema)}</td><td>${esc(t.cantidadErrores)}</td></tr>`).join('')}</tbody></table>` : empty('Todavía no hay temas por reforzar registrados.'); });
   click('#download-pdf', async () => { const f = document.querySelector('#section-results'); const s = account.secciones[Number(new FormData(f).get('seccion'))]; const blob = await api(`/docente/secciones/${s.id}/rendimiento.pdf`, { blob: true }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `rendimiento-seccion-${s.id}.pdf`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); });
   form('#calendar-search', async values => {

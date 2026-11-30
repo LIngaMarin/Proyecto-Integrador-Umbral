@@ -14,14 +14,17 @@ data class RegistrarRespuestaDTO(@field:Positive val preguntaId: Long,
     @field:NotBlank @field:Size(max = 255) val respuesta: String)
 
 @RestController
-@RequestMapping("/api/practicas/respuestas")
 class RespuestaPracticaController(private val service: RespuestaPracticaService, private val identidad: IdentidadAcademica) {
     /** GET: historial académico propio; la identidad no se recibe como parámetro manipulable. */
-    @GetMapping
+    @GetMapping("/api/practicas/respuestas")
     fun historial(@AuthenticationPrincipal jwt: Jwt) = service.historial(identidad.actor(jwt,"ALUMNO"))
 
+    @GetMapping("/api/apoderado/alumnos/{alumnoId}/practicas")
+    fun resumenHijo(@AuthenticationPrincipal jwt: Jwt, @PathVariable alumnoId: Long) =
+        service.resumenHijo(identidad.actor(jwt, "APODERADO"), alumnoId)
+
     /** POST: valida el cuerpo y registra la respuesta del alumno identificado por el token. */
-    @PostMapping
+    @PostMapping("/api/practicas/respuestas")
     @ResponseStatus(HttpStatus.CREATED)
     fun registrar(@AuthenticationPrincipal jwt: Jwt, @Valid @RequestBody dto: RegistrarRespuestaDTO) =
         service.registrar(identidad.actor(jwt, "ALUMNO"), dto.preguntaId, dto.respuesta)
