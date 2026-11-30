@@ -7,6 +7,7 @@ import { landing } from './landing.js';
 import { icon, marca } from './icons.js';
 import { reportes, bindReportes } from './reportes.js';
 import { semana, bindHorario } from './horario.js';
+import { inicioAlumno, bindInicioAlumno } from './inicio-alumno.js';
 
 // La cuenta confirmada por el backend decide las vistas; ocultar enlaces no sustituye sus permisos.
 const app = document.querySelector('#app');
@@ -148,8 +149,21 @@ async function home() {
   } else metrics = `<article class="panel"><p class="eyebrow">Alumnos vinculados</p><div class="metric">${account.hijos.length}</div></article>`;
   const tools=account.rol==='ALUMNO'?[['book','Prácticas','Refuerza un tema y resuelve tu siguiente pregunta.','practicas'],['chat','Mis consultas','Revisa las respuestas y continúa aprendiendo.','consultas'],['chart','Mis resultados','Revisa tus respuestas y el historial de tus prácticas.','resultados'],['calendar','Horario de clases','Consulta tus aulas y horas por día.','horario'],['calendar','Simulacros','Consulta las próximas fechas.','calendario']]:account.rol==='DOCENTE'?[['chat','Consultas académicas','Atiende los temas que necesitan tus alumnos.','consultas'],['book','Banco de preguntas','Revisa y publica material académico.','banco'],['calendar','Clases y asistencia','Organiza tus clases y registra la presencia.','clases'],['chart','Resultados y reportes','Consulta estadísticas y descarga informes.','resultados'],['chart','Reportes académicos','Consulta y exporta el rendimiento de tu sección.','reportes']]:[['calendar','Calendario','Consulta los simulacros de alumnos vinculados.','calendario'],['bell','Notificaciones','Revisa avisos académicos de asistencia.','notificaciones']];
   const saludo = account.perfil?.nombres?.trim();
-  const entradaHorario = account.rol === 'ALUMNO' ? '<a class="btn btn-outline-light ms-2" href="#horario">Ver mi horario</a>' : '';
-  return `<p class="eyebrow">Tu espacio académico · ${esc(roles[account.rol])}</p><h1>${saludo ? `Hola, ${esc(saludo)}.` : 'Bienvenido a UMBRAL.'}</h1><p class="muted">${esc(account.email)}</p><div class="hero"><div><p class="eyebrow">${account.rol==='ALUMNO'?'Tu próximo objetivo está más cerca':'Acompañamiento académico'}</p><h2>${account.rol==='ALUMNO'?'Sigue construyendo tu camino.':account.rol==='DOCENTE'?'Enseñar también es abrir caminos.':'Sigue su preparación.'}</h2><p>${account.rol==='ALUMNO'?'Retoma tus prácticas, comparte tus dudas y fortalece lo que aprendes.':account.rol==='DOCENTE'?'Revisa las consultas de tus secciones y orienta el siguiente paso de tus alumnos.':'Consulta las actividades y avisos de los alumnos vinculados a tu cuenta.'}</p><a class="btn btn-primary" href="#${tools[0][3]}">${account.rol==='ALUMNO'?'Continuar practicando':account.rol==='DOCENTE'?'Atender consultas':'Ver calendario'} ${icon('arrow')}</a>${entradaHorario}</div><span class="hero-symbol">${icon('cap')}</span></div><div class="cards">${metrics}</div><div class="section-intro mt-5"><div><p class="eyebrow">A un paso</p><h2>Tus herramientas académicas</h2></div></div><div class="tool-grid">${tools.map(([symbol,title,text,href])=>`<article class="tool-card"><span class="tool-icon">${icon(symbol)}</span><h3>${title}</h3><p>${text}</p><a href="#${href}">Abrir ${icon('arrow')}</a></article>`).join('')}</div>`;
+  const alumno = account.rol === 'ALUMNO';
+  const docente = account.rol === 'DOCENTE';
+  const destacado = alumno ? inicioAlumno() : `<div class="hero">
+    <div><h2>${docente ? 'Tus clases y consultas' : 'Sigue su preparación'}</h2>
+      <p>${docente ? 'Revisa las consultas de tus secciones.' : 'Consulta las actividades y avisos de tus alumnos.'}</p>
+      <a class="btn btn-primary" href="#${tools[0][3]}">${docente ? 'Atender consultas' : 'Ver calendario'} ${icon('arrow')}</a></div>
+    <span class="hero-symbol" aria-hidden="true">${icon('cap')}</span></div>`;
+  return `<p class="eyebrow">Tu espacio académico · ${esc(roles[account.rol])}</p>
+    <h1>${saludo ? `Hola, ${esc(saludo)}.` : 'Bienvenido a UMBRAL.'}</h1>
+    ${destacado}<div class="cards">${metrics}</div>
+    <div class="section-intro mt-5"><h2>Tus herramientas académicas</h2></div>
+    <div class="tool-grid">${tools.map(([symbol, title, texto, href]) => `<article class="tool-card">
+      <span class="tool-icon" aria-hidden="true">${icon(symbol)}</span><h3>${title}</h3><p>${texto}</p>
+      <a href="#${href}" aria-label="Abrir ${title}">Abrir ${icon('arrow')}</a>
+    </article>`).join('')}</div>`;
 }
 
 function horarioRuta(hijoId) {
@@ -162,16 +176,26 @@ async function horario() {
   const clases = await api(horarioRuta(account.hijos[0]?.id));
   return `<h1>Horario de clases</h1><section class="panel schedule" id="schedule">
     <header class="week-heading"><div><h2>Vista semanal</h2>
-    <p>Selecciona una clase para ver sus detalles.</p></div>
+    <p>Pasa el cursor para una vista rápida. Pulsa una clase para ver el detalle.</p></div>
     ${apoderado ? `<label>Alumno<select class="form-select" id="schedule-child">
       ${account.hijos.map(h => `<option value="${h.id}">${esc(h.nombre || h.email)}</option>`).join('')}</select></label>` : ''}
     </header>
     <div id="schedule-list" aria-live="polite">${semana(clases)}</div>
-    <div id="class-details" class="week-details" hidden>
-      <strong data-detail="curso"></strong><span data-detail="hora"></span>
-      <dl><dt>Docente</dt><dd data-detail="docente"></dd><dt>Sección</dt><dd data-detail="seccion"></dd>
-      <dt>Aula y sede</dt><dd data-detail="lugar"></dd></dl>
-    </div></section>`;
+    <div id="class-preview" class="week-preview" aria-hidden="true" hidden>
+      <strong data-detail="curso"></strong><span data-detail="horario"></span>
+      <span data-detail="docente"></span><span>Sección <b data-detail="seccion"></b></span>
+    </div>
+    <dialog id="class-details" class="campus-dialog class-dialog" aria-labelledby="class-title">
+      <header><p class="eyebrow">Detalle de clase</p><h2 id="class-title" data-detail="curso"></h2>
+        <p class="class-dialog-time"><span data-detail="dia"></span> · <span data-detail="horario"></span></p></header>
+      <dl class="class-fields">
+        <div><dt>Profesor</dt><dd data-detail="docente"></dd></div>
+        <div><dt>Sección</dt><dd data-detail="seccion"></dd></div>
+        <div><dt>Aula</dt><dd data-detail="aula"></dd></div>
+        <div><dt>Sede</dt><dd data-detail="sede"></dd></div>
+      </dl>
+      <form method="dialog">${button('Cerrar', 'autofocus')}</form>
+    </dialog></section>`;
 }
 
 async function cuenta() {
@@ -186,18 +210,26 @@ async function cuenta() {
     <p class="eyebrow">${esc(roles[account.rol])}</p><h2>${esc(nombre || account.email)}</h2>
     <p class="muted mb-0">${esc(account.email)}</p></div></section>
     <div class="profile-grid"><section class="panel profile-interests">
-      <span class="profile-interests-icon" aria-hidden="true">${icon('book')}</span>
-      <h2>Mis intereses</h2>
-      <p id="profile-interests-saved" class="preserve">${esc(perfil.intereses || 'Agrega lo que te gusta aprender o los temas que quieres explorar.')}</p>
-      <p class="profile-phone"><strong>Teléfono</strong> <span id="profile-phone-saved">${esc(perfil.telefono || 'Sin registrar')}</span></p>
-      <details id="profile-edit"><summary>Actualizar intereses</summary>
+      <header class="profile-contact-heading">
+        <div><span class="profile-interests-icon" aria-hidden="true">${icon('book')}</span>
+          <h2>Contacto e intereses</h2></div>
+        <button type="button" class="btn btn-outline-secondary" id="edit-contact">Actualizar datos</button>
+      </header>
+      <dl class="profile-contact-data">
+        <div><dt>Teléfono</dt><dd id="profile-phone-saved">${esc(perfil.telefono || 'Sin registrar')}</dd></div>
+        <div><dt>Mis intereses</dt><dd id="profile-interests-saved" class="preserve">${esc(perfil.intereses || 'Sin registrar')}</dd></div>
+      </dl>
+      <dialog id="profile-edit" class="campus-dialog" aria-labelledby="profile-edit-title">
+        <h2 id="profile-edit-title">Actualizar datos</h2>
         <form id="save-contact" class="contact-form">
+          ${field('Teléfono', 'telefono', 'tel', `maxlength="30" autocomplete="tel" value="${esc(perfil.telefono || '')}"`)}
           <div class="contact-field"><label for="profile-interests-input">Intereses</label>
             <textarea id="profile-interests-input" class="form-control" name="intereses" maxlength="250" rows="3">${esc(perfil.intereses || '')}</textarea></div>
-          ${field('Teléfono', 'telefono', 'tel', `maxlength="30" value="${esc(perfil.telefono || '')}"`)}
-          ${button('Guardar cambios', 'type="submit"')}
+          <p class="contact-error" role="alert"></p>
+          <div class="actions">${button('Guardar cambios', 'type="submit"')}
+            <button id="cancel-contact" class="btn btn-outline-secondary" type="button">Cancelar</button></div>
         </form>
-      </details>
+      </dialog>
       <p id="profile-saved-status" class="profile-saved-status" role="status"></p>
     </section><section class="panel"><h2>${account.rol === 'APODERADO' ? 'Alumnos vinculados' : 'Cursos y secciones'}</h2>
     ${account.rol === 'APODERADO'
@@ -530,6 +562,8 @@ function bind(page) {
   const click = (selector, callback) => document.querySelectorAll(selector).forEach(b => { b.onclick = () => perform(b, () => callback(b)); });
   const agenda = document.querySelector('#schedule');
   if (agenda) bindHorario(agenda, hijo => api(horarioRuta(hijo)));
+  const destacado = document.querySelector('#student-spotlight');
+  if (destacado) bindInicioAlumno(destacado);
   const resultFilter = document.querySelector('#result-state');
   const topicFilter = document.querySelector('#result-topic');
   if (resultFilter && topicFilter) {
@@ -550,20 +584,42 @@ function bind(page) {
       salida.textContent = e.status === 404 ? 'El docente aún no ha publicado el solucionario.' : e.message;
     }
   });
-  form('#save-contact', async (values, formulario) => {
-    const tarjeta = formulario.closest('.profile-interests');
-    const estado = tarjeta.querySelector('#profile-saved-status');
-    estado.textContent = '';
-    await api('/cuenta/contacto', { method: 'PUT', body: values });
-    if (!formulario.isConnected) return;
-    tarjeta.querySelector('#profile-interests-saved').textContent =
-      values.intereses.trim() || 'Agrega lo que te gusta aprender o los temas que quieres explorar.';
-    tarjeta.querySelector('#profile-phone-saved').textContent = values.telefono.trim() || 'Sin registrar';
-    const editor = formulario.closest('details');
-    editor.open = false;
-    editor.querySelector('summary').focus();
-    estado.textContent = 'Cambios guardados.';
-  });
+  const editor = document.querySelector('#profile-edit');
+  if (editor) {
+    const formulario = editor.querySelector('form');
+    const errorEdicion = editor.querySelector('.contact-error');
+    const cancelar = editor.querySelector('#cancel-contact');
+    document.querySelector('#edit-contact').onclick = () => {
+      formulario.reset();
+      errorEdicion.textContent = '';
+      editor.showModal();
+    };
+    cancelar.onclick = () => editor.close();
+    editor.oncancel = evento => { if (cancelar.disabled) evento.preventDefault(); };
+
+    form('#save-contact', async values => {
+      const tarjeta = editor.closest('.profile-interests');
+      const estado = tarjeta.querySelector('#profile-saved-status');
+      estado.textContent = '';
+      errorEdicion.textContent = '';
+      cancelar.disabled = true;
+      try {
+        await api('/cuenta/contacto', { method: 'PUT', body: values });
+        if (!editor.isConnected) return;
+        for (const [campo, destino] of [['intereses', 'interests'], ['telefono', 'phone']]) {
+          const guardado = values[campo].trim();
+          formulario.elements[campo].defaultValue = guardado;
+          tarjeta.querySelector(`#profile-${destino}-saved`).textContent = guardado || 'Sin registrar';
+        }
+        editor.close();
+        estado.textContent = 'Cambios guardados.';
+      } catch (error) {
+        errorEdicion.textContent = error.message;
+      } finally {
+        cancelar.disabled = false;
+      }
+    });
+  }
   // La importación usa multipart real; solo después de la confirmación se vuelve a consultar el banco.
   form('#upload-bulletin', async (_values,f)=>{
     const body=new FormData(f);
