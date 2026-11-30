@@ -94,8 +94,38 @@ def generar_clave_temporal(largo=10):
     return ''.join(secrets.choice(alfabeto) for _ in range(largo))
 
 
+class RestablecerClaveSerializer(serializers.Serializer):
+    entrega = serializers.ChoiceField(choices=['manual', 'correo'], default='correo')
+    password = serializers.CharField(required=False, min_length=8, max_length=128, trim_whitespace=False)
+
+    def validate(self, data):
+        if data['entrega'] == 'correo' and 'password' in data:
+            raise serializers.ValidationError({'password': 'Usa entrega manual para asignar una contraseña.'})
+        return data
+
+
 def restablecer_clave(self, request, pk=None):
     perfil = self.get_object()
+    entrada = RestablecerClaveSerializer(data=request.data)
+    entrada.is_valid(raise_exception=True)
+    datos = entrada.validated_data
+    if datos['entrega'] == 'manual':
+        nueva = datos.get('password') or generar_clave_temporal(16)
+        with transaction.atomic():
+            perfil.user.set_password(nueva)
+            perfil.user.save(update_fields=['password'])
+            perfil.debe_cambiar_clave = False
+            perfil.save(update_fields=['debe_cambiar_clave'])
+        return Response({'detalle': 'Contraseña actualizada para entrega manual.',
+                         'clave_generada': nueva if 'password' not in datos else None,
+                         'correo_enviado': False}, headers={'Cache-Control': 'no-store'})
+    if settings.EMAIL_BACKEND in (
+        'django.core.mail.backends.console.EmailBackend',
+        'django.core.mail.backends.dummy.EmailBackend',
+        'django.core.mail.backends.filebased.EmailBackend',
+    ):
+        return Response({'error': 'El servidor no tiene envío de correo habilitado. Usa la entrega manual.'},
+                        status=status.HTTP_503_SERVICE_UNAVAILABLE)
     temporal = generar_clave_temporal()
     try:
         with transaction.atomic():
@@ -103,7 +133,7 @@ def restablecer_clave(self, request, pk=None):
             perfil.user.save()
             perfil.debe_cambiar_clave = True
             perfil.save()
-            send_mail(
+            enviados = send_mail(
                 'Tu contraseña de Umbral fue restablecida',
                 (
                     f'Hola {perfil.user.first_name or perfil.user.username},\n\n'
@@ -116,6 +146,8 @@ def restablecer_clave(self, request, pk=None):
                 [perfil.user.email],
                 fail_silently=False,
             )
+            if enviados != 1:
+                raise RuntimeError("El servicio de correo no aceptó el mensaje")
     except Exception:
         return Response(
             {'error': 'No se pudo enviar el correo; la contraseña no fue cambiada.'},
