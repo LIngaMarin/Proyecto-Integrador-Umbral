@@ -432,3 +432,13 @@ caption{caption-side:top;padding:0 0 12px}
 .doubt-entry { border-inline-start: .25rem solid var(--linea-fuerte); padding-inline-start: 1rem; }
 .doubt-timeline { display: grid; gap: .65rem; padding-inline-start: 1.5rem; }
 .doubt-timeline small { display: block; color: var(--suave); }
+
+.login-problem { border: 1px solid var(--linea); border-radius: var(--radio); padding: 1.5rem; width: min(25rem, calc(100% - 2rem)); color: var(--texto); }
+.login-problem::backdrop { background: rgb(16 27 59 / .6); }
+.login-problem h2 { font-size: 1.25rem; }
+.schedule-days { display: flex; gap: .55rem; flex-wrap: wrap; margin: 1rem 0; }
+.schedule-days button { border: 1px solid var(--linea); background: var(--hueso); color: var(--tinta); border-radius: .7rem; padding: .55rem .8rem; }
+.schedule-days button[aria-pressed="true"] { background: var(--tinta); color: var(--blanco); }
+.schedule-class { display: flex; flex-wrap: wrap; align-items: start; gap: 1rem; border-top: 1px solid var(--linea); padding: 1rem 0; }
+.schedule-class p { margin: .25rem 0; }
+.schedule-time { background: var(--luz-suave); color: var(--tinta); border-radius: .55rem; padding: .5rem .65rem; font-weight: 700; }

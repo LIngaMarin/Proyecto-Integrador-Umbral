@@ -28,6 +28,12 @@ const sectionOptions = () => account.secciones.map((s, i) => `<option value="${i
 
 /** Presenta errores en una región anunciada por lectores de pantalla. */
 function notice(message, success = false) {
+  const acceso = document.querySelector('#login-problem');
+  if (acceso && !success) {
+    acceso.querySelector('p').textContent = message;
+    if (!acceso.open) acceso.showModal();
+    return;
+  }
   const target = document.querySelector('#notice');
   if (target) target.innerHTML = `<div class="alert alert-${success ? 'success' : 'danger'}" role="${success ? 'status' : 'alert'}">${esc(message)}</div>`;
 }
@@ -58,6 +64,10 @@ function login() {
   limpiarResultados();
   document.title='UMBRAL · Iniciar sesión';
   app.innerHTML = `<main class="access-page"><section class="access-visual"><a href="#portada" class="wordmark">${marca()} UMBRAL</a><img src="/images/estudio.webp" alt="Apuntes de estudio para la preparación universitaria" width="1280" height="740"><div class="umbral-arco" aria-hidden="true"><div class="umbral-arco-interior"><i></i></div><div class="umbral-arco-linea"></div></div><div class="access-copy"><p class="eyebrow">Tu camino a la universidad</p><h2>Tu esfuerzo de hoy.<br>Tu siguiente oportunidad.</h2><p>Retoma tus prácticas y sigue avanzando hacia tu meta.</p></div></section><section class="access-form"><a class="back-link" href="#portada">← Volver al inicio</a><p class="eyebrow">Campus académico</p><h1>Qué bueno verte.</h1><p class="muted">Ingresa para continuar tu preparación.</p><div id="notice" aria-live="polite"></div><form id="login"><label for="usuario">Correo electrónico o usuario</label><input id="usuario" class="form-control" name="usuario" required maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false"><label for="password" class="mt-4">Contraseña</label><div class="password-field"><input id="password" class="form-control" name="password" type="password" required maxlength="128" autocomplete="current-password"><button id="toggle-password" type="button" aria-label="Mostrar contraseña" aria-pressed="false">Mostrar</button></div>${button('Iniciar sesión', 'id="login-submit" type="submit"')}</form><p class="muted small mt-4">Si necesitas recuperar tu acceso, comunícate con la administración de tu academia.</p><a href="#practicas">Explorar prácticas públicas ${icon('arrow')}</a></section></main>`;
+  document.querySelector('.access-form').insertAdjacentHTML('beforeend',
+    `<dialog id="login-problem" class="login-problem" aria-labelledby="login-problem-title">
+      <h2 id="login-problem-title">No pudimos iniciar sesión</h2><p></p>
+      <form method="dialog">${button('Entendido', 'autofocus')}</form></dialog>`);
   document.querySelector('#toggle-password').onclick=event=>{
     const input=document.querySelector('#password');
     const visible=input.type==='password';
@@ -92,7 +102,7 @@ function publicHome(){
 
 function shell(page) {
   clearLanding();
-  const links = [['inicio', 'Inicio'], ...(account.rol === 'ALUMNO' ? [['practicas', 'Prácticas'], ['consultas', 'Mis consultas'], ['resultados', 'Resultados'], ['calendario', 'Simulacros'], ['asistencia', 'Asistencia']] : account.rol === 'DOCENTE' ? [['consultas', 'Consultas académicas'], ['clases', 'Clases y asistencia'], ['banco', 'Banco de preguntas'], ['resultados', 'Resultados'], ['reportes', 'Reportes académicos']] : account.rol === 'VISITANTE' ? [['practicas', 'Prácticas'], ['acceso', 'Ingresar']] : [['resultados', 'Prácticas'], ['calendario', 'Calendario'], ['notificaciones', 'Notificaciones']]), ...(account.rol === 'VISITANTE' ? [] : [['cuenta', 'Mi cuenta']])];
+  const links = [['inicio', 'Inicio'], ...(account.rol === 'ALUMNO' ? [['practicas', 'Prácticas'], ['consultas', 'Mis consultas'], ['resultados', 'Resultados'], ['calendario', 'Simulacros'], ['asistencia', 'Asistencia']] : account.rol === 'DOCENTE' ? [['consultas', 'Consultas académicas'], ['clases', 'Clases y asistencia'], ['banco', 'Banco de preguntas'], ['resultados', 'Resultados'], ['reportes', 'Reportes académicos']] : account.rol === 'VISITANTE' ? [['practicas', 'Prácticas'], ['acceso', 'Ingresar']] : [['resultados', 'Prácticas'], ['calendario', 'Calendario'], ['notificaciones', 'Notificaciones']]), ...(account.rol === 'VISITANTE' ? [] : [['horario', 'Horario'], ['cuenta', 'Mi cuenta']])];
   app.innerHTML = `<div class="shell"><aside class="sidebar"><div><div class="brand">${marca()} UMBRAL</div><div class="eyebrow mt-2">Campus académico</div></div><nav aria-label="Navegación principal">${links.map(([id, label]) => `<a href="#${id}" class="${page === id ? 'active' : ''}" ${page === id ? 'aria-current="page"' : ''}>${label}</a>`).join('')}</nav><footer>Tu siguiente paso,<br>cada día más cerca.</footer></aside><div class="workspace"><header class="topbar"><div>${esc(roles[account.rol])}<br><small>${esc(account.email)}</small></div><button id="logout" class="btn btn-outline-secondary">Cerrar sesión</button></header><main><div id="notice" aria-live="polite"></div><section id="content" aria-live="polite"></section></main></div></div>`;
   document.querySelector('#logout').textContent=account.rol==='VISITANTE'?'Iniciar sesión':'Cerrar sesión';
   document.querySelector('#logout').onclick = () => { session.clear(); limpiarResultados(); history.replaceState(null,'',account.rol==='VISITANTE'?'#acceso':'#portada'); if(account.rol==='VISITANTE')login();else publicHome(); };
@@ -112,7 +122,7 @@ async function render() {
   const content = document.querySelector('#content');
   content.innerHTML = '<p role="status">Cargando información académica…</p>';
   try {
-    const html = await ({ inicio: home, practicas, consultas, banco, resultados, calendario, asistencia, cuenta, clases, notificaciones, reportes:()=>reportes(account) }[page] || home)();
+    const html = await ({ inicio: home, practicas, consultas, banco, resultados, calendario, asistencia, horario, cuenta, clases, notificaciones, reportes:()=>reportes(account) }[page] || home)();
     if (current !== generation) return;
     content.innerHTML = html;
     // Las respuestas se consultan de nuevo al navegar para reflejar su persistencia real.
@@ -135,8 +145,38 @@ async function home() {
     const groups = await api('/docente/dudas/grupos');
     metrics = `<article class="panel"><p class="eyebrow">Temas de consulta</p><div class="metric">${groups.length}</div></article><article class="panel"><p class="eyebrow">Secciones asignadas</p><div class="metric">${account.secciones.length}</div></article>`;
   } else metrics = `<article class="panel"><p class="eyebrow">Alumnos vinculados</p><div class="metric">${account.hijos.length}</div></article>`;
-  const tools=account.rol==='ALUMNO'?[['book','Prácticas','Refuerza un tema y resuelve tu siguiente pregunta.','practicas'],['chat','Mis consultas','Revisa las respuestas y continúa aprendiendo.','consultas'],['chart','Mis resultados','Revisa tus respuestas y el historial de tus prácticas.','resultados'],['calendar','Simulacros','Consulta las fechas de tu preparación académica.','calendario']]:account.rol==='DOCENTE'?[['chat','Consultas académicas','Atiende los temas que necesitan tus alumnos.','consultas'],['book','Banco de preguntas','Revisa y publica material académico.','banco'],['calendar','Clases y asistencia','Organiza tus clases y registra la presencia.','clases'],['chart','Resultados y reportes','Consulta estadísticas y descarga informes.','resultados'],['chart','Reportes académicos','Consulta y exporta el rendimiento de tu sección.','reportes']]:[['calendar','Calendario','Consulta los simulacros de alumnos vinculados.','calendario'],['bell','Notificaciones','Revisa avisos académicos de asistencia.','notificaciones']];
-  return `<p class="eyebrow">Tu espacio académico · ${esc(roles[account.rol])}</p><h1>Bienvenido a UMBRAL.</h1><p class="muted">${esc(account.email)}</p><div class="hero"><div><p class="eyebrow">${account.rol==='ALUMNO'?'Tu próximo objetivo está más cerca':'Acompañamiento académico'}</p><h2>${account.rol==='ALUMNO'?'Sigue construyendo tu camino.':account.rol==='DOCENTE'?'Enseñar también es abrir caminos.':'Sigue su preparación.'}</h2><p>${account.rol==='ALUMNO'?'Retoma tus prácticas, comparte tus dudas y fortalece lo que aprendes.':account.rol==='DOCENTE'?'Revisa las consultas de tus secciones y orienta el siguiente paso de tus alumnos.':'Consulta las actividades y avisos de los alumnos vinculados a tu cuenta.'}</p><a class="btn btn-primary" href="#${tools[0][3]}">${account.rol==='ALUMNO'?'Continuar practicando':account.rol==='DOCENTE'?'Atender consultas':'Ver calendario'} ${icon('arrow')}</a></div><span class="hero-symbol">${icon('cap')}</span></div><div class="cards">${metrics}</div><div class="section-intro mt-5"><div><p class="eyebrow">A un paso</p><h2>Tus herramientas académicas</h2></div></div><div class="tool-grid">${tools.map(([symbol,title,text,href])=>`<article class="tool-card"><span class="tool-icon">${icon(symbol)}</span><h3>${title}</h3><p>${text}</p><a href="#${href}">Abrir ${icon('arrow')}</a></article>`).join('')}</div>`;
+  const tools=account.rol==='ALUMNO'?[['book','Prácticas','Refuerza un tema y resuelve tu siguiente pregunta.','practicas'],['chat','Mis consultas','Revisa las respuestas y continúa aprendiendo.','consultas'],['chart','Mis resultados','Revisa tus respuestas y el historial de tus prácticas.','resultados'],['calendar','Horario de clases','Consulta tus aulas y horas por día.','horario'],['calendar','Simulacros','Consulta las próximas fechas.','calendario']]:account.rol==='DOCENTE'?[['chat','Consultas académicas','Atiende los temas que necesitan tus alumnos.','consultas'],['book','Banco de preguntas','Revisa y publica material académico.','banco'],['calendar','Clases y asistencia','Organiza tus clases y registra la presencia.','clases'],['chart','Resultados y reportes','Consulta estadísticas y descarga informes.','resultados'],['chart','Reportes académicos','Consulta y exporta el rendimiento de tu sección.','reportes']]:[['calendar','Calendario','Consulta los simulacros de alumnos vinculados.','calendario'],['bell','Notificaciones','Revisa avisos académicos de asistencia.','notificaciones']];
+  const saludo = account.perfil?.nombres?.trim();
+  const entradaHorario = account.rol === 'ALUMNO' ? '<a class="btn btn-outline-light ms-2" href="#horario">Ver mi horario</a>' : '';
+  return `<p class="eyebrow">Tu espacio académico · ${esc(roles[account.rol])}</p><h1>${saludo ? `Hola, ${esc(saludo)}.` : 'Bienvenido a UMBRAL.'}</h1><p class="muted">${esc(account.email)}</p><div class="hero"><div><p class="eyebrow">${account.rol==='ALUMNO'?'Tu próximo objetivo está más cerca':'Acompañamiento académico'}</p><h2>${account.rol==='ALUMNO'?'Sigue construyendo tu camino.':account.rol==='DOCENTE'?'Enseñar también es abrir caminos.':'Sigue su preparación.'}</h2><p>${account.rol==='ALUMNO'?'Retoma tus prácticas, comparte tus dudas y fortalece lo que aprendes.':account.rol==='DOCENTE'?'Revisa las consultas de tus secciones y orienta el siguiente paso de tus alumnos.':'Consulta las actividades y avisos de los alumnos vinculados a tu cuenta.'}</p><a class="btn btn-primary" href="#${tools[0][3]}">${account.rol==='ALUMNO'?'Continuar practicando':account.rol==='DOCENTE'?'Atender consultas':'Ver calendario'} ${icon('arrow')}</a>${entradaHorario}</div><span class="hero-symbol">${icon('cap')}</span></div><div class="cards">${metrics}</div><div class="section-intro mt-5"><div><p class="eyebrow">A un paso</p><h2>Tus herramientas académicas</h2></div></div><div class="tool-grid">${tools.map(([symbol,title,text,href])=>`<article class="tool-card"><span class="tool-icon">${icon(symbol)}</span><h3>${title}</h3><p>${text}</p><a href="#${href}">Abrir ${icon('arrow')}</a></article>`).join('')}</div>`;
+}
+
+const diasHorario = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+
+function horarioRuta(hijoId) {
+  return account.rol === 'APODERADO' ? `/apoderado/alumnos/${hijoId}/horario` : '/horario';
+}
+
+function clasesDelDia(clases, dia) {
+  return clases.filter(c => c.dia === dia).map(c => `<article class="schedule-class">
+    <div class="schedule-time">${esc(c.horaInicio)} – ${esc(c.horaFin)}</div><div>
+      <h3>${esc(c.curso)}</h3><p>Sección ${esc(c.seccion)} · ${esc(c.aula)} · ${esc(c.sede)}</p>
+      <p class="muted">${esc(c.docente)}</p></div></article>`).join('') || empty('Este día no tienes clases programadas.');
+}
+
+async function horario() {
+  const apoderado = account.rol === 'APODERADO';
+  if (apoderado && !account.hijos.length) return empty('No tienes alumnos vinculados.');
+  const clases = await api(horarioRuta(account.hijos[0]?.id));
+  const fecha = new Date(`${fechaLima.format(new Date())}T00:00:00Z`);
+  const actual = (fecha.getUTCDay() + 6) % 7 + 1;
+  const dia = clases.some(c => c.dia === actual) ? actual : clases[0]?.dia ?? actual;
+  return `<h1>Horario de clases</h1><section class="panel schedule" id="schedule">
+    ${apoderado ? `<label>Alumno<select class="form-select" id="schedule-child">
+      ${account.hijos.map(h => `<option value="${h.id}">${esc(h.nombre || h.email)}</option>`).join('')}</select></label>` : ''}
+    <div class="schedule-days" aria-label="Días de la semana">${diasHorario.map((nombre, i) =>
+      `<button type="button" data-day="${i + 1}" aria-pressed="${dia === i + 1}">${nombre}</button>`).join('')}</div>
+    <div id="schedule-list" aria-live="polite">${clasesDelDia(clases, dia)}</div></section>`;
 }
 
 async function cuenta() {
@@ -484,6 +524,27 @@ async function notificaciones() {
 function bind(page) {
   const form = (selector, callback) => document.querySelectorAll(selector).forEach(f => { f.onsubmit = event => { event.preventDefault(); if (!validar(f)) return; const values = Object.fromEntries(new FormData(f)); perform(event.submitter, () => callback(values, f)); }; });
   const click = (selector, callback) => document.querySelectorAll(selector).forEach(b => { b.onclick = () => perform(b, () => callback(b)); });
+  const agenda = document.querySelector('#schedule');
+  if (agenda) {
+    const elegirDia = async () => {
+      const dia = Number(agenda.querySelector('[aria-pressed="true"]').dataset.day);
+      const hijo = agenda.querySelector('#schedule-child')?.value;
+      const clases = await api(horarioRuta(hijo));
+      if (agenda.isConnected && agenda.querySelector('[aria-pressed="true"]').dataset.day === String(dia)
+          && agenda.querySelector('#schedule-child')?.value === hijo) {
+        agenda.querySelector('#schedule-list').innerHTML = clasesDelDia(clases, dia);
+      }
+    };
+    agenda.querySelectorAll('[data-day]').forEach(b => {
+      b.onclick = () => {
+        agenda.querySelector('[aria-pressed="true"]').setAttribute('aria-pressed', 'false');
+        b.setAttribute('aria-pressed', 'true');
+        return elegirDia().catch(e => notice(e.message));
+      };
+    });
+    const hijo = agenda.querySelector('#schedule-child');
+    if (hijo) hijo.onchange = () => elegirDia().catch(e => notice(e.message));
+  }
   const resultFilter = document.querySelector('#result-state');
   const topicFilter = document.querySelector('#result-topic');
   if (resultFilter && topicFilter) {
@@ -639,7 +700,7 @@ function navigate(){
   const path=location.hash.slice(1);
   if(account && account.rol!=='VISITANTE'){render();return;}
   if(path==='practicas'){account={rol:'VISITANTE',email:'Catálogo público',secciones:[],hijos:[]};render();}
-  else if(['acceso','consultas','resultados','calendario','cuenta','dudas','sesion','reportes'].includes(path)){login();}
+  else if(['acceso','consultas','resultados','calendario','cuenta','dudas','sesion','reportes','horario'].includes(path)){login();}
   else if(path==='herramientas'){if(!document.querySelector('#herramientas'))publicHome(); document.querySelector('#herramientas')?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});}
   else publicHome();
 }

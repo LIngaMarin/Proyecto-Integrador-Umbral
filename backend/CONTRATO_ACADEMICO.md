@@ -240,3 +240,11 @@ en modo servidor comparte las prácticas si apunta al mismo Spring Boot.
   alcanza Spring Boot, devuelve `CAMPUS_API_UNREACHABLE` y registra el
   error de conexión en su terminal. Si Spring Boot arranca en otro puerto,
   define `UMBRAL_API_TARGET` antes de iniciar Vite.
+
+### Matrículas creadas en Administración
+
+Django crea el usuario, el perfil, el vínculo con el apoderado y la matrícula
+en la misma base PostgreSQL que consulta el Campus. Spring Boot valida el hash
+de Django en el acceso web y Android. El horario de alumno y docente se lee
+en `GET /api/horario`. Para una cuenta apoderada, la ruta
+`GET /api/apoderado/alumnos/{id}/horario` exige un vínculo activo.

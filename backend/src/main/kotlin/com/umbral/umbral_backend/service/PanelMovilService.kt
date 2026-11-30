@@ -20,8 +20,12 @@ class PanelMovilService(private val jdbc: JdbcTemplate, private val identidad: I
     private val formatoHora = DateTimeFormatter.ofPattern("HH:mm")
 
     // Django numera los días desde cero; el cliente Android usa el índice ISO desde uno.
-    fun horario(actor: Actor): List<ClaseMovil> = identidad.consulta {
-        val acceso = if (actor.rol == "DOCENTE") "h.docente_id = ?" else """
+    fun horario(actor: Actor): List<ClaseMovil> = horario(actor.id, docente = actor.rol == "DOCENTE")
+
+    fun horarioAlumno(alumnoId: Long): List<ClaseMovil> = horario(alumnoId, docente = false)
+
+    private fun horario(perfilId: Long, docente: Boolean): List<ClaseMovil> = identidad.consulta {
+        val acceso = if (docente) "h.docente_id = ?" else """
             EXISTS (SELECT 1 FROM adm_matricula m
                     WHERE m.seccion_id = s.id AND m.alumno_id = ? AND m.activa = true)
         """
@@ -47,7 +51,7 @@ class PanelMovilService(private val jdbc: JdbcTemplate, private val identidad: I
                 rs.getObject("hora_inicio", LocalTime::class.java).format(formatoHora),
                 rs.getObject("hora_fin", LocalTime::class.java).format(formatoHora), docente
             )
-        }, actor.id)
+        }, perfilId)
     }
 
     // El banco asigna preguntas al docente. Se cuentan una vez por curso aunque existan
