@@ -24,7 +24,7 @@ const levels = '<option>FACIL</option><option>INTERMEDIO</option><option>DIFICIL
 const badge = state => `<span class="status ${state === 'PENDIENTE' ? 'pending' : ''}">${esc(state)}</span>`;
 // Las fechas sin desplazamiento proceden del calendario académico de Lima, no de la zona del navegador.
 const date = value => value ? new Date(/[zZ]$|[+-]\d{2}:\d{2}$/.test(String(value)) ? value : `${value}-05:00`).toLocaleString('es-PE', { timeZone: 'America/Lima' }) : '';
-const sectionOptions = () => account.secciones.map((s, i) => `<option value="${i}">${esc(s.nombre)}${s.docente_id ? ` · Docente ${esc(s.docente_id)}` : ''}</option>`).join('');
+const sectionOptions = () => account.secciones.map((s, i) => `<option value="${i}">${esc(s.curso)} · Sección ${esc(s.nombre)}</option>`).join('');
 
 /** Presenta errores en una región anunciada por lectores de pantalla. */
 function notice(message, success = false) {
@@ -140,7 +140,29 @@ async function home() {
 }
 
 async function cuenta() {
-  return `<p class="eyebrow">Perfil académico</p><h1>Mi cuenta</h1><article class="panel"><h2>${esc(account.email)}</h2><p>${esc(roles[account.rol])}</p><h3>Mis ${account.rol === 'APODERADO' ? 'alumnos vinculados' : 'secciones'}</h3>${account.rol === 'APODERADO' ? account.hijos.map(h => `<p>${esc(h.email)}</p>`).join('') || empty('No tienes alumnos vinculados.') : account.secciones.map(s => `<p>${esc(s.nombre)}</p>`).join('') || empty('No tienes secciones asignadas.')}</article>`;
+  const vista = generation;
+  const datos = await api("/cuenta");
+  if (vista !== generation) return "";
+  account = datos;
+  const perfil = account.perfil ?? {};
+  const nombre = [perfil.nombres, perfil.apellidos].filter(Boolean).join(' ');
+  const secciones = [...new Map(account.secciones.map(s => [s.id, s])).values()];
+  return `<h1>Mi cuenta</h1><section class="panel profile-heading"><div>
+    <p class="eyebrow">${esc(roles[account.rol])}</p><h2>${esc(nombre || account.email)}</h2>
+    <p class="muted mb-0">${esc(account.email)}</p></div></section>
+    <div class="profile-grid"><section class="panel"><h2>Contacto e intereses</h2>
+    <form id="save-contact" class="contact-form">
+      ${field('Teléfono', 'telefono', 'tel', `maxlength="30" value="${esc(perfil.telefono || '')}"`)}
+      <label>Intereses<textarea class="form-control" name="intereses" maxlength="250" rows="3">${esc(perfil.intereses || '')}</textarea></label>
+      ${button('Guardar datos', 'type="submit"')}
+    </form></section><section class="panel"><h2>${account.rol === 'APODERADO' ? 'Alumnos vinculados' : 'Cursos y secciones'}</h2>
+    ${account.rol === 'APODERADO'
+      ? account.hijos.map(h => `<div class="profile-row"><strong>${esc(h.nombre || h.email)}</strong><span>${esc(h.email)}</span></div>`).join('') || empty('No tienes alumnos vinculados.')
+      : secciones.map(s => `<div class="profile-row"><strong>${esc(s.curso)}</strong><span>Sección ${esc(s.nombre)}</span></div>`).join('') || empty('No tienes secciones asignadas.')}
+    </section></div>
+    ${account.rol === 'ALUMNO' ? `<section class="panel"><h2>Apoderados vinculados</h2>
+      ${(account.responsables ?? []).map(r => `<div class="profile-row"><strong>${esc(r.nombre || 'Apoderado')}</strong>
+        <span>${esc(r.telefono || 'Teléfono sin registrar')}</span></div>`).join('') || empty('No tienes apoderados vinculados.')}</section>` : ''}`;
 }
 
 async function practicas() {
@@ -168,13 +190,25 @@ async function practicas() {
 const estadoConsulta = d => d.estado === 'PENDIENTE' && d.respuestaId ? 'RESPONDIDA' : d.estado;
 
 function doubtRow(d, teacher = false) {
-  return `<article class="question"><div class="d-flex justify-content-between gap-3">${badge(estadoConsulta(d))}<small class="muted">${esc(date(d.fecha))}</small></div><p class="preserve mt-3">${esc(d.texto)}</p><div class="actions">${d.respuestaId && !teacher ? button('Ver respuesta', `data-answer="${d.id}"`) : ''}${d.respuestaId && d.estado !== 'RESUELTA' ? button('Marcar como resuelta', `data-resolve="${d.id}"`) : ''}<button class="btn btn-outline-secondary" data-history="${d.id}">Ver historial</button></div><div id="detail-${d.id}" class="mt-3 preserve"></div></article>`;
+  return `<article class="question doubt-entry"><div class="d-flex justify-content-between gap-3">${badge(estadoConsulta(d))}<small class="muted">${esc(date(d.fecha))}</small></div>${d.tema ? `<h3 class="mt-3">${esc(d.tema)}</h3>` : ''}<p class="preserve mt-3">${esc(d.texto)}</p><div class="actions">${d.respuestaId && !teacher ? button('Ver respuesta', `data-answer="${d.id}"`) : ''}${d.respuestaId && d.estado !== 'RESUELTA' ? button('Marcar como resuelta', `data-resolve="${d.id}"`) : ''}<button class="btn btn-outline-secondary" data-history="${d.id}">Ver historial</button></div><div id="detail-${d.id}" class="mt-3 preserve"></div></article>`;
 }
 
 async function consultas() {
   if (account.rol === 'ALUMNO') {
     const doubts = await api('/alumno/dudas');
-    return `<p class="eyebrow">Aprende con orientación</p><h1>Mis consultas académicas</h1><article class="panel"><h2>Nueva consulta</h2>${account.secciones.length ? `<form id="new-doubt"><div class="filters"><label>Sección y docente<select class="form-select" name="seccion">${sectionOptions()}</select></label>${field('Tema', 'tema', 'text', 'required maxlength="255"')}</div><label class="w-100 mt-3">Tu consulta<textarea class="form-control" name="texto" required maxlength="4000" rows="3"></textarea></label>${button('Enviar consulta', 'type="submit"')}</form>` : empty('Necesitas una matrícula activa para enviar consultas.')}</article><article class="panel"><div class="filters"><h2>Mis consultas</h2><label>Estado<select id="doubt-state" class="form-select">${states}</select></label></div><div id="doubts">${doubts.map(d => doubtRow(d)).join('') || empty('Todavía no has registrado consultas.')}</div></article>`;
+    const cursos = [...new Map(account.secciones.map(s => [s.curso_id, s.curso])).entries()];
+    const disponibles = account.secciones.some(s => s.docente_id && s.docente);
+    return `<h1>Mis consultas académicas</h1>
+      <article class="panel"><h2>Nueva consulta</h2>${disponibles ? `<form id="new-doubt">
+      <div class="filters"><label>Curso<select class="form-select" name="curso" required><option value="">Selecciona tu curso</option>
+      ${cursos.map(([id, nombre]) => `<option value="${id}">${esc(nombre)}</option>`).join('')}</select></label>
+      <label>Docente y sección<select class="form-select" name="seccion" required disabled><option value="">Elige el curso primero</option></select></label>
+      <label>Tema<select class="form-select" name="tema" required disabled><option value="">Elige el curso primero</option></select></label></div>
+      <label class="w-100 mt-3">Tu consulta<textarea class="form-control" name="texto" required maxlength="4000" rows="3"></textarea></label>
+      ${button('Enviar consulta', 'type="submit" disabled')}</form>` : empty('Necesitas un curso matriculado con un docente asignado.')}</article>
+      <article class="panel"><div class="filters"><h2>Historial de consultas</h2><label>Estado<select id="doubt-state" class="form-select">${states}</select></label></div>
+      <div id="doubts">${doubts.map(d => doubtRow(d)).join('') || empty('Todavía no has registrado consultas.')}</div></article>`;
+
   }
   if (account.rol !== 'DOCENTE') return empty('Esta sección está disponible para alumnos y docentes.');
   const groups = await api('/docente/dudas/grupos');
@@ -210,7 +244,18 @@ async function resultados() {
   if (account.rol === 'ALUMNO') {
     const attempts=await api('/practicas/respuestas');
     academicResults=attempts;
-    return `<p class="eyebrow">Aprende de cada intento</p><h1>Mis resultados</h1><p class="muted">Tus respuestas y avances registrados en las prácticas.</p><div class="cards"><article class="panel"><p class="eyebrow">Intentos registrados</p><div class="metric">${attempts.length}</div></article><article class="panel"><p class="eyebrow">Respuestas correctas</p><div class="metric">${attempts.filter(r=>r.correcta).length}</div></article></div><article class="panel"><h2>Historial de prácticas</h2><label>Resultado<select id="result-state" class="form-select"><option value="">Todos</option><option value="correcta">Correctas</option><option value="incorrecta">Por reforzar</option></select></label><div id="result-list">${resultsHtml(attempts)}</div></article>`;
+    const correctas = attempts.filter(a => a.correcta).length;
+    return `<h1>Mis resultados</h1><section class="panel"><h2>Resumen de prácticas</h2>
+      <dl class="activity-metrics"><div><dt>Respondidas</dt><dd class="metric">${attempts.length}</dd></div>
+      <div><dt>Correctas</dt><dd class="metric">${correctas}</dd></div>
+      <div><dt>Por reforzar</dt><dd class="metric">${attempts.length - correctas}</dd></div></dl></section>
+      <section class="panel"><h2>Historial de prácticas</h2><div class="filters">
+        <label>Curso o tema<select id="result-topic" class="form-select"><option value="">Todos</option>
+        ${[...new Set(attempts.map(a => a.tema))].sort().map(t => `<option>${esc(t)}</option>`).join('')}</select></label>
+        <label>Resultado<select id="result-state" class="form-select"><option value="">Todos</option>
+        <option value="correcta">Correctas</option><option value="incorrecta">Por reforzar</option></select></label></div>
+        <div id="result-list" class="history-list mt-3" aria-live="polite">${resultsHtml(attempts)}</div></section>`;
+
   }
   if (account.rol === 'APODERADO') {
     const alumnos = await Promise.all(account.hijos.map(async h => ({
@@ -266,8 +311,14 @@ function summaryHtml(s, alumnos) {
 }
 
 /** El historial muestra la evaluación guardada por el servidor, nunca calcula una nota local. */
-function resultsHtml(rows){
-  return rows.map(r=>`<article class="question"><div class="d-flex justify-content-between gap-3"><span class="status ${r.correcta ? 'revision-correcta' : 'revision-incorrecta'}">${r.correcta?'Correcta':'Por reforzar'}</span><small class="muted">${esc(date(r.fecha))}</small></div><h3 class="mt-3 preserve">${esc(r.enunciado)}</h3><p class="muted">${esc(r.tema)}</p><p class="preserve">Tu respuesta: ${esc(r.respuesta)}</p></article>`).join('')||empty('Todavía no tienes intentos registrados para este filtro.');
+function resultsHtml(rows) {
+  return rows.map(r => `<details class="attempt-card ${r.correcta ? 'attempt-correct' : 'attempt-review'}">
+    <summary><span class="status ${r.correcta ? 'revision-correcta' : 'revision-incorrecta'}">${r.correcta ? 'Correcta' : 'Por reforzar'}</span>
+    <strong>${esc(r.tema)}</strong><small class="muted">${esc(date(r.fecha))}</small></summary>
+    <div class="attempt-detail"><p class="preserve">${esc(r.enunciado)}</p><p><strong>Tu respuesta</strong> · ${esc(r.respuesta)}</p>
+    <button type="button" class="btn btn-outline-secondary" data-history-solution="${r.preguntaId}">Ver solucionario</button>
+    <p class="preserve mt-2" aria-live="polite"></p></div></details>`).join('')
+    || empty('Todavía no tienes intentos registrados para este filtro.');
 }
 
 const fechaLima = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Lima' });
@@ -276,8 +327,16 @@ const fechaSimulacro = new Intl.DateTimeFormat('es-PE', {
 });
 
 function eventosHtml(eventos) {
-  return eventos.map(e => `<article class="panel"><time datetime="${esc(e.fecha)}" class="eyebrow">${esc(fechaSimulacro.format(new Date(e.fecha)))}</time><h2>${esc(e.nombre)}</h2></article>`).join('')
-    || empty('Todavía no hay simulacros programados en este período.');
+  const fechas = new Map();
+  for (const evento of eventos) {
+    if (!fechas.has(evento.fecha)) fechas.set(evento.fecha, []);
+    fechas.get(evento.fecha).push(evento);
+  }
+  return [...fechas].map(([fecha, items]) => `<article class="simulation-card">
+    <div class="simulation-date"><time datetime="${esc(fecha)}">${esc(fechaSimulacro.format(new Date(fecha)))}</time></div>
+    <div><p class="eyebrow">${fecha >= fechaLima.format(new Date()) ? 'Próxima fecha' : 'Fecha pasada'}</p>
+    <h2>Simulacros de tus cursos</h2><ul>${items.map(e => `<li>${esc(e.nombre)}</li>`).join('')}</ul></div>
+    </article>`).join('') || empty('Aún no hay simulacros programados para tus cursos en estas fechas.');
 }
 
 function rutaCalendario(alumnoId, desde, hasta) {
@@ -357,8 +416,7 @@ function mostrarPractica(panel, estado) {
     <header class="exam-header">
       <div><p class="eyebrow">Práctica de admisión · ${esc(nivelPractica(estado.dificultad))}</p>
         <h2>${esc(estado.curso)}</h2></div>
-      <a class="exam-pause" href="#inicio">Pausar y volver a Inicio</a>
-    </header>
+      </header>
     <div class="exam-progress">
       <p><strong>Pregunta ${estado.respondidas + 1} de 10</strong> <span>${estado.respondidas} respondidas</span></p>
       <ol aria-label="Progreso de la práctica">${Array.from({ length: 10 }, (_, i) =>
@@ -426,8 +484,30 @@ async function notificaciones() {
 function bind(page) {
   const form = (selector, callback) => document.querySelectorAll(selector).forEach(f => { f.onsubmit = event => { event.preventDefault(); if (!validar(f)) return; const values = Object.fromEntries(new FormData(f)); perform(event.submitter, () => callback(values, f)); }; });
   const click = (selector, callback) => document.querySelectorAll(selector).forEach(b => { b.onclick = () => perform(b, () => callback(b)); });
-  const resultFilter=document.querySelector('#result-state');
-  if(resultFilter)resultFilter.onchange=()=>{document.querySelector('#result-list').innerHTML=resultsHtml(academicResults.filter(r=>!resultFilter.value||r.correcta===(resultFilter.value==='correcta')));};
+  const resultFilter = document.querySelector('#result-state');
+  const topicFilter = document.querySelector('#result-topic');
+  if (resultFilter && topicFilter) {
+    const filtrar = () => {
+      document.querySelector('#result-list').innerHTML = resultsHtml(academicResults.filter(r =>
+        (!topicFilter.value || r.tema === topicFilter.value) &&
+        (!resultFilter.value || r.correcta === (resultFilter.value === 'correcta'))));
+      bind('result-list');
+    };
+    resultFilter.onchange = topicFilter.onchange = filtrar;
+  }
+  click('[data-history-solution]', async b => {
+    const salida = b.nextElementSibling;
+    try {
+      const s = await api(`/practicas/preguntas/${b.dataset.historySolution}/solucionario`);
+      salida.textContent = [`Respuesta: ${s.respuestaCorrecta}`, s.pasoAPaso, s.explicacionErroresComunes].filter(Boolean).join('\n');
+    } catch (e) {
+      salida.textContent = e.status === 404 ? 'El docente aún no ha publicado el solucionario.' : e.message;
+    }
+  });
+  form('#save-contact', async (values, formulario) => {
+    await api('/cuenta/contacto', { method: 'PUT', body: values });
+    if (formulario.isConnected) notice('Tus datos se guardaron.', true);
+  });
   // La importación usa multipart real; solo después de la confirmación se vuelve a consultar el banco.
   form('#upload-bulletin', async (_values,f)=>{
     const body=new FormData(f);
@@ -475,6 +555,27 @@ function bind(page) {
         <ol type="A">${p.opciones.map(o => `<li>${esc(o)}</li>`).join('')}</ol></article>`).join('')
       : empty('No hay preguntas publicadas para este tema y dificultad.');
   });
+  const nuevaConsulta = document.querySelector('#new-doubt');
+  if (nuevaConsulta) {
+    const { curso, seccion, tema } = nuevaConsulta.elements;
+    curso.onchange = () => {
+      const opciones = account.secciones.map((s, i) => ({ ...s, i }))
+        .filter(s => String(s.curso_id) === curso.value && s.docente_id && s.docente);
+      seccion.innerHTML = '<option value="">Selecciona tu docente</option>' + opciones.map(s =>
+        `<option value="${s.i}">${esc(s.docente)} · Sección ${esc(s.nombre)}</option>`).join('');
+      seccion.disabled = tema.disabled = !opciones.length;
+      const nombre = curso.selectedOptions[0]?.text;
+      const temas = new Map([
+        ['Matemática', ['Álgebra', 'Geometría', 'Aritmética']],
+        ['Física', ['Cinemática', 'Dinámica', 'Energía']],
+        ['Química', ['Enlaces químicos', 'Reacciones', 'Soluciones']],
+        ['Comunicación', ['Comprensión lectora', 'Lenguaje', 'Literatura', 'Argumentación']],
+      ]).get(nombre) ?? [];
+      tema.innerHTML = '<option value="">Selecciona un tema</option>' +
+        [...temas, 'Ejercicios y prácticas', 'Clase y materiales', 'Otra consulta'].map(t => `<option>${esc(t)}</option>`).join('');
+      nuevaConsulta.querySelector('button').disabled = !opciones.length;
+    };
+  }
   form('#new-doubt', async values => { const s = account.secciones[Number(values.seccion)]; await api('/alumno/dudas', { method: 'POST', body: { docenteId: s.docente_id, seccionId: s.id, tema: values.tema, texto: values.texto } }); await render(); notice('Tu consulta fue registrada.', true); });
   const doubtState = document.querySelector('#doubt-state');
   if (doubtState) doubtState.onchange = () => perform(doubtState, async () => {
@@ -493,7 +594,7 @@ function bind(page) {
   }
   const prefix = account.rol === 'DOCENTE' ? '/docente' : '/alumno';
   click('[data-answer]', async b => { const r = await api(`/alumno/dudas/${b.dataset.answer}/respuesta`); document.querySelector(`#detail-${b.dataset.answer}`).textContent = r.texto; });
-  click('[data-history]', async b => { const history = await api(`${prefix}/dudas/${b.dataset.history}/historial`); document.querySelector(`#detail-${b.dataset.history}`).textContent = history.map(h => `${date(h.fecha)} · ${h.evento}`).join('\n'); });
+  click('[data-history]', async b => { const history = await api(`${prefix}/dudas/${b.dataset.history}/historial`); const detalle = document.querySelector(`#detail-${b.dataset.history}`); if (!detalle) return; detalle.innerHTML = `<ol class="doubt-timeline">${history.map(h => `<li><strong>${esc(({ REGISTRADA: 'Consulta enviada', RESPONDIDA: 'Respuesta del docente', RESUELTA: 'Consulta resuelta' })[h.evento] ?? h.evento)}</strong><small>${esc(date(h.fecha))}</small></li>`).join('')}</ol>`; });
   click('[data-resolve]', async b => { await api(`${prefix}/dudas/${b.dataset.resolve}/resolver`, { method: 'PUT' }); await render(); notice('La consulta quedó resuelta.', true); });
   form('[data-group-response]', async (values, f) => { await api(`/docente/dudas/grupos/${f.dataset.groupResponse}/respuestas`, { method: 'POST', body: values }); await render(); notice('La respuesta se guardó para las consultas del grupo.', true); });
   click('[data-group-history]', async b => { const responses = await api(`/docente/dudas/grupos/${b.dataset.groupHistory}/respuestas`); document.querySelector(`#group-history-${b.dataset.groupHistory}`).textContent = responses.map(r => `${date(r.fecha)}\n${r.texto}`).join('\n\n') || 'Todavía no hay respuestas.'; });

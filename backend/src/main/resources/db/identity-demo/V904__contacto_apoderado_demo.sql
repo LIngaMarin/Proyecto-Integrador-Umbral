@@ -1,0 +1,1 @@
+ALTER TABLE adm_apoderado ADD COLUMN telefono VARCHAR(20) DEFAULT '' NOT NULL;

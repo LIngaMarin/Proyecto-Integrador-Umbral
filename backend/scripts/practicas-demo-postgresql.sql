@@ -211,3 +211,35 @@ WITH niveles(nivel, grado) AS (
 )
 INSERT INTO umbral_web.solucionarios (pregunta_id, paso_a_paso, estado)
 SELECT id, pasos, 'APROBADO' FROM datos;
+
+-- Agenda ficticia compartida con Django. Completa hasta tres fechas por mes,
+-- contando simulacros existentes para no duplicar el calendario ya cargado.
+WITH meses AS (
+    SELECT date_trunc('month', CURRENT_DATE)::date + n * interval '1 month' AS mes
+    FROM generate_series(0, 3) n
+), cursos_demo AS (
+    SELECT DISTINCT c.id, c.nombre
+    FROM public.adm_curso c
+    JOIN public.adm_seccion s ON s.curso_id = c.id AND s.activa
+    JOIN public.adm_horario h ON h.seccion_id = s.id AND h.activa
+    JOIN public.adm_perfil p ON p.id = h.docente_id
+    JOIN public.auth_user u ON u.id = p.user_id
+    WHERE c.activo AND (c.nombre, u.email) IN (
+      ('Matemática','carlos.ramirez@demo.umbral.pe'), ('Física','lucia.fernandez@demo.umbral.pe'),
+      ('Química','jorge.salazar@demo.umbral.pe'), ('Comunicación','patricia.huaman@demo.umbral.pe')
+    )
+), candidatos AS (
+    SELECT c.id, c.nombre, fechas.fecha::date AS fecha,
+           row_number() OVER (PARTITION BY c.id, m.mes ORDER BY fechas.fecha) AS orden,
+           (SELECT count(DISTINCT s.fecha) FROM public.adm_simulacro s
+            WHERE s.curso_id = c.id AND s.activa AND s.fecha >= m.mes
+              AND s.fecha < m.mes + interval '1 month') AS existentes
+    FROM cursos_demo c CROSS JOIN meses m
+    CROSS JOIN LATERAL generate_series(m.mes, m.mes + interval '1 month' - interval '1 day', interval '1 day') fechas(fecha)
+    WHERE extract(isodow FROM fechas.fecha) = 6
+      AND NOT EXISTS (SELECT 1 FROM public.adm_simulacro s
+                      WHERE s.curso_id = c.id AND s.fecha = fechas.fecha)
+)
+INSERT INTO public.adm_simulacro(curso_id, nombre, fecha, activa)
+SELECT id, 'Simulacro de ' || nombre, fecha, true
+FROM candidatos WHERE orden <= 3 - existentes;

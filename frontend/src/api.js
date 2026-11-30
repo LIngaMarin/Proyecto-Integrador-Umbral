@@ -23,7 +23,12 @@ export async function api(path, { method = 'GET', body, signal = AbortSignal.tim
   if (!response.ok) {
     const error = await response.json().catch(() => ({}));
     // La indisponibilidad de infraestructura se expresa en lenguaje del campus, sin nombres internos.
-    if(response.status===503)throw new Error('El servicio académico no está disponible. Inténtalo de nuevo más tarde.');
+    if (error.code === 'CAMPUS_API_UNREACHABLE') {
+      throw Object.assign(new Error('El Campus no puede conectarse al servidor. Revisa la terminal de Spring Boot y vuelve a intentar.'), { status: 503 });
+    }
+    if (response.status === 503) {
+      throw Object.assign(new Error('El servicio académico no está disponible. Revisa la conexión de Spring Boot con PostgreSQL.'), { status: 503 });
+    }
     if (response.status === 401 && path !== '/auth/login') {
       session.clear();
       window.dispatchEvent(new Event('session-expired'));

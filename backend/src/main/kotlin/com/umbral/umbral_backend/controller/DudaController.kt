@@ -19,7 +19,7 @@ class DudaController(private val service: DudaService, private val identidad: Id
     /** GET /api/alumno/dudas: consulta las dudas propias con filtro opcional de estado. */
     @GetMapping("/api/alumno/dudas")
     fun propias(@AuthenticationPrincipal jwt: Jwt,@RequestParam(required=false) estado: EstadoDuda?) =
-        service.propias(identidad.actor(jwt,"ALUMNO"),estado)
+        service.historialAlumno(identidad.actor(jwt,"ALUMNO"),estado)
     /** GET /api/docente/dudas/grupos: consulta las agrupaciones autorizadas para el docente. */
     @GetMapping("/api/docente/dudas/grupos")
     fun grupos(@AuthenticationPrincipal jwt: Jwt) = service.agrupaciones(identidad.actor(jwt,"DOCENTE"))

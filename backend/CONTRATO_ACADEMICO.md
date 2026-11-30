@@ -225,3 +225,18 @@ en modo servidor comparte las prácticas si apunta al mismo Spring Boot.
   incorporarlas a una base existente. Las tandas nuevas mezclan habilidades y
   omiten la plantilla antigua del docente de demostración. Las tandas ya
   iniciadas y sus respuestas conservan las preguntas que se les asignaron.
+
+### Perfil, calendario y acceso local
+
+- Flyway crea `umbral_web.contacto_campus`. El alumno, el docente y el
+  apoderado pueden editar su propio teléfono e intereses en **Mi cuenta**.
+  Los nombres, vínculos, cursos y docentes proceden de Django.
+- Con `UMBRAL_CARGAR_BANCO_DEMO=true`, el arranque completa hasta tres
+  fechas de simulacros por mes para los cuatro cursos de demostración.
+  Considera el mes actual y los tres siguientes y conserva los eventos
+  que ya figuran en la base. Los cursos de la academia fuera de la demo
+  se programan desde su panel administrativo.
+- El Campus apunta a `http://127.0.0.1:8080` por defecto. Si Vite no
+  alcanza Spring Boot, devuelve `CAMPUS_API_UNREACHABLE` y registra el
+  error de conexión en su terminal. Si Spring Boot arranca en otro puerto,
+  define `UMBRAL_API_TARGET` antes de iniciar Vite.

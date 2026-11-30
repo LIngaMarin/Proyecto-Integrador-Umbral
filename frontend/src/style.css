@@ -391,7 +391,6 @@ caption{caption-side:top;padding:0 0 12px}
 .exam-header :is(h2, a) { color: inherit; }
 .exam-header h2 { margin: 0; }
 .exam-header .eyebrow { color: var(--luz-suave); margin-bottom: .35rem; }
-.exam-pause { font-weight: 650; }
 .exam-progress { padding: 1rem clamp(1rem, 3vw, 2rem); }
 .exam-progress p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; margin-bottom: .5rem; }
 .exam-progress ol { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; padding: 0; list-style: none; }
@@ -408,3 +407,28 @@ caption{caption-side:top;padding:0 0 12px}
 .exam-progress li[aria-current] { background: var(--luz-suave); border: 2px solid var(--tinta); }
 .exam-paper { padding: clamp(1rem, 3vw, 2rem); background: var(--blanco); }
 .exam-paper .practice-prompt { margin-top: 0; }
+
+.profile-heading { border-top: .3rem solid var(--luz); }
+.profile-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); gap: 1rem; }
+.profile-row { display: flex; flex-direction: column; gap: .2rem; padding: .7rem 0; border-bottom: 1px solid var(--linea); }
+.profile-row span { color: var(--suave); }
+.contact-form { display: grid; gap: 1rem; }
+.contact-form button { justify-self: start; }
+.history-list { display: grid; gap: .75rem; }
+.attempt-card { border: 1px solid var(--linea); border-inline-start: .3rem solid; border-radius: var(--radio-sm); background: var(--hueso); }
+.attempt-correct { border-inline-start-color: #16603c; }
+.attempt-review { border-inline-start-color: #942d38; }
+.attempt-card summary { padding: .75rem; }
+.attempt-card summary strong, .attempt-card summary small { margin-inline-start: .55rem; }
+.attempt-detail { border-top: 1px solid var(--linea); padding: 1rem; }
+.simulation-card {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+  background: var(--blanco); border: 1px solid var(--linea);
+  border-radius: var(--radio); overflow: hidden; margin-bottom: 1rem;
+}
+.simulation-card > div { padding: 1.2rem; }
+.simulation-card .simulation-date { display: grid; align-content: center; color: var(--blanco); background: var(--tinta); font-size: 1.2rem; font-weight: 700; border-inline-start: .35rem solid var(--luz); }
+.doubt-entry { border-inline-start: .25rem solid var(--linea-fuerte); padding-inline-start: 1rem; }
+.doubt-timeline { display: grid; gap: .65rem; padding-inline-start: 1.5rem; }
+.doubt-timeline small { display: block; color: var(--suave); }
