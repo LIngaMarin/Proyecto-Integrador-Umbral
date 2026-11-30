@@ -12,11 +12,13 @@ from .models import Apoderado, Perfil
 
 
 class ApoderadoSerializer(serializers.ModelSerializer):
-    email = serializers.EmailField(source='perfil.user.email')
+    email = serializers.EmailField(source='perfil.user.email', max_length=150)
     first_name = serializers.CharField(source='perfil.user.first_name')
     last_name = serializers.CharField(source='perfil.user.last_name')
     activo = serializers.BooleanField(source='perfil.user.is_active', required=False)
-    password = serializers.CharField(write_only=True, required=False, min_length=8)
+    password = serializers.CharField(
+        write_only=True, required=False, min_length=8, max_length=128, trim_whitespace=False,
+    )
     hijos = serializers.PrimaryKeyRelatedField(
         many=True,
         queryset=Perfil.objects.filter(rol=Perfil.Rol.ALUMNO),
@@ -27,10 +29,15 @@ class ApoderadoSerializer(serializers.ModelSerializer):
         model = Apoderado
         fields = ['id', 'email', 'first_name', 'last_name', 'password', 'telefono', 'hijos', 'activo']
 
+    def validate_password(self, password):
+        if not password.strip():
+            raise serializers.ValidationError('Escribe una contraseña con al menos un carácter visible.')
+        return password
+
     def validate(self, datos):
         email = datos.get('perfil', {}).get('user', {}).get('email')
         if email:
-            existentes = User.objects.filter(username__iexact=email)
+            existentes = User.objects.filter(username__iexact=email) | User.objects.filter(email__iexact=email)
             if self.instance:
                 existentes = existentes.exclude(pk=self.instance.perfil.user_id)
             if existentes.exists():

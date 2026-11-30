@@ -35,13 +35,14 @@ export default function RestablecerClave() {
     setError('')
     setEnviando(true)
     try {
-      const { data } = await api.post(`/usuarios/${seleccion.id}/restablecer-clave/`, {
-        entrega: 'manual', password: password || undefined,
+      await api.post(`/usuarios/${seleccion.id}/restablecer-clave/`, {
+        entrega: 'manual', password,
       })
       dialogo.current.close()
-      setAcceso({ email: seleccion.email, clave: data.clave_generada })
+      setAcceso({ email: seleccion.email })
     } catch (err) {
-      setError(err.response?.data?.error || 'No se pudo restablecer la contraseña.')
+      const datos = err.response?.data
+      setError(datos?.password?.[0] || datos?.error || 'No se pudo restablecer la contraseña.')
     } finally {
       setEnviando(false)
     }
@@ -66,8 +67,8 @@ export default function RestablecerClave() {
     <dialog className="credencial-dialogo" ref={dialogo} onClose={() => setSeleccion(null)}>
       <form className="formulario" onSubmit={restablecer}>
         <h2>Restablecer contraseña</h2><p>{seleccion?.email}</p>
-        <label><span>Nueva contraseña (opcional)</span><input name="password" type="password" autoComplete="new-password"
-          minLength={8} maxLength={128} placeholder="En blanco, Umbral genera una" /></label>
+        <label><span>Nueva contraseña</span><input name="password" type="password" autoComplete="new-password"
+          required minLength={8} maxLength={128} /></label>
         {error && <p role="alert" className="aviso">{error}</p>}
         <div className="acciones"><button type="submit" disabled={enviando}>Restablecer acceso</button>
           <button type="button" className="secundario" disabled={enviando} onClick={() => dialogo.current.close()}>Cancelar</button></div>

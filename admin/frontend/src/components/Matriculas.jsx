@@ -2,7 +2,14 @@ import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api'
 import EntregaCredencial from './EntregaCredencial'
 
-const NUEVO_VACIO = { first_name: '', last_name: '', email: '', apoderado: '', password: '' }
+const NUEVO_VACIO = { first_name: '', last_name: '', email: '', password: '' }
+const APODERADO_VACIO = { first_name: '', last_name: '', email: '', telefono: '', password: '' }
+
+function mensajesError(datos) {
+  if (Array.isArray(datos)) return datos.flatMap(mensajesError)
+  if (datos && typeof datos === 'object') return Object.values(datos).flatMap(mensajesError)
+  return [String(datos)]
+}
 
 export default function Matriculas() {
   const [secciones, setSecciones] = useState([])
@@ -16,6 +23,9 @@ export default function Matriculas() {
   const [modo, setModo] = useState('existente')
   const [alumnoId, setAlumnoId] = useState('')
   const [nuevo, setNuevo] = useState(NUEVO_VACIO)
+  const [registroApoderado, setRegistroApoderado] = useState(APODERADO_VACIO)
+  const [vincularExistente, setVincularExistente] = useState(false)
+  const [apoderadoId, setApoderadoId] = useState('')
   const [errores, setErrores] = useState(null)
   const [mensaje, setMensaje] = useState('')
 
@@ -91,13 +101,17 @@ export default function Matriculas() {
       } else {
         const { data } = await api.post('/matricular-nuevo/', {
           ...nuevo,
-          apoderado: Number(nuevo.apoderado),
-          password: nuevo.password || undefined,
+          ...(vincularExistente
+            ? { apoderado: Number(apoderadoId) }
+            : { nuevo_apoderado: registroApoderado }),
           seccion: Number(seccionId),
         })
         setMensaje('Alumno creado, vinculado y matriculado.')
-        setAcceso({ email: data.email, clave: data.clave_generada })
+        setAcceso({ email: data.email })
         setNuevo(NUEVO_VACIO)
+        setRegistroApoderado(APODERADO_VACIO)
+        setVincularExistente(false)
+        setApoderadoId('')
       }
       setAlumnoId('')
       await Promise.all([cargarBase(), cargarMatriculas()])
@@ -199,24 +213,56 @@ export default function Matriculas() {
                   <span>Correo</span>
                   <input
                     type="email"
+                    maxLength={150}
                     value={nuevo.email}
                     onChange={(e) => cambiarNuevo('email', e)}
                     required
                   />
                 </label>
                 <label>
-                  <span>Apoderado responsable</span>
-                  <select value={nuevo.apoderado} onChange={(e) => cambiarNuevo('apoderado', e)} required>
-                    <option value="">Selecciona un apoderado activo</option>
-                    {apoderados.map((a) => <option key={a.id} value={a.id}>{a.nombre || a.email}</option>)}
-                  </select>
-                </label>
-                <label>
-                  <span>Contraseña inicial (opcional)</span>
+                  <span>Contraseña del alumno</span>
                   <input type="password" autoComplete="new-password" minLength={8} maxLength={128}
                     value={nuevo.password} onChange={(e) => cambiarNuevo('password', e)}
-                    placeholder="En blanco, Umbral genera una" />
+                    required aria-describedby="matricula-clave-ayuda" />
+                  <small id="matricula-clave-ayuda">Mínimo 8 caracteres. Úsala para ingresar al Campus y a la app.</small>
                 </label>
+                <fieldset className="matricula-responsable">
+                  <legend>Apoderado responsable</legend>
+                  <label><span>Cuenta del apoderado</span>
+                    <select value={vincularExistente ? 'existente' : 'nuevo'}
+                      onChange={(e) => setVincularExistente(e.target.value === 'existente')}>
+                      <option value="nuevo">Registrar al apoderado de este alumno</option>
+                      <option value="existente">Vincular un apoderado ya registrado</option>
+                    </select>
+                  </label>
+                  {vincularExistente ? <label><span>Apoderado registrado</span>
+                    <select value={apoderadoId} onChange={(e) => setApoderadoId(e.target.value)} required>
+                      <option value="">Elige por nombre y correo</option>
+                      {apoderados.map((a) => <option key={a.id} value={a.id}>
+                        {a.nombre ? a.nombre + ' · ' : ''}{a.email}
+                      </option>)}
+                    </select>
+                  </label> : <div className="formulario">
+                    {[
+                      ['first_name', 'Nombres', 'text', true],
+                      ['last_name', 'Apellidos', 'text', true],
+                      ['email', 'Correo', 'email', true],
+                      ['telefono', 'Teléfono', 'tel', false],
+                      ['password', 'Contraseña del apoderado', 'password', true],
+                    ].map(([campo, etiqueta, tipo, requerido]) => (
+                      <label key={campo}>
+                        <span>{etiqueta}</span>
+                        <input type={tipo} value={registroApoderado[campo]} required={requerido}
+                          autoComplete={tipo === 'password' ? 'new-password' : undefined}
+                          minLength={tipo === 'password' ? 8 : undefined}
+                          maxLength={{ text: 150, email: 150, tel: 20, password: 128 }[tipo]}
+                          onChange={(e) => setRegistroApoderado({
+                            ...registroApoderado, [campo]: e.target.value,
+                          })} />
+                      </label>
+                    ))}
+                  </div>}
+                </fieldset>
               </>
             )}
             <div className="acciones">
@@ -231,7 +277,7 @@ export default function Matriculas() {
         <ul className="errores">
           {Object.entries(errores).map(([campo, msgs]) => (
             <li key={campo}>
-              {campo}: {[].concat(msgs).join(' ')}
+              {campo === 'nuevo_apoderado' ? 'Apoderado' : campo}: {mensajesError(msgs).join(' ')}
             </li>
           ))}
         </ul>

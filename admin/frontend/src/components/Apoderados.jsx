@@ -124,13 +124,15 @@ export default function Apoderados() {
           <input value={form.telefono} onChange={cambiar('telefono')} />
         </label>
         <label>
-          <span>{form.id ? 'Contraseña nueva (opcional)' : 'Contraseña'}</span>
+          <span>{form.id ? 'Cambiar contraseña' : 'Contraseña del apoderado'}</span>
           <input
             type="password"
+            autoComplete="new-password"
             value={form.password}
             onChange={cambiar('password')}
             required={!form.id}
             minLength={8}
+            maxLength={128}
           />
         </label>
 

@@ -979,5 +979,19 @@ p.vacio {
   padding: 1.5rem;
 }
 .credencial-dialogo::backdrop { background: rgb(10 25 31 / .65); }
-.credencial-dialogo code { display: block; margin-top: .5rem; font-size: 1.25rem; overflow-wrap: anywhere; }
 .credenciales-tabla { overflow-x: auto; }
+
+.matricula-responsable {
+  grid-column: 1 / -1;
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--borde-campo);
+  border-radius: var(--radio);
+  background: #f5f8fd;
+}
+.matricula-responsable legend { padding: 0 .4rem; font-weight: 700; }
+.matricula-responsable > label + label { margin-top: .75rem; }
+.matricula-responsable .formulario {
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  margin-bottom: 0;
+}

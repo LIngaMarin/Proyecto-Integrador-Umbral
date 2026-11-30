@@ -9,8 +9,7 @@ export default function EntregaCredencial({ acceso, cerrar }) {
   return <dialog className="credencial-dialogo" ref={dialogo} onClose={cerrar}>
     <h2>Acceso actualizado</h2>
     <p>{acceso?.email}</p>
-    {acceso?.clave ? <p>Contraseña generada <code>{acceso.clave}</code></p> : <p>Se guardó la contraseña que asignaste.</p>}
-    <p>Entrega el acceso directamente a la persona. Esta operación no envía correo.</p>
+    <p>Se guardó la contraseña que asignaste.</p>
     <button type="button" onClick={() => dialogo.current.close()}>Listo</button>
   </dialog>
 }

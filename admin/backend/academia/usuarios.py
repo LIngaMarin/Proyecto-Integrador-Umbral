@@ -16,15 +16,22 @@ from .models import Perfil
 
 
 class UsuarioSerializer(serializers.ModelSerializer):
-    email = serializers.EmailField(source='user.email')
+    email = serializers.EmailField(source='user.email', max_length=150)
     first_name = serializers.CharField(source='user.first_name')
     last_name = serializers.CharField(source='user.last_name')
     activo = serializers.BooleanField(source='user.is_active', required=False)
-    password = serializers.CharField(write_only=True, required=False, min_length=8)
+    password = serializers.CharField(
+        write_only=True, required=False, min_length=8, max_length=128, trim_whitespace=False,
+    )
 
     class Meta:
         model = Perfil
         fields = ['id', 'email', 'first_name', 'last_name', 'password', 'rol', 'sede', 'activo']
+
+    def validate_password(self, password):
+        if not password.strip():
+            raise serializers.ValidationError('Escribe una contraseña con al menos un carácter visible.')
+        return password
 
     def validate(self, datos):
         email = datos.get('user', {}).get('email')
@@ -97,6 +104,11 @@ def generar_clave_temporal(largo=10):
 class RestablecerClaveSerializer(serializers.Serializer):
     entrega = serializers.ChoiceField(choices=['manual', 'correo'], default='correo')
     password = serializers.CharField(required=False, min_length=8, max_length=128, trim_whitespace=False)
+
+    def validate_password(self, password):
+        if not password.strip():
+            raise serializers.ValidationError('Escribe una contraseña con al menos un carácter visible.')
+        return password
 
     def validate(self, data):
         if data['entrega'] == 'correo' and 'password' in data:

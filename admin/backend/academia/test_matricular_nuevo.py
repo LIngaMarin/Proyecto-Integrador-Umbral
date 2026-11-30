@@ -37,6 +37,7 @@ class MatricularNuevoAlumnoTests(APITestCase):
             'first_name': 'Rosa',
             'last_name': 'Quispe',
             'email': email,
+            'password': 'ClaveAlumno321',
             'seccion': self.seccion.id,
             'apoderado': self.apoderado.id,
         }
@@ -50,16 +51,45 @@ class MatricularNuevoAlumnoTests(APITestCase):
         self.assertTrue(self.apoderado.hijos.filter(user__email='nuevo@test.pe').exists())
         self.assertEqual(len(mail.outbox), 0)
 
-    def test_la_contrasena_generada_permite_iniciar_sesion(self):
-        alta = self.client.post('/api/matricular-nuevo/', self.datos(), format='json')
-        clave = alta.data['clave_generada']
+    def test_la_contrasena_es_obligatoria(self):
+        datos = self.datos()
+        del datos['password']
+        respuesta = self.client.post('/api/matricular-nuevo/', datos, format='json')
+        self.assertEqual(respuesta.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('password', respuesta.data)
+        self.assertFalse(User.objects.filter(email=datos['email']).exists())
+
+    def datos_con_apoderado_nuevo(self, email='nuevo@test.pe'):
+        datos = self.datos(email)
+        del datos['apoderado']
+        datos['nuevo_apoderado'] = {
+            'first_name': 'Elena',
+            'last_name': 'Valle',
+            'email': 'elena@test.pe',
+            'password': 'ClaveApoderado456',
+            'telefono': '987654321',
+        }
+        return datos
+
+    def test_registra_apoderado_y_alumno_con_accesos_propios(self):
+        datos = self.datos_con_apoderado_nuevo()
+        alta = self.client.post('/api/matricular-nuevo/', datos, format='json')
+        self.assertEqual(alta.status_code, status.HTTP_201_CREATED)
+        responsable = datos['nuevo_apoderado']
+        apoderado = Apoderado.objects.get(perfil__user__email=responsable['email'])
+        self.assertEqual(apoderado.telefono, responsable['telefono'])
+        self.assertEqual(list(apoderado.hijos.values_list('user__email', flat=True)), [datos['email']])
+        self.assertFalse(self.apoderado.hijos.exists())
         self.client.credentials()
-        respuesta = self.client.post(
-            '/api/auth/login/',
-            {'username': 'nuevo@test.pe', 'password': clave},
-            format='json',
-        )
-        self.assertEqual(respuesta.status_code, status.HTTP_200_OK)
+        self.assertEqual(self.autenticar(datos['email'], datos['password']).data['rol'], Perfil.Rol.ALUMNO)
+        self.assertEqual(self.autenticar(responsable['email'], responsable['password']).data['rol'], Perfil.Rol.APODERADO)
+
+    def test_matricula_sin_cupo_no_crea_cuenta_del_apoderado(self):
+        self.client.post('/api/matricular-nuevo/', self.datos('primero@test.pe'), format='json')
+        datos = self.datos_con_apoderado_nuevo()
+        respuesta = self.client.post('/api/matricular-nuevo/', datos, format='json')
+        self.assertEqual(respuesta.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertFalse(User.objects.filter(email__in=[datos['email'], datos['nuevo_apoderado']['email']]).exists())
 
     def test_correo_repetido_se_rechaza(self):
         self.client.post('/api/matricular-nuevo/', self.datos(), format='json')
