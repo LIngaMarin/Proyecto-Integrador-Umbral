@@ -22,7 +22,7 @@ private val PESTANAS_ALUMNO = listOf(
     Pestana("horario", "🗓️", "Horario"),
 )
 
-/** Contenedor del alumno: barra inferior con 4 destinos, cada uno con su ViewModel. */
+/** Contenedor del alumno con navegación bloqueada durante una práctica activa. */
 @Composable
 fun AlumnoRoot(usuario: Usuario, onSalir: () -> Unit) {
     val nav = rememberNavController()
@@ -32,7 +32,9 @@ fun AlumnoRoot(usuario: Usuario, onSalir: () -> Unit) {
     LaunchedEffect(activa, ruta) {
         if (activa && ruta != null && ruta != "practica") nav.irAPestana("practica")
     }
-    ContenedorConPestanas(nav, PESTANAS_ALUMNO, mostrarPestanas = !activa) { mod ->
+    val pestanas = if (BuildConfig.USAR_DEMO) PESTANAS_ALUMNO
+        else PESTANAS_ALUMNO + Pestana("agenda", "📅", "Agenda")
+    ContenedorConPestanas(nav, pestanas, mostrarPestanas = !activa) { mod ->
         NavHost(navController = nav, startDestination = "inicio", modifier = mod) {
             composable("inicio") {
                 InicioAlumnoScreen(
@@ -46,6 +48,7 @@ fun AlumnoRoot(usuario: Usuario, onSalir: () -> Unit) {
             }
             composable("progreso") { ProgresoScreen() }
             composable("horario") { HorarioScreen() }
+            if (!BuildConfig.USAR_DEMO) composable("agenda") { AgendaAlumnoScreen() }
         }
     }
     BackHandler(enabled = activa) { /* La práctica se reanuda si se cierra la aplicación. */ }
