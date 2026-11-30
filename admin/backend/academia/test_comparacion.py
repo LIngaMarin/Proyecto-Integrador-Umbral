@@ -93,6 +93,9 @@ class ComparacionTests(APITestCase):
     # --- endpoint ---
 
     def test_compara_los_dos_simulacros_mas_recientes_de_un_curso(self):
+        Simulacro.objects.create(
+            curso=self.curso, nombre='Programado', fecha=self.sim2.fecha.replace(year=self.sim2.fecha.year + 1)
+        )
         respuesta = self.client.get(f'/api/rendimiento/comparar/?curso={self.curso.id}')
         self.assertEqual(respuesta.status_code, status.HTTP_200_OK)
         self.assertEqual(respuesta.data['anterior']['id'], self.sim1.id)
