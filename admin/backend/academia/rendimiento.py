@@ -82,7 +82,7 @@ class RendimientoView(APIView):
             if simulacro is None:
                 return Response({'simulacro': 'No existe ese simulacro.'}, status=404)
         else:
-            simulacro = simulacros.order_by('-fecha', '-id').first()
+            simulacro = simulacros.filter(resultados__isnull=False).order_by('-fecha', '-id').first()
 
         if simulacro is None:
             return Response({'simulacro': None, 'umbral': UMBRAL_REFUERZO, 'secciones': []})

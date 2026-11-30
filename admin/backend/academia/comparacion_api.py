@@ -54,7 +54,7 @@ class ComparacionView(APIView):
             if not curso_id.isdigit():
                 return _error('curso', 'Indica un identificador válido.')
             recientes = list(
-                simulacros.filter(curso_id=int(curso_id)).order_by('-fecha', '-id')[:2]
+                simulacros.filter(curso_id=int(curso_id), resultados__isnull=False).distinct().order_by('-fecha', '-id')[:2]
             )
             if len(recientes) < 2:
                 return _error(
