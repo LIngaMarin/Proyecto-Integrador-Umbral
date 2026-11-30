@@ -6,6 +6,7 @@ import com.umbral.app.data.demo.DemoRepository
 import com.umbral.app.data.local.SesionDataStore
 import com.umbral.app.data.local.UmbralDatabase
 import com.umbral.app.data.remote.ApiUmbral
+import com.umbral.app.data.remote.UmbralApi
 import com.umbral.app.data.remote.UmbralRepositoryRemote
 import com.umbral.app.data.repository.UmbralRepositoryOffline
 import com.umbral.app.domain.CuentaDemo
@@ -29,16 +30,20 @@ class AppContainer(private val context: Context) {
     /** Cuentas para "entrar rapido" en el login. Vacia cuando se usa el servidor real. */
     val cuentasDemo: List<CuentaDemo> = if (BuildConfig.USAR_DEMO) CUENTAS_DEMO else emptyList()
 
+    val api: UmbralApi by lazy {
+        ApiUmbral.crear(
+            urlBase = BuildConfig.API_URL,
+            tokenActual = { sesion.tokenActual },
+            depurar = BuildConfig.DEBUG,
+        )
+    }
+
     val repositorio: UmbralRepository by lazy {
         val origen: UmbralRepository = if (BuildConfig.USAR_DEMO) {
             DemoRepository()
         } else {
             UmbralRepositoryRemote(
-                api = ApiUmbral.crear(
-                    urlBase = BuildConfig.API_URL,
-                    tokenActual = { sesion.tokenActual },
-                    depurar = BuildConfig.DEBUG,
-                ),
+                api = api,
                 alExpirarSesion = { cerrarSesion() },
             )
         }

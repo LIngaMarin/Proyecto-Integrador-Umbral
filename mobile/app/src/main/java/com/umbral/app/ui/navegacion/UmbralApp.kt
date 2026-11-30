@@ -92,6 +92,7 @@ data class Pestana(val ruta: String, val icono: String, val etiqueta: String)
 fun ContenedorConPestanas(
     navController: NavHostController,
     pestanas: List<Pestana>,
+    mostrarPestanas: Boolean = true,
     contenido: @Composable (Modifier) -> Unit,
 ) {
     val entrada by navController.currentBackStackEntryAsState()
@@ -99,7 +100,7 @@ fun ContenedorConPestanas(
 
     Scaffold(
         bottomBar = {
-            NavigationBar {
+            if (mostrarPestanas) NavigationBar {
                 pestanas.forEach { p ->
                     NavigationBarItem(
                         selected = rutaActual == p.ruta,

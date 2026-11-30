@@ -19,6 +19,22 @@ interface UmbralApi {
     @POST("api/auth/login")
     suspend fun login(@Body cuerpo: LoginRequest): LoginResponse
 
+    // Web y Android leen y mutan la misma práctica persistida del alumno.
+    @GET("api/alumno/tandas/cursos")
+    suspend fun cursosPractica(): List<CursoTandaDto>
+
+    @GET("api/alumno/tandas/actual")
+    suspend fun practicaActiva(): TandaActivaDto
+
+    @POST("api/alumno/tandas")
+    suspend fun iniciarTanda(@Body solicitud: IniciarTandaDto): EstadoTandaDto
+
+    @POST("api/alumno/tandas/{id}/respuestas")
+    suspend fun responderTanda(@Path("id") id: Long, @Body solicitud: ResponderTandaDto): EstadoTandaDto
+
+    @GET("api/practicas/preguntas/{id}/solucionario")
+    suspend fun solucionTanda(@Path("id") id: Long): SolucionTandaDto
+
     // ---- Alumno y docente ----
     @GET("api/horario")
     suspend fun horario(): List<ClaseDto>
