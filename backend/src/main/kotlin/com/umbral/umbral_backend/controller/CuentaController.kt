@@ -23,7 +23,7 @@ class CuentaController(private val identidad: IdentidadAcademica, private val jd
         return identidad.consulta {
             val perfil = jdbc.queryForMap("""
                 SELECT u.first_name AS nombres, u.last_name AS apellidos,
-                       COALESCE(NULLIF(cc.telefono, ''), a.telefono, '') AS telefono,
+                       COALESCE(cc.telefono, a.telefono, '') AS telefono,
                        COALESCE(cc.intereses, '') AS intereses
                 FROM adm_perfil p JOIN auth_user u ON u.id = p.user_id
                 LEFT JOIN contacto_campus cc ON cc.perfil_id = p.id
@@ -60,7 +60,7 @@ class CuentaController(private val identidad: IdentidadAcademica, private val jd
             """.trimIndent(), actor.id) else emptyList()
             val responsables = if (actor.rol == "ALUMNO") jdbc.queryForList("""
                 SELECT TRIM(u.first_name || ' ' || u.last_name) AS nombre,
-                       COALESCE(NULLIF(cc.telefono, ''), a.telefono, '') AS telefono
+                       COALESCE(cc.telefono, a.telefono, '') AS telefono
                 FROM adm_apoderado_hijos h JOIN adm_apoderado a ON a.id = h.apoderado_id
                 JOIN adm_perfil p ON p.id = a.perfil_id JOIN auth_user u ON u.id = p.user_id
                 LEFT JOIN contacto_campus cc ON cc.perfil_id = p.id
