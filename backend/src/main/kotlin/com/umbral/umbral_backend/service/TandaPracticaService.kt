@@ -13,9 +13,11 @@ import org.springframework.web.server.ResponseStatusException
 
 data class CursoPractica(val id: Long, val nombre: String)
 data class ErrorTanda(val preguntaId: Long, val enunciado: String, val respuesta: String)
+data class RevisionTanda(val preguntaId: Long, val enunciado: String, val respuesta: String, val correcta: Boolean)
 data class EstadoTanda(
     val id: Long, val curso: String, val dificultad: String, val respondidas: Int,
-    val pregunta: PreguntaPracticaDTO?, val correctas: Int?, val errores: List<ErrorTanda>
+    val pregunta: PreguntaPracticaDTO?, val correctas: Int?, val errores: List<ErrorTanda>,
+    val revision: List<RevisionTanda> = emptyList()
 )
 
 @Service
@@ -119,7 +121,10 @@ class TandaPracticaService(
             tanda.id, tanda.curso, tanda.dificultad, items.count { it.respuesta != null },
             pregunta, if (pendiente == null) items.count { it.correcta } else null,
             if (pendiente == null) items.filterNot { it.correcta }.map { ErrorTanda(it.preguntaId, it.enunciado, checkNotNull(it.respuesta)) }
-            else emptyList()
+            else emptyList(),
+            if (pendiente == null) items.map {
+                RevisionTanda(it.preguntaId, it.enunciado, checkNotNull(it.respuesta), it.correcta)
+            } else emptyList()
         )
     }
 

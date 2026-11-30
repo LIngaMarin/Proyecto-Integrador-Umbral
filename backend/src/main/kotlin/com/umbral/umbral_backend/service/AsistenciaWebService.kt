@@ -49,7 +49,7 @@ class AsistenciaWebService(private val jdbc: JdbcTemplate, private val identidad
     fun alumnos(actor: Actor, id: Long): List<Map<String, Any?>> {
         val c = clase(actor,id)
         return identidad.consulta {
-            filas("""SELECT p.id,u.email,CASE WHEN a.id IS NULL THEN false ELSE true END AS presente
+            filas("""SELECT p.id,u.email,u.first_name,u.last_name,CASE WHEN a.id IS NULL THEN false ELSE true END AS presente
                 FROM adm_matricula m JOIN adm_perfil p ON p.id=m.alumno_id JOIN auth_user u ON u.id=p.user_id
                 LEFT JOIN asistencias_web a ON a.alumno_id=p.id AND a.clase_id=?
                 WHERE m.seccion_id=? AND m.activa=true AND p.rol='ALUMNO' AND u.is_active=true ORDER BY p.id""",

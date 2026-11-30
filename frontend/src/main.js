@@ -19,7 +19,7 @@ const roles = { DOCENTE: 'Docente', ALUMNO: 'Alumno', APODERADO: 'Apoderado', VI
 const empty = message => `<div class="empty">${esc(message)}</div>`;
 const button = (label, attrs = '') => `<button class="btn btn-primary" ${attrs}>${label}</button>`;
 const field = (label, name, type = 'text', attrs = '') => `<label>${label}<input class="form-control" name="${name}" type="${type}" ${attrs}></label>`;
-const states = '<option value="">Todos los estados</option><option>PENDIENTE</option><option>RESUELTA</option>';
+const states = '<option value="">Todos los estados</option><option>PENDIENTE</option><option>RESPONDIDA</option><option>RESUELTA</option>';
 const levels = '<option>FACIL</option><option>INTERMEDIO</option><option>DIFICIL</option>';
 const badge = state => `<span class="status ${state === 'PENDIENTE' ? 'pending' : ''}">${esc(state)}</span>`;
 // Las fechas sin desplazamiento proceden del calendario académico de Lima, no de la zona del navegador.
@@ -92,7 +92,7 @@ function publicHome(){
 
 function shell(page) {
   clearLanding();
-  const links = [['inicio', 'Inicio'], ...(account.rol === 'ALUMNO' ? [['practicas', 'Prácticas'], ['consultas', 'Mis consultas'], ['resultados', 'Resultados'], ['calendario', 'Simulacros']] : account.rol === 'DOCENTE' ? [['consultas', 'Consultas académicas'], ['clases', 'Clases y asistencia'], ['banco', 'Banco de preguntas'], ['resultados', 'Resultados'], ['reportes', 'Reportes académicos']] : account.rol === 'VISITANTE' ? [['practicas', 'Prácticas'], ['acceso', 'Ingresar']] : [['calendario', 'Calendario'], ['notificaciones', 'Notificaciones']]), ...(account.rol === 'VISITANTE' ? [] : [['cuenta', 'Mi cuenta']])];
+  const links = [['inicio', 'Inicio'], ...(account.rol === 'ALUMNO' ? [['practicas', 'Prácticas'], ['consultas', 'Mis consultas'], ['resultados', 'Resultados'], ['calendario', 'Simulacros'], ['asistencia', 'Asistencia']] : account.rol === 'DOCENTE' ? [['consultas', 'Consultas académicas'], ['clases', 'Clases y asistencia'], ['banco', 'Banco de preguntas'], ['resultados', 'Resultados'], ['reportes', 'Reportes académicos']] : account.rol === 'VISITANTE' ? [['practicas', 'Prácticas'], ['acceso', 'Ingresar']] : [['calendario', 'Calendario'], ['notificaciones', 'Notificaciones']]), ...(account.rol === 'VISITANTE' ? [] : [['cuenta', 'Mi cuenta']])];
   app.innerHTML = `<div class="shell"><aside class="sidebar"><div><div class="brand">${marca()} UMBRAL</div><div class="eyebrow mt-2">Campus académico</div></div><nav aria-label="Navegación principal">${links.map(([id, label]) => `<a href="#${id}" class="${page === id ? 'active' : ''}" ${page === id ? 'aria-current="page"' : ''}>${label}</a>`).join('')}</nav><footer>Tu siguiente paso,<br>cada día más cerca.</footer></aside><div class="workspace"><header class="topbar"><div>${esc(roles[account.rol])}<br><small>${esc(account.email)}</small></div><button id="logout" class="btn btn-outline-secondary">Cerrar sesión</button></header><main><div id="notice" aria-live="polite"></div><section id="content" aria-live="polite"></section></main></div></div>`;
   document.querySelector('#logout').textContent=account.rol==='VISITANTE'?'Iniciar sesión':'Cerrar sesión';
   document.querySelector('#logout').onclick = () => { session.clear(); limpiarResultados(); history.replaceState(null,'',account.rol==='VISITANTE'?'#acceso':'#portada'); if(account.rol==='VISITANTE')login();else publicHome(); };
@@ -115,7 +115,7 @@ async function render() {
   const content = document.querySelector('#content');
   content.innerHTML = '<p role="status">Cargando información académica…</p>';
   try {
-    const html = await ({ inicio: home, practicas, consultas, banco, resultados, calendario, cuenta, clases, notificaciones, reportes:()=>reportes(account) }[page] || home)();
+    const html = await ({ inicio: home, practicas, consultas, banco, resultados, calendario, asistencia, cuenta, clases, notificaciones, reportes:()=>reportes(account) }[page] || home)();
     if (current !== generation) return;
     content.innerHTML = html;
     // Las respuestas se consultan de nuevo al navegar para reflejar su persistencia real.
@@ -164,8 +164,10 @@ async function practicas() {
   return `<p class="eyebrow">Aprende a tu ritmo</p><h1>Prácticas</h1><p class="muted">Elige un tema y pon a prueba lo que aprendiste.</p><form id="practice-search" class="panel filters">${field('Tema', 'tema', 'text', 'required maxlength="255" placeholder="Nombre del tema"')}<label>Dificultad<select class="form-select" name="dificultad">${levels}</select></label>${button('Buscar preguntas')}</form><div id="questions">${empty('Selecciona un tema para comenzar.')}</div>`;
 }
 
+const estadoConsulta = d => d.estado === 'PENDIENTE' && d.respuestaId ? 'RESPONDIDA' : d.estado;
+
 function doubtRow(d, teacher = false) {
-  return `<article class="question"><div class="d-flex justify-content-between gap-3">${badge(d.estado)}<small class="muted">${esc(date(d.fecha))}</small></div><p class="preserve mt-3">${esc(d.texto)}</p><div class="actions">${d.respuestaId && !teacher ? button('Ver respuesta', `data-answer="${d.id}"`) : ''}${d.respuestaId && d.estado !== 'RESUELTA' ? button('Marcar como resuelta', `data-resolve="${d.id}"`) : ''}<button class="btn btn-outline-secondary" data-history="${d.id}">Ver historial</button></div><div id="detail-${d.id}" class="mt-3 preserve"></div></article>`;
+  return `<article class="question"><div class="d-flex justify-content-between gap-3">${badge(estadoConsulta(d))}<small class="muted">${esc(date(d.fecha))}</small></div><p class="preserve mt-3">${esc(d.texto)}</p><div class="actions">${d.respuestaId && !teacher ? button('Ver respuesta', `data-answer="${d.id}"`) : ''}${d.respuestaId && d.estado !== 'RESUELTA' ? button('Marcar como resuelta', `data-resolve="${d.id}"`) : ''}<button class="btn btn-outline-secondary" data-history="${d.id}">Ver historial</button></div><div id="detail-${d.id}" class="mt-3 preserve"></div></article>`;
 }
 
 async function consultas() {
@@ -178,12 +180,12 @@ async function consultas() {
   // Los recuentos se calculan con las dudas reales de cada grupo autorizado.
   const details = await Promise.all(groups.map(async g => ({ ...g, dudas: await api(`/docente/dudas/grupos/${g.id}`) })));
   window.umbralGroups = details;
-  return `<p class="eyebrow">Acompañamiento académico</p><h1>Centro de consultas académicas</h1><p class="muted">Atiende las preguntas relacionadas de tus alumnos desde un mismo lugar.</p><div class="panel filters">${field('Buscar tema', 'tema', 'search', 'id="group-search"')}<label>Estado<select id="group-state" class="form-select">${states}</select></label></div><div id="groups">${groupsHtml(details)}</div>`;
+  return `<p class="eyebrow">Acompañamiento académico</p><h1>Centro de consultas académicas</h1><p class="muted">Abre un tema y envía una respuesta al grupo. Después puedes abrir «Ver preguntas relacionadas» y marcar cada consulta como resuelta. El alumno también puede cerrarla cuando revise la respuesta.</p><div class="panel filters">${field('Buscar tema', 'tema', 'search', 'id="group-search"')}<label>Estado<select id="group-state" class="form-select">${states}</select></label></div><div id="groups">${groupsHtml(details)}</div>`;
 }
 
 function groupsHtml(groups, term = '', state = '') {
-  const visible = groups.filter(g => g.tema.toLocaleLowerCase().includes(term.toLocaleLowerCase()) && (!state || g.dudas.some(d => d.estado === state)));
-  return visible.map(g => `<article class="panel"><div class="d-flex justify-content-between"><h2>${esc(g.tema)}</h2><span class="status">${g.dudas.length} consultas</span></div><p class="muted">${esc(account.secciones.find(s => s.id === g.seccionId)?.nombre || 'Sección asignada')} · ${g.dudas.filter(d => d.estado === 'PENDIENTE').length} pendientes</p><details><summary>Ver preguntas relacionadas</summary>${g.dudas.filter(d => !state || d.estado === state).map(d => doubtRow(d, true)).join('')}<button class="btn btn-outline-secondary mt-2" data-group-history="${g.id}">Ver respuestas del grupo</button><div id="group-history-${g.id}" class="preserve mt-3"></div></details>${g.dudas.some(d => d.estado === 'PENDIENTE' && !d.respuestaId) ? `<form data-group-response="${g.id}" class="mt-4"><label class="w-100">Respuesta para las consultas sin atender<textarea class="form-control" name="texto" required maxlength="10000" rows="3"></textarea></label>${button('Enviar respuesta al grupo')}</form>` : '<p class="muted mt-3">Las consultas de este grupo ya fueron atendidas.</p>'}</article>`).join('') || empty('No hay consultas para estos filtros.');
+  const visible = groups.filter(g => g.tema.toLocaleLowerCase().includes(term.toLocaleLowerCase()) && (!state || g.dudas.some(d => estadoConsulta(d) === state)));
+  return visible.map(g => `<article class="panel"><div class="d-flex justify-content-between"><h2>${esc(g.tema)}</h2><span class="status">${g.dudas.length} consultas</span></div><p class="muted">${esc(account.secciones.find(s => s.id === g.seccionId)?.nombre || 'Sección asignada')} · ${g.dudas.filter(d => estadoConsulta(d) === 'PENDIENTE').length} pendientes</p><details><summary>Ver preguntas relacionadas</summary>${g.dudas.filter(d => !state || estadoConsulta(d) === state).map(d => doubtRow(d, true)).join('')}<button class="btn btn-outline-secondary mt-2" data-group-history="${g.id}">Ver respuestas del grupo</button><div id="group-history-${g.id}" class="preserve mt-3"></div></details>${g.dudas.some(d => d.estado === 'PENDIENTE' && !d.respuestaId) ? `<form data-group-response="${g.id}" class="mt-4"><label class="w-100">Respuesta para las consultas sin atender<textarea class="form-control" name="texto" required maxlength="10000" rows="3"></textarea></label>${button('Enviar respuesta al grupo')}</form>` : '<p class="muted mt-3">Las consultas de este grupo ya fueron atendidas.</p>'}</article>`).join('') || empty('No hay consultas para estos filtros.');
 }
 
 async function banco() {
@@ -224,10 +226,44 @@ function resultsHtml(rows){
   return rows.map(r=>`<article class="question"><div class="d-flex justify-content-between gap-3"><span class="status">${r.correcta?'Correcta':'Por reforzar'}</span><small class="muted">${esc(date(r.fecha))}</small></div><h3 class="mt-3 preserve">${esc(r.enunciado)}</h3><p class="muted">${esc(r.tema)}</p><p class="preserve">Tu respuesta: ${esc(r.respuesta)}</p></article>`).join('')||empty('Todavía no tienes intentos registrados para este filtro.');
 }
 
+const fechaLima = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Lima' });
+const fechaSimulacro = new Intl.DateTimeFormat('es-PE', {
+  dateStyle: 'full', timeZone: 'UTC',
+});
+
+function eventosHtml(eventos) {
+  return eventos.map(e => `<article class="panel"><time datetime="${esc(e.fecha)}" class="eyebrow">${esc(fechaSimulacro.format(new Date(e.fecha)))}</time><h2>${esc(e.nombre)}</h2></article>`).join('')
+    || empty('Todavía no hay simulacros programados en este período.');
+}
+
+function rutaCalendario(alumnoId, desde, hasta) {
+  const ruta = account.rol === 'ALUMNO' ? '/alumno/simulacros' : `/apoderado/alumnos/${alumnoId}/simulacros`;
+  return `${ruta}?${query({ desde, hasta })}`;
+}
+
+async function asistencia() {
+  if (account.rol !== 'ALUMNO') return empty('Esta sección está disponible para alumnos.');
+  const registros = await api('/alumno/asistencia');
+  const filas = registros.map(r => `<tr><td>${esc(fechaSimulacro.format(new Date(r.fecha)))}</td><td>${badge(r.estado)}</td></tr>`).join('');
+  return `<h1>Mi asistencia</h1><p class="muted">Registro diario de los últimos 30 días.</p>
+    ${filas ? `<div class="panel table-wrap"><table class="table"><thead><tr><th scope="col">Fecha</th><th scope="col">Estado</th></tr></thead><tbody>${filas}</tbody></table></div>`
+             : empty('Aún no tienes asistencia diaria registrada.')}`;
+}
+
 async function calendario() {
-  if (account.rol === 'ALUMNO') return `<p class="eyebrow">Organiza tu preparación</p><h1>Simulacros y calendario</h1><p class="muted">Consulta las fechas de los simulacros de tus cursos.</p><form id="calendar-search" class="panel filters">${field('Desde','desde','date','required')}${field('Hasta','hasta','date','required')}${button('Consultar calendario')}</form><div id="calendar-list">${empty('Selecciona un período para consultar tus simulacros.')}</div>`;
-  if (account.rol !== 'APODERADO') return empty('Esta sección está disponible para apoderados.');
-  return `<p class="eyebrow">Seguimiento académico</p><h1>Calendario académico</h1><p class="muted">Consulta las próximas fechas de simulacros de tus alumnos vinculados.</p>${account.hijos.length ? `<form id="calendar-search" class="panel filters"><label>Alumno<select class="form-select" name="alumno">${account.hijos.map(h => `<option value="${h.id}">${esc(h.email)}</option>`).join('')}</select></label>${field('Desde', 'desde', 'date', 'required')}${field('Hasta', 'hasta', 'date', 'required')}${button('Consultar calendario')}</form><div id="calendar-list">${empty('Selecciona un rango de fechas para consultar las actividades.')}</div>` : empty('No tienes alumnos vinculados.')}`;
+  const esAlumno = account.rol === 'ALUMNO';
+  if (!esAlumno && account.rol !== 'APODERADO') return empty('Esta sección está disponible para alumnos y apoderados.');
+  if (!esAlumno && !account.hijos.length) return empty('No tienes alumnos vinculados.');
+  const ahora = new Date();
+  const desde = fechaLima.format(ahora);
+  const hasta = fechaLima.format(new Date(ahora.getTime() + 30 * 86400000));
+  const hijos = esAlumno ? [] : account.hijos;
+  const eventos = await api(rutaCalendario(hijos[0]?.id, desde, hasta));
+  return `<h1>Simulacros</h1><form id="calendar-search" class="panel filters">
+    ${esAlumno ? '' : `<label>Alumno<select class="form-select" name="alumno">${hijos.map(h => `<option value="${h.id}">${esc(h.email)}</option>`).join('')}</select></label>`}
+    ${field('Desde', 'desde', 'date', `required value="${desde}"`)}
+    ${field('Hasta', 'hasta', 'date', `required value="${hasta}"`)}
+    ${button('Consultar calendario')}</form><div id="calendar-list" aria-live="polite">${eventosHtml(eventos)}</div>`;
 }
 
 /** Muestra solo la pregunta vigente; el servidor conserva el orden y confirma cada avance. */
@@ -238,7 +274,9 @@ function mostrarPractica(panel, estado) {
       <p>${esc(estado.curso)} · ${esc(estado.dificultad)}</p>
       <p><strong>${estado.correctas} de 10 correctas</strong> · ${10 - estado.correctas} por revisar</p>
       ${button('Iniciar otra práctica', 'type="button" id="new-practice"')}</section>`
-      + estado.errores.map(e => `<article class="panel"><h3>${esc(e.enunciado)}</h3>
+      + (estado.revision ?? estado.errores).map(e => `<article class="panel revision ${e.correcta ? 'revision-correcta' : 'revision-incorrecta'}">
+        <p class="revision-estado">${e.correcta ? '✓ Correcta' : '✕ Incorrecta'}</p>
+        <h3 class="preserve">${esc(e.enunciado)}</h3>
         <p>Tu respuesta: ${esc(e.respuesta)}</p>
         <button type="button" class="btn btn-outline-secondary" data-solucion="${e.preguntaId}">Ver solucionario</button>
         <div class="preserve mt-3" aria-live="polite"></div></article>`).join('');
@@ -259,8 +297,9 @@ function mostrarPractica(panel, estado) {
 
   panel.innerHTML = `<article class="panel"><p>${esc(estado.curso)} · ${esc(estado.dificultad)}</p>
     <p>Pregunta ${estado.respondidas + 1} de 10</p>
-    <h2 class="preserve">${esc(p.enunciado)}</h2><form><fieldset><legend class="fs-6">Selecciona una opción</legend>
-    ${p.opciones.map(o => `<label class="d-block p-2"><input type="radio" name="respuesta" value="${esc(o)}" required> ${esc(o)}</label>`).join('')}
+    <progress class="practice-progress" max="10" value="${estado.respondidas}" aria-label="Preguntas respondidas"></progress>
+    <h2 class="preserve practice-prompt">${esc(p.enunciado)}</h2><form><fieldset><legend class="fs-6">Selecciona una opción</legend>
+    ${p.opciones.map((o, i) => `<label class="practice-option"><input type="radio" name="respuesta" value="${esc(o)}" required><strong>${String.fromCharCode(65 + i)}.</strong><span class="preserve">${esc(o)}</span></label>`).join('')}
     </fieldset><div class="actions">${button(estado.respondidas === 9 ? 'Terminar práctica' : 'Guardar y avanzar', 'type="submit"')}</div>
     </form></article>`;
   const form = panel.querySelector('form');
@@ -316,7 +355,7 @@ function bind(page) {
   click('[data-close-class]', async b => { await api(`/docente/clases/${b.dataset.closeClass}/cerrar`, { method: 'PUT' }); await render(); notice('Asistencia cerrada. Los avisos están disponibles para los apoderados vinculados.', true); });
   click('[data-class-students]', async b => {
     const alumnos = await api(`/docente/clases/${b.dataset.classStudents}/alumnos`);
-    document.querySelector(`#class-${b.dataset.classStudents}`).innerHTML = alumnos.map(a => `<div class="d-flex justify-content-between align-items-center question"><span>${esc(a.email)}</span>${a.presente ? badge('PRESENTE') : b.dataset.classClosed === 'true' ? badge('SIN ASISTENCIA') : `<button class="btn btn-outline-secondary" data-presente="${a.id}" data-class-id="${b.dataset.classStudents}">Registrar presente</button>`}</div>`).join('') || empty('No hay alumnos matriculados.');
+    document.querySelector(`#class-${b.dataset.classStudents}`).innerHTML = alumnos.map(a => `<div class="d-flex justify-content-between align-items-center question"><span>${esc([a.first_name, a.last_name].filter(Boolean).join(' ') || a.email)}</span>${a.presente ? badge('PRESENTE') : b.dataset.classClosed === 'true' ? badge('SIN ASISTENCIA') : `<button class="btn btn-outline-secondary" data-presente="${a.id}" data-class-id="${b.dataset.classStudents}">Registrar presente</button>`}</div>`).join('') || empty('No hay alumnos matriculados.');
     bind('attendance-list');
   });
   click('[data-presente]', async b => { await api(`/docente/clases/${b.dataset.classId}/presentes/${b.dataset.presente}`, { method: 'PUT' }); b.outerHTML = badge('PRESENTE'); });
@@ -341,7 +380,14 @@ function bind(page) {
   });
   form('#new-doubt', async values => { const s = account.secciones[Number(values.seccion)]; await api('/alumno/dudas', { method: 'POST', body: { docenteId: s.docente_id, seccionId: s.id, tema: values.tema, texto: values.texto } }); await render(); notice('Tu consulta fue registrada.', true); });
   const doubtState = document.querySelector('#doubt-state');
-  if (doubtState) doubtState.onchange = () => perform(doubtState, async () => { const ds = await api(`/alumno/dudas?${query({ estado: doubtState.value })}`); document.querySelector('#doubts').innerHTML = ds.map(d => doubtRow(d)).join('') || empty('No hay consultas con este estado.'); bind('doubt-list'); });
+  if (doubtState) doubtState.onchange = () => perform(doubtState, async () => {
+    const lista = document.querySelector('#doubts');
+    const dudas = await api('/alumno/dudas');
+    if (!lista.isConnected) return;
+    lista.innerHTML = dudas.filter(d => !doubtState.value || estadoConsulta(d) === doubtState.value)
+      .map(d => doubtRow(d)).join('') || empty('No hay consultas con este estado.');
+    bind('doubt-list');
+  });
   const groupSearch = document.querySelector('#group-search');
   if (groupSearch) {
     const update = () => { document.querySelector('#groups').innerHTML = groupsHtml(window.umbralGroups, groupSearch.value, document.querySelector('#group-state').value); bind('group-list'); };
@@ -378,7 +424,12 @@ function bind(page) {
   form('#weekly', async values => { const s = await api(`/docente/resumen-semanal?${query(values)}`); document.querySelector('#weekly-result').innerHTML = summaryHtml(s); });
   form('#section-results', async values => { const s = account.secciones[Number(values.seccion)]; const topics = await api(`/docente/secciones/${s.id}/temas-debiles`); document.querySelector('#weak-topics').innerHTML = topics.length ? `<table class="table"><thead><tr><th>Tema</th><th>Errores registrados</th></tr></thead><tbody>${topics.map(t => `<tr><td>${esc(t.tema)}</td><td>${esc(t.cantidadErrores)}</td></tr>`).join('')}</tbody></table>` : empty('Todavía no hay temas por reforzar registrados.'); });
   click('#download-pdf', async () => { const f = document.querySelector('#section-results'); const s = account.secciones[Number(new FormData(f).get('seccion'))]; const blob = await api(`/docente/secciones/${s.id}/rendimiento.pdf`, { blob: true }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `rendimiento-seccion-${s.id}.pdf`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); });
-  form('#calendar-search', async values => { if (values.desde > values.hasta) throw new Error('La fecha final debe ser igual o posterior a la inicial.'); const base=account.rol==='ALUMNO'?'/alumno/simulacros':`/apoderado/alumnos/${values.alumno}/simulacros`; const events = await api(`${base}?${query({ desde: values.desde, hasta: values.hasta })}`); document.querySelector('#calendar-list').innerHTML = events.map(e => `<article class="panel"><p class="eyebrow">${esc(e.fecha)}</p><h2>${esc(e.nombre)}</h2></article>`).join('') || empty('Todavía no hay actividades programadas en este período.'); });
+  form('#calendar-search', async values => {
+    if (values.desde > values.hasta) throw new Error('La fecha final debe ser igual o posterior a la inicial.');
+    const lista = document.querySelector('#calendar-list');
+    const eventos = await api(rutaCalendario(values.alumno, values.desde, values.hasta));
+    if (lista.isConnected) lista.innerHTML = eventosHtml(eventos);
+  });
 }
 
 /** Rutas públicas y privadas: los enlaces protegidos piden acceso y conservan la autorización del servidor. */

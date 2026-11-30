@@ -1,6 +1,5 @@
 -- Banco ficticio del perfil integrado. Ejecutar después de cargar la demo de Django
--- y migrar Spring Boot. No cambia preguntas ni respuestas que ya existen.
-BEGIN;
+-- y migrar Spring Boot. El cargador integrado ejecuta este archivo en una transacción.
 
 -- Renombra el banco cargado con la versión anterior, conservando sus IDs.
 UPDATE umbral_web.preguntas q SET tema = nombres.curso
@@ -105,5 +104,3 @@ WITH niveles(nivel, grado) AS (
 )
 INSERT INTO umbral_web.solucionarios (pregunta_id, paso_a_paso, estado)
 SELECT id, pasos, 'APROBADO' FROM datos;
-
-COMMIT;

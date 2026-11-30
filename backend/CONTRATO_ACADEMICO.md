@@ -187,3 +187,28 @@ Ejecuta el archivo en pgAdmin sobre la base integrada después de las migracione
 Las preguntas incluyen cuatro opciones y un solucionario. El script preserva
 las preguntas y respuestas existentes. Cuando se agota un banco, un docente
 puede publicar preguntas nuevas; cada estudiante consume su propio banco.
+
+### Preparación de la demostración sin pgAdmin
+
+Con Django y Spring Boot configurados para la misma base PostgreSQL:
+
+1. Ejecuta `python manage.py migrate` y `python manage.py cargar_demo` en
+   `admin/backend`, con la versión que prepara los simulacros semanales.
+   El comando registra nueve fechas semanales de demostración por curso.
+2. Antes de iniciar Spring Boot con el perfil `integrado`, configura
+   `$env:UMBRAL_CARGAR_BANCO_DEMO = 'true'` en PowerShell. Flyway prepara
+   el esquema y el arranque carga el banco de los cuatro cursos mediante los
+   perfiles de docentes demo que creó Django. Puedes repetir el arranque con
+   esta opción y mantener las preguntas y respuestas registradas.
+3. Como alumno, abre **Prácticas**, **Asistencia** y **Simulacros**. Una
+   tanda terminada devuelve `revision` con el estado de sus diez respuestas.
+   La asistencia diaria procede de Django.
+4. Como docente, abre **Clases y asistencia → Ver asistencia → Registrar
+   presente** para marcar la asistencia de una clase. En **Consultas
+   académicas**, envía una respuesta al grupo y abre **Ver preguntas
+   relacionadas → Marcar como resuelta**. El alumno también puede cerrar su
+   consulta cuando lea la respuesta.
+
+La asistencia diaria de Django y la asistencia por clase de Spring Boot
+tienen granularidades distintas. Ambas se guardan en PostgreSQL. Android
+en modo servidor comparte las prácticas si apunta al mismo Spring Boot.

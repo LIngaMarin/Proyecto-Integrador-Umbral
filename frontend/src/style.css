@@ -324,3 +324,22 @@ caption{caption-side:top;padding:0 0 12px}
   #report-filters>button{width:100%}
   #report-preview .table{min-width:550px}
 }
+
+.practice-progress { width: 100%; accent-color: #3658bc; }
+.practice-prompt { margin: 1.25rem 0; line-height: 1.45; }
+.practice-option {
+  display: flex;
+  align-items: baseline;
+  gap: .75rem;
+  padding: .85rem 1rem;
+  margin-bottom: .5rem;
+  border: 1px solid #d7deee;
+  border-radius: .65rem;
+  cursor: pointer;
+}
+.practice-option:has(:checked) { border-color: #3658bc; background: #edf2ff; }
+.practice-option:focus-within { outline: 2px solid #3658bc; }
+.revision { border-inline-start: .35rem solid currentColor; }
+.revision-correcta { color: #16603c; background: #effaf3; }
+.revision-incorrecta { color: #942d38; background: #fff3f4; }
+.revision-estado { font-weight: 700; }

@@ -139,6 +139,14 @@
 		<directory>${umbral.build.directory}</directory>
 		<sourceDirectory>${project.basedir}/src/main/kotlin</sourceDirectory>
 		<testSourceDirectory>${project.basedir}/src/test/kotlin</testSourceDirectory>
+		<resources>
+			<resource><directory>src/main/resources</directory></resource>
+			<resource>
+				<directory>scripts</directory>
+				<targetPath>demo</targetPath>
+				<includes><include>practicas-demo-postgresql.sql</include></includes>
+			</resource>
+		</resources>
 		<plugins>
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
