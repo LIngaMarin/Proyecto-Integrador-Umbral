@@ -487,9 +487,12 @@ caption{caption-side:top;padding:0 0 12px}
   position: relative; height: calc(var(--filas) * var(--paso));
   background: repeating-linear-gradient(to bottom, #fbfcff 0 calc(var(--paso) - 1px), var(--linea) calc(var(--paso) - 1px) var(--paso));
 }
-.week-class {
+.week-slot {
   position: absolute; top: calc(var(--inicio) * var(--paso)); height: calc(var(--duracion) * var(--paso));
   left: calc(100% * var(--carril) / var(--carriles) + 2px); width: calc(100% / var(--carriles) - 4px);
+}
+.week-class {
+  width: 100%; height: 100%;
   display: flex; flex-direction: column; gap: .16rem; padding: 0 0 .23rem; text-align: left;
   border: 1px solid var(--class-accent); border-radius: .48rem; overflow: hidden;
   background: var(--class-bg); color: var(--tinta); line-height: 1.15;
@@ -500,7 +503,8 @@ caption{caption-side:top;padding:0 0 12px}
 }
 .week-class :is(strong, small) { padding-inline: .35rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .week-class small { font-size: .7rem; }
-.week-class:hover, .week-class:focus-visible { z-index: 1; box-shadow: 0 3px 12px #101b3b36; }
+.week-slot:hover, .week-slot:focus-within { z-index: 1; }
+.week-slot:hover .week-class, .week-class:focus-visible { box-shadow: 0 3px 12px #101b3b36; }
 .week-class:focus-visible, .week-scroll:focus-visible { outline: 2px solid var(--tinta); outline-offset: -2px; }
 .week-tone-0 { --class-bg: #e6ecff; --class-accent: #5166b0; }
 .week-tone-1 { --class-bg: #dff6ef; --class-accent: #23816d; }
@@ -528,7 +532,7 @@ caption{caption-side:top;padding:0 0 12px}
 .class-fields dt { color: var(--suave); font-size: .78rem; }
 .class-fields dd { margin: .15rem 0 0; font-weight: 700; }
 
-.student-spotlight {
+.home-spotlight {
   position: relative; margin: 1.55rem 0 1.8rem; overflow: hidden; isolation: isolate;
   border-radius: var(--radio); background: var(--tinta); color: #e3e9f7;
 }
@@ -553,10 +557,12 @@ caption{caption-side:top;padding:0 0 12px}
 .spotlight-controls output { min-width: 3.3rem; text-align: center; font-size: .78rem; }
 .spotlight-controls button:hover { color: var(--tinta); background: var(--luz); }
 @media (prefers-reduced-motion: no-preference) {
-  .spotlight-slide:not([hidden]) .spotlight-copy { animation: spotlight-in .3s ease-out both; }
-  .spotlight-slide img { transition: transform .35s ease; }
-  .student-spotlight:hover img { transform: scale(1.035); }
+  .home-spotlight, .week-class { transition: transform .18s ease, box-shadow .18s ease; }
   .week-preview:not([hidden]) { animation: spotlight-in .15s ease-out; }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .home-spotlight:hover { transform: translateY(-4px); box-shadow: 0 12px 30px #101b3b30; }
+  .week-slot:hover .week-class { transform: translateY(-3px); }
 }
 @keyframes spotlight-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 @media (max-width: 600px) {

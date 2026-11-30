@@ -7,7 +7,7 @@ import { landing } from './landing.js';
 import { icon, marca } from './icons.js';
 import { reportes, bindReportes } from './reportes.js';
 import { semana, bindHorario } from './horario.js';
-import { inicioAlumno, bindInicioAlumno } from './inicio-alumno.js';
+import { inicioDestacado, bindInicioDestacado } from './inicio.js';
 
 // La cuenta confirmada por el backend decide las vistas; ocultar enlaces no sustituye sus permisos.
 const app = document.querySelector('#app');
@@ -149,16 +149,9 @@ async function home() {
   } else metrics = `<article class="panel"><p class="eyebrow">Alumnos vinculados</p><div class="metric">${account.hijos.length}</div></article>`;
   const tools=account.rol==='ALUMNO'?[['book','Prácticas','Refuerza un tema y resuelve tu siguiente pregunta.','practicas'],['chat','Mis consultas','Revisa las respuestas y continúa aprendiendo.','consultas'],['chart','Mis resultados','Revisa tus respuestas y el historial de tus prácticas.','resultados'],['calendar','Horario de clases','Consulta tus aulas y horas por día.','horario'],['calendar','Simulacros','Consulta las próximas fechas.','calendario']]:account.rol==='DOCENTE'?[['chat','Consultas académicas','Atiende los temas que necesitan tus alumnos.','consultas'],['book','Banco de preguntas','Revisa y publica material académico.','banco'],['calendar','Clases y asistencia','Organiza tus clases y registra la presencia.','clases'],['chart','Resultados y reportes','Consulta estadísticas y descarga informes.','resultados'],['chart','Reportes académicos','Consulta y exporta el rendimiento de tu sección.','reportes']]:[['calendar','Calendario','Consulta los simulacros de alumnos vinculados.','calendario'],['bell','Notificaciones','Revisa avisos académicos de asistencia.','notificaciones']];
   const saludo = account.perfil?.nombres?.trim();
-  const alumno = account.rol === 'ALUMNO';
-  const docente = account.rol === 'DOCENTE';
-  const destacado = alumno ? inicioAlumno() : `<div class="hero">
-    <div><h2>${docente ? 'Tus clases y consultas' : 'Sigue su preparación'}</h2>
-      <p>${docente ? 'Revisa las consultas de tus secciones.' : 'Consulta las actividades y avisos de tus alumnos.'}</p>
-      <a class="btn btn-primary" href="#${tools[0][3]}">${docente ? 'Atender consultas' : 'Ver calendario'} ${icon('arrow')}</a></div>
-    <span class="hero-symbol" aria-hidden="true">${icon('cap')}</span></div>`;
   return `<p class="eyebrow">Tu espacio académico · ${esc(roles[account.rol])}</p>
     <h1>${saludo ? `Hola, ${esc(saludo)}.` : 'Bienvenido a UMBRAL.'}</h1>
-    ${destacado}<div class="cards">${metrics}</div>
+    ${inicioDestacado(account.rol)}<div class="cards">${metrics}</div>
     <div class="section-intro mt-5"><h2>Tus herramientas académicas</h2></div>
     <div class="tool-grid">${tools.map(([symbol, title, texto, href]) => `<article class="tool-card">
       <span class="tool-icon" aria-hidden="true">${icon(symbol)}</span><h3>${title}</h3><p>${texto}</p>
@@ -562,8 +555,8 @@ function bind(page) {
   const click = (selector, callback) => document.querySelectorAll(selector).forEach(b => { b.onclick = () => perform(b, () => callback(b)); });
   const agenda = document.querySelector('#schedule');
   if (agenda) bindHorario(agenda, hijo => api(horarioRuta(hijo)));
-  const destacado = document.querySelector('#student-spotlight');
-  if (destacado) bindInicioAlumno(destacado);
+  const destacado = document.querySelector('#home-spotlight');
+  if (destacado) bindInicioDestacado(destacado);
   const resultFilter = document.querySelector('#result-state');
   const topicFilter = document.querySelector('#result-topic');
   if (resultFilter && topicFilter) {

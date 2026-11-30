@@ -34,14 +34,15 @@ function bloque(clase, dia, tono, desde) {
   const horario = `${clase.horaInicio} – ${clase.horaFin}`;
   const datos = { curso: clase.curso, dia, horario, docente: clase.docente,
     seccion: clase.seccion, aula: clase.aula, sede: clase.sede };
-  return `<button type="button" class="week-class week-tone-${tono}"
-    style="--inicio:${(clase.inicio - desde) / intervalo};--duracion:${(clase.fin - clase.inicio) / intervalo};--carril:${clase.carril};--carriles:${clase.ancho}"
+  return `<div class="week-slot"
+    style="--inicio:${(clase.inicio - desde) / intervalo};--duracion:${(clase.fin - clase.inicio) / intervalo};--carril:${clase.carril};--carriles:${clase.ancho}">
+    <button type="button" class="week-class week-tone-${tono}"
     ${Object.entries(datos).map(([campo, valor]) => `data-${campo}="${esc(valor)}"`).join(' ')}
     aria-label="${esc(`${clase.curso}, ${dia}, ${horario}, docente ${clase.docente}, sección ${clase.seccion}`)}"
     aria-haspopup="dialog">
     <span class="week-class-time">${esc(horario)}</span><strong>${esc(clase.curso)}</strong>
     <small>${esc(clase.aula)}</small>
-  </button>`;
+  </button></div>`;
 }
 
 export function semana(clases) {
@@ -87,12 +88,13 @@ export function bindHorario(agenda, cargarClases) {
   }
 
   tabla.onpointerover = event => {
-    const clase = event.target.closest('.week-class');
-    if (event.pointerType !== 'mouse' || !clase || activo === clase) return;
-    activo = clase;
+    const slot = event.target.closest('.week-slot');
+    if (event.pointerType !== 'mouse' || !slot || activo === slot) return;
+    activo = slot;
+    const clase = slot.querySelector('.week-class');
     completar(vistazo, clase.dataset);
     vistazo.hidden = false;
-    const ancla = clase.getBoundingClientRect();
+    const ancla = slot.getBoundingClientRect();
     const { width, height } = vistazo.getBoundingClientRect();
     const x = Math.max(8, Math.min(ancla.left, document.documentElement.clientWidth - width - 8));
     const y = ancla.bottom + height + 16 <= window.innerHeight
@@ -106,7 +108,7 @@ export function bindHorario(agenda, cargarClases) {
   };
 
   tabla.onclick = event => {
-    const clase = event.target.closest('.week-class');
+    const clase = event.target.closest('.week-slot')?.querySelector('.week-class');
     if (!clase) return;
     ocultar();
     completar(detalle, clase.dataset);
