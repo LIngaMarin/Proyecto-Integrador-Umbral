@@ -94,13 +94,22 @@ class TandaPracticaService(
         return estado(tanda)
     }
 
+    /** Libera el cupo de práctica, conservando las respuestas y la tanda para el historial. */
+    @Transactional
+    fun cerrar(alumno: Actor, tandaId: Long) {
+        jdbc.update("""
+            UPDATE tandas_practica SET alumno_activo = NULL
+            WHERE id = ? AND alumno_id = ? AND alumno_activo = ?
+        """.trimIndent(), tandaId, alumno.id, alumno.id)
+    }
+
     @Transactional
     fun responder(alumno: Actor, tandaId: Long, preguntaId: Long, respuesta: String): EstadoTanda {
         // Bloquea la tanda mientras se valida el orden y se enlaza la evaluación persistida.
         val tanda = jdbc.query("""
             SELECT id, curso_nombre, dificultad FROM tandas_practica
-            WHERE id = ? AND alumno_id = ? FOR UPDATE
-        """.trimIndent(), { rs, _ -> Tanda(rs.getLong(1), rs.getString(2), rs.getString(3)) }, tandaId, alumno.id)
+            WHERE id = ? AND alumno_id = ? AND (alumno_activo = ? OR fecha_fin IS NOT NULL) FOR UPDATE
+        """.trimIndent(), { rs, _ -> Tanda(rs.getLong(1), rs.getString(2), rs.getString(3)) }, tandaId, alumno.id, alumno.id)
             .singleOrNull() ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Práctica no disponible.")
         val items = items(tanda)
         if (items.any { it.preguntaId == preguntaId && it.respuesta != null }) return estado(tanda, items)

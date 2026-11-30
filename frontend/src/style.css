@@ -325,7 +325,6 @@ caption{caption-side:top;padding:0 0 12px}
   #report-preview .table{min-width:550px}
 }
 
-.practice-progress { width: 100%; accent-color: #3658bc; }
 .practice-prompt { margin: 1.25rem 0; line-height: 1.45; }
 .practice-option {
   display: flex;
@@ -372,3 +371,40 @@ caption{caption-side:top;padding:0 0 12px}
 @media (min-width: 1120px) {
   .class-layout { grid-template-columns: minmax(15rem, 1fr) minmax(0, 1.6fr); }
 }
+
+.exam {
+  overflow: hidden;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  background: var(--hueso);
+}
+.exam-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: clamp(1rem, 3vw, 2rem);
+  background: var(--tinta);
+  color: var(--blanco);
+}
+.exam-header :is(h2, a) { color: inherit; }
+.exam-header h2 { margin: 0; }
+.exam-header .eyebrow { color: var(--luz-suave); margin-bottom: .35rem; }
+.exam-pause { font-weight: 650; }
+.exam-progress { padding: 1rem clamp(1rem, 3vw, 2rem); }
+.exam-progress p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; margin-bottom: .5rem; }
+.exam-progress ol { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; padding: 0; list-style: none; }
+.exam-progress li {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--linea-fuerte);
+  border-radius: .5rem;
+  font-weight: 700;
+}
+.exam-progress li.done { background: var(--tinta); color: var(--blanco); border-color: var(--tinta); }
+.exam-progress li[aria-current] { background: var(--luz-suave); border: 2px solid var(--tinta); }
+.exam-paper { padding: clamp(1rem, 3vw, 2rem); background: var(--blanco); }
+.exam-paper .practice-prompt { margin-top: 0; }

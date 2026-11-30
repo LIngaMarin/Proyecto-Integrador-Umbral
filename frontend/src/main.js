@@ -104,9 +104,6 @@ let practicaActiva = null;
 async function render() {
   if (!account) return;
   const current = ++generation;
-  if (account.rol === 'ALUMNO' && practicaActiva && location.hash !== '#practicas') {
-    history.replaceState(null, '', '#practicas');
-  }
   const route = location.hash.slice(1) || 'inicio';
   const page = ({ dudas: 'consultas', sesion: 'cuenta' })[route] || route;
   if(page==='portada' || (page==='inicio' && account.rol==='VISITANTE')){publicHome();return;}
@@ -120,9 +117,6 @@ async function render() {
     content.innerHTML = html;
     // Las respuestas se consultan de nuevo al navegar para reflejar su persistencia real.
     bind(page);
-    if (page === 'practicas' && account.rol === 'ALUMNO' && practicaActiva) {
-      mostrarPractica(document.querySelector('#questions'), practicaActiva);
-    }
     // HU41: la descarga nueva convive con los reportes anteriores y conserva su ruta PDF.
     if(page==='reportes')bindReportes(account);
     content.tabIndex = -1;
@@ -152,9 +146,16 @@ async function cuenta() {
 async function practicas() {
   if (!['ALUMNO', 'VISITANTE'].includes(account.rol)) return empty('Esta sección está disponible para alumnos.');
   if (account.rol === 'ALUMNO') {
-    if (practicaActiva) return '<h1>Prácticas</h1><div id="questions"></div>';
+    const vista = generation;
+    const { practica } = await api('/alumno/tandas/actual');
+    if (vista !== generation) return '';
+    practicaActiva = practica;
+    if (practica) return `<h1>Prácticas</h1><div id="questions"><section class="panel">
+      <h2>Práctica pendiente</h2><p>${esc(practica.curso)} · ${esc(nivelPractica(practica.dificultad))} · ${practica.respondidas} de 10 respondidas</p>
+      <div class="actions">${button('Continuar práctica', 'id="resume-practice"')}
+      <button class="btn btn-outline-secondary" id="close-practice">Cerrar esta práctica</button></div></section></div>`;
     const cursos = await api('/alumno/tandas/cursos');
-    return `<h1>Prácticas</h1>${cursos.length ? `<form id="start-practice" class="panel filters">
+    return `<h1>Prácticas</h1><p class="muted">Cada práctica reúne diez preguntas. Elige un curso de tu matrícula y un nivel para empezar.</p>${cursos.length ? `<form id="start-practice" class="panel filters">
       <label>Curso<select class="form-select" name="cursoId" required><option value="">Elige tu curso</option>
       ${cursos.map(c => `<option value="${c.id}">${esc(c.nombre)}</option>`).join('')}</select></label>
       <label>Nivel<select class="form-select" name="dificultad">${levels}</select></label>
@@ -322,6 +323,8 @@ function enunciadoHtml(texto, tema) {
 }
 
 /** Muestra solo la pregunta vigente; el servidor conserva el orden y confirma cada avance. */
+const nivelPractica = valor => ({ FACIL: 'Fácil', INTERMEDIO: 'Intermedio', DIFICIL: 'Difícil' })[valor] ?? valor;
+
 function mostrarPractica(panel, estado) {
   const p = estado.pregunta;
   if (!p) {
@@ -350,13 +353,24 @@ function mostrarPractica(panel, estado) {
     return;
   }
 
-  panel.innerHTML = `<article class="panel"><p>${esc(estado.curso)} · ${esc(estado.dificultad)}</p>
-    <p>Pregunta ${estado.respondidas + 1} de 10</p>
-    <progress class="practice-progress" max="10" value="${estado.respondidas}" aria-label="Preguntas respondidas"></progress>
-    ${enunciadoHtml(p.enunciado, p.tema)}<form><fieldset><legend class="fs-6">Selecciona una opción</legend>
-    ${p.opciones.map((o, i) => `<label class="practice-option"><input type="radio" name="respuesta" value="${esc(o)}" required><strong>${String.fromCharCode(65 + i)}.</strong><span class="preserve">${esc(o)}</span></label>`).join('')}
-    </fieldset><div class="actions">${button(estado.respondidas === 9 ? 'Terminar práctica' : 'Guardar y avanzar', 'type="submit"')}</div>
-    </form></article>`;
+  panel.innerHTML = `<section class="exam">
+    <header class="exam-header">
+      <div><p class="eyebrow">Práctica de admisión · ${esc(nivelPractica(estado.dificultad))}</p>
+        <h2>${esc(estado.curso)}</h2></div>
+      <a class="exam-pause" href="#inicio">Pausar y volver a Inicio</a>
+    </header>
+    <div class="exam-progress">
+      <p><strong>Pregunta ${estado.respondidas + 1} de 10</strong> <span>${estado.respondidas} respondidas</span></p>
+      <ol aria-label="Progreso de la práctica">${Array.from({ length: 10 }, (_, i) =>
+        `<li class="${i < estado.respondidas ? 'done' : ''}" ${i === estado.respondidas ? 'aria-current="step"' : ''}>${i + 1}</li>`).join('')}</ol>
+    </div>
+    <article class="exam-paper">
+      ${enunciadoHtml(p.enunciado, p.tema)}
+      <form><fieldset><legend class="fs-6">Marca una alternativa</legend>
+      ${p.opciones.map((o, i) => `<label class="practice-option"><input type="radio" name="respuesta" value="${esc(o)}" required><strong>${String.fromCharCode(65 + i)}.</strong><span class="preserve">${esc(o)}</span></label>`).join('')}
+      </fieldset><div class="actions">${button(estado.respondidas === 9 ? 'Terminar práctica' : 'Guardar y avanzar', 'type="submit"')}</div>
+      </form>
+    </article></section>`;
   const form = panel.querySelector('form');
   form.onsubmit = event => {
     event.preventDefault();
@@ -368,7 +382,7 @@ function mostrarPractica(panel, estado) {
       if (practicaActiva?.id !== estado.id) return;
       practicaActiva = siguiente.pregunta ? siguiente : null;
       const destino = document.querySelector('#questions');
-      if (destino) mostrarPractica(destino, siguiente);
+      if (destino === panel && panel.isConnected) mostrarPractica(panel, siguiente);
     });
   };
 }
@@ -435,6 +449,13 @@ function bind(page) {
     bind('attendance-list');
   });
   click('[data-presente]', async b => { await api(`/docente/clases/${b.dataset.classId}/presentes/${b.dataset.presente}`, { method: 'PUT' }); b.outerHTML = badge('PRESENTE'); });
+  const continuar = document.querySelector('#resume-practice');
+  if (continuar) continuar.onclick = () => mostrarPractica(document.querySelector('#questions'), practicaActiva);
+  click('#close-practice', async b => {
+    if (!window.confirm('¿Cerrar esta práctica? Las respuestas enviadas seguirán en Resultados. Podrás iniciar otra práctica.')) return;
+    await api(`/alumno/tandas/${practicaActiva.id}/cerrar`, { method: 'PUT' });
+    if (b.isConnected) await render();
+  });
   form('#start-practice', async (values, formulario) => {
     const alumno = account;
     const estado = await api('/alumno/tandas', { method: 'POST',
@@ -522,10 +543,8 @@ function navigate(){
   else publicHome();
 }
 async function cargarCuenta() {
-  const usuario = await api('/cuenta');
-  const actual = usuario.rol === 'ALUMNO' ? await api('/alumno/tandas/actual') : null;
-  account = usuario;
-  practicaActiva = actual?.practica ?? null;
+  account = await api('/cuenta');
+  practicaActiva = null;
 }
 
 async function start() { await cargarCuenta(); await render(); }

@@ -30,6 +30,11 @@ class TandaPracticaController(private val identidad: IdentidadAcademica, private
     fun iniciar(@AuthenticationPrincipal jwt: Jwt, @Valid @RequestBody dto: IniciarTandaDTO) =
         tandas.iniciar(identidad.actor(jwt, "ALUMNO"), dto.cursoId, dto.dificultad)
 
+    @PutMapping("/{id}/cerrar")
+    @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
+    fun cerrar(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: Long) =
+        tandas.cerrar(identidad.actor(jwt, "ALUMNO"), id)
+
     @PostMapping("/{id}/respuestas")
     fun responder(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: Long, @Valid @RequestBody dto: ResponderTandaDTO) =
         tandas.responder(identidad.actor(jwt, "ALUMNO"), id, dto.preguntaId, dto.respuesta)
