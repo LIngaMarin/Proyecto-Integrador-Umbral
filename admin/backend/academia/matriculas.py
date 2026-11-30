@@ -1,14 +1,12 @@
 from django.contrib.auth.models import User
-from django.core.mail import send_mail
 from django.db import transaction
-from django.utils.crypto import get_random_string
 from rest_framework import serializers, status, viewsets
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .auth import EsAdminOCoordinador
-from .models import Matricula, Perfil, Seccion
-from .usuarios import UsuarioSerializer
+from .models import Apoderado, Matricula, Perfil, Seccion
+from .usuarios import UsuarioSerializer, generar_clave_temporal
 
 
 class SeccionSerializer(serializers.ModelSerializer):
@@ -106,6 +104,11 @@ class NuevoAlumnoSerializer(serializers.Serializer):
     email = serializers.EmailField()
     seccion = serializers.PrimaryKeyRelatedField(queryset=Seccion.objects.all())
 
+    apoderado = serializers.PrimaryKeyRelatedField(queryset=Apoderado.objects.filter(
+        perfil__rol=Perfil.Rol.APODERADO, perfil__user__is_active=True))
+    password = serializers.CharField(write_only=True, required=False, min_length=8, max_length=128,
+                                     trim_whitespace=False)
+
     def validate_email(self, email):
         existe = User.objects.filter(email__iexact=email) | User.objects.filter(
             username__iexact=email
@@ -118,13 +121,23 @@ class NuevoAlumnoSerializer(serializers.Serializer):
 class MatricularNuevoAlumnoView(APIView):
     permission_classes = [EsAdminOCoordinador]
 
+    def get(self, request):
+        opciones = Apoderado.objects.filter(
+            perfil__rol=Perfil.Rol.APODERADO, perfil__user__is_active=True
+        ).select_related('perfil__user').order_by('perfil__user__last_name', 'id')
+        return Response([
+            {'id': a.id, 'nombre': a.perfil.user.get_full_name(), 'email': a.perfil.user.email}
+            for a in opciones
+        ])
+
     def post(self, request):
         entrada = NuevoAlumnoSerializer(data=request.data)
         entrada.is_valid(raise_exception=True)
         datos = entrada.validated_data
-        clave = get_random_string(10)
+        clave = datos.get('password') or generar_clave_temporal(16)
 
         with transaction.atomic():
+            seccion = Seccion.objects.select_for_update().get(pk=datos['seccion'].id)
             user = User.objects.create_user(
                 username=datos['email'],
                 email=datos['email'],
@@ -133,30 +146,13 @@ class MatricularNuevoAlumnoView(APIView):
                 last_name=datos['last_name'],
             )
             perfil = Perfil.objects.create(user=user, rol=Perfil.Rol.ALUMNO)
-            matricula = MatriculaSerializer(
-                data={'alumno': perfil.id, 'seccion': datos['seccion'].id}
-            )
+            matricula = MatriculaSerializer(data={'alumno': perfil.id, 'seccion': seccion.id})
             matricula.is_valid(raise_exception=True)
             matricula.save()
+            datos['apoderado'].hijos.add(perfil)
 
-        try:
-            send_mail(
-                'Tu matrícula en Umbral',
-                f"Hola {user.first_name}, ya estás matriculado en {datos['seccion']}.\n\n"
-                f'Usuario: {user.email}\n'
-                f'Contraseña temporal: {clave}\n',
-                None,
-                [user.email],
-            )
-            correo_enviado = True
-        except Exception:
-            correo_enviado = False
-
-        return Response(
-            {
-                'alumno': perfil.id,
-                'matricula': matricula.data['id'],
-                'correo_enviado': correo_enviado,
-            },
-            status=status.HTTP_201_CREATED,
-        )
+        return Response({
+            'alumno': perfil.id, 'matricula': matricula.data['id'],
+            'email': user.email, 'clave_generada': clave if 'password' not in datos else None,
+            'correo_enviado': False,
+        }, status=status.HTTP_201_CREATED, headers={'Cache-Control': 'no-store'})

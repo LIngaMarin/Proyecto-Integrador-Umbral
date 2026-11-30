@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api'
+import EntregaCredencial from './EntregaCredencial'
 
-const NUEVO_VACIO = { first_name: '', last_name: '', email: '' }
+const NUEVO_VACIO = { first_name: '', last_name: '', email: '', apoderado: '', password: '' }
 
 export default function Matriculas() {
   const [secciones, setSecciones] = useState([])
+  const [apoderados, setApoderados] = useState([])
+  const [acceso, setAcceso] = useState(null)
+  const [guardando, setGuardando] = useState(false)
   const [cursos, setCursos] = useState([])
   const [alumnos, setAlumnos] = useState([])
   const [matriculas, setMatriculas] = useState([])
@@ -17,14 +21,16 @@ export default function Matriculas() {
 
   const cargarBase = useCallback(async () => {
     try {
-      const [s, c, a] = await Promise.all([
+      const [s, c, a, responsables] = await Promise.all([
         api.get('/secciones/'),
         api.get('/cursos/'),
         api.get('/alumnos/'),
+        api.get('/matricular-nuevo/'),
       ])
       setSecciones(s.data.filter((x) => x.activa))
       setCursos(c.data)
       setAlumnos(a.data)
+      setApoderados(responsables.data)
     } catch {
       setErrores({ error: 'No se pudo cargar la información del servidor' })
     }
@@ -71,6 +77,8 @@ export default function Matriculas() {
 
   const matricular = async (e) => {
     e.preventDefault()
+    if (guardando) return
+    setGuardando(true)
     setErrores(null)
     setMensaje('')
     try {
@@ -83,19 +91,20 @@ export default function Matriculas() {
       } else {
         const { data } = await api.post('/matricular-nuevo/', {
           ...nuevo,
+          apoderado: Number(nuevo.apoderado),
+          password: nuevo.password || undefined,
           seccion: Number(seccionId),
         })
-        setMensaje(
-          data.correo_enviado
-            ? 'Alumno creado y matriculado. Se envió un correo con sus credenciales.'
-            : 'Alumno creado y matriculado, pero no se pudo enviar el correo.',
-        )
+        setMensaje('Alumno creado, vinculado y matriculado.')
+        setAcceso({ email: data.email, clave: data.clave_generada })
         setNuevo(NUEVO_VACIO)
       }
       setAlumnoId('')
       await Promise.all([cargarBase(), cargarMatriculas()])
     } catch (err) {
       mostrarError(err)
+    } finally {
+      setGuardando(false)
     }
   }
 
@@ -116,6 +125,7 @@ export default function Matriculas() {
   return (
     <section className="panel">
       <h2>Matrículas</h2>
+      <EntregaCredencial acceso={acceso} cerrar={() => setAcceso(null)} />
 
       <div className="formulario">
         <label>
@@ -194,10 +204,23 @@ export default function Matriculas() {
                     required
                   />
                 </label>
+                <label>
+                  <span>Apoderado responsable</span>
+                  <select value={nuevo.apoderado} onChange={(e) => cambiarNuevo('apoderado', e)} required>
+                    <option value="">Selecciona un apoderado activo</option>
+                    {apoderados.map((a) => <option key={a.id} value={a.id}>{a.nombre || a.email}</option>)}
+                  </select>
+                </label>
+                <label>
+                  <span>Contraseña inicial (opcional)</span>
+                  <input type="password" autoComplete="new-password" minLength={8} maxLength={128}
+                    value={nuevo.password} onChange={(e) => cambiarNuevo('password', e)}
+                    placeholder="En blanco, Umbral genera una" />
+                </label>
               </>
             )}
             <div className="acciones">
-              <button type="submit">Matricular</button>
+              <button type="submit" disabled={guardando}>Matricular</button>
             </div>
           </form>
         </>

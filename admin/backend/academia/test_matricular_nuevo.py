@@ -5,7 +5,7 @@ from django.core import mail
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from .models import Academia, Ciclo, Curso, Matricula, Perfil, Seccion
+from .models import Academia, Apoderado, Ciclo, Curso, Matricula, Perfil, Seccion
 
 
 class MatricularNuevoAlumnoTests(APITestCase):
@@ -21,6 +21,8 @@ class MatricularNuevoAlumnoTests(APITestCase):
         )
         curso = Curso.objects.create(ciclo=ciclo, nombre='Matemática')
         self.seccion = Seccion.objects.create(curso=curso, nombre='A', cupo=1)
+        tutor = User.objects.create_user(username='tutor@test.pe', email='tutor@test.pe', password='prueba123')
+        self.apoderado = Apoderado.objects.create(perfil=Perfil.objects.create(user=tutor, rol=Perfil.Rol.APODERADO))
         self.autenticar('coord@test.pe', 'clave12345')
 
     def autenticar(self, email, clave):
@@ -36,21 +38,21 @@ class MatricularNuevoAlumnoTests(APITestCase):
             'last_name': 'Quispe',
             'email': email,
             'seccion': self.seccion.id,
+            'apoderado': self.apoderado.id,
         }
 
-    def test_crea_alumno_matricula_y_envia_credenciales(self):
+    def test_crea_alumno_matricula_y_vincula_apoderado(self):
         respuesta = self.client.post('/api/matricular-nuevo/', self.datos(), format='json')
         self.assertEqual(respuesta.status_code, status.HTTP_201_CREATED)
-        self.assertTrue(respuesta.data['correo_enviado'])
+        self.assertFalse(respuesta.data['correo_enviado'])
         self.assertEqual(Matricula.objects.count(), 1)
         self.assertEqual(Perfil.objects.get(user__email='nuevo@test.pe').rol, Perfil.Rol.ALUMNO)
-        self.assertEqual(len(mail.outbox), 1)
-        self.assertEqual(mail.outbox[0].to, ['nuevo@test.pe'])
+        self.assertTrue(self.apoderado.hijos.filter(user__email='nuevo@test.pe').exists())
+        self.assertEqual(len(mail.outbox), 0)
 
-    def test_la_contrasena_del_correo_permite_iniciar_sesion(self):
-        self.client.post('/api/matricular-nuevo/', self.datos(), format='json')
-        cuerpo = mail.outbox[0].body
-        clave = cuerpo.split('Contraseña temporal: ')[1].split()[0]
+    def test_la_contrasena_generada_permite_iniciar_sesion(self):
+        alta = self.client.post('/api/matricular-nuevo/', self.datos(), format='json')
+        clave = alta.data['clave_generada']
         self.client.credentials()
         respuesta = self.client.post(
             '/api/auth/login/',
@@ -76,3 +78,10 @@ class MatricularNuevoAlumnoTests(APITestCase):
         )
         self.assertEqual(respuesta.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertFalse(User.objects.filter(email='dos@test.pe').exists())
+
+    def test_clave_asignada_no_se_devuelve(self):
+        datos = {**self.datos(), 'password': 'ClaveManual987'}
+        respuesta = self.client.post('/api/matricular-nuevo/', datos, format='json')
+        self.assertEqual(respuesta.status_code, status.HTTP_201_CREATED)
+        self.assertIsNone(respuesta.data['clave_generada'])
+        self.assertTrue(User.objects.get(email=datos['email']).check_password(datos['password']))

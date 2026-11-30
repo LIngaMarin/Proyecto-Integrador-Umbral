@@ -971,3 +971,13 @@ p.vacio {
   border-radius: var(--radio);
   background: #FBFCFE;
 }
+
+.credencial-dialogo {
+  width: min(30rem, calc(100% - 2rem));
+  border: 1px solid #dce3e3;
+  border-radius: 1rem;
+  padding: 1.5rem;
+}
+.credencial-dialogo::backdrop { background: rgb(10 25 31 / .65); }
+.credencial-dialogo code { display: block; margin-top: .5rem; font-size: 1.25rem; overflow-wrap: anywhere; }
+.credenciales-tabla { overflow-x: auto; }

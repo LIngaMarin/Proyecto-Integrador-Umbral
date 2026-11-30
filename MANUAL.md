@@ -369,3 +369,15 @@ Si se quiere mostrar microservicios en la defensa, el candidato natural es extra
 | Un alumno no muestra asistencia ni notas | Es un alumno creado a mano, sin datos | Elige a Diego o Valeria, que vienen con los datos de demo |
 | Cambié mi correo y no puedo entrar | El correo es también el usuario | Ingresa con el correo nuevo |
 | Las funciones de IA no responden | Falta `GEMINI_API_KEY` | Agrégala en `admin/backend/.env` |
+
+### Alta y recuperación manual para la demostración
+
+En **Matrículas → Alumno nuevo**, selecciona la sección y un apoderado activo.
+Puedes asignar una contraseña o dejar el campo vacío para que Umbral genere una.
+El cuadro de confirmación muestra la generada una sola vez. La cuenta, el vínculo
+familiar y la matrícula se guardan juntos. Para una cuenta ya existente, usa
+**Contraseñas → Alumnos** y busca su correo.
+
+Estas operaciones del panel usan entrega manual. No envían correo. La ruta
+de recuperación por correo requiere un servicio de envío configurado. El
+backend de consola sirve para desarrollo y no entrega mensajes a un buzón.
