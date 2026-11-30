@@ -1,4 +1,4 @@
-from django.db.models import Avg, Count, Max, Min
+from django.db.models import Avg, Count, Exists, Max, Min, OuterRef
 from rest_framework import serializers, viewsets
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -11,13 +11,22 @@ UMBRAL_REFUERZO = 11
 
 
 class SimulacroSerializer(serializers.ModelSerializer):
+    tiene_resultados = serializers.SerializerMethodField()
+
+    def get_tiene_resultados(self, simulacro):
+        if hasattr(simulacro, 'con_resultados'):
+            return simulacro.con_resultados
+        return simulacro.resultados.exists()
+
     class Meta:
         model = Simulacro
-        fields = ['id', 'curso', 'nombre', 'fecha', 'activa']
+        fields = ['id', 'curso', 'nombre', 'fecha', 'activa', 'tiene_resultados']
 
 
 class SimulacroViewSet(DesactivarViewSet):
-    queryset = Simulacro.objects.all().order_by('-fecha', '-id')
+    queryset = Simulacro.objects.annotate(
+        con_resultados=Exists(Resultado.objects.filter(simulacro_id=OuterRef('pk')))
+    ).order_by('-fecha', '-id')
     serializer_class = SimulacroSerializer
 
 
