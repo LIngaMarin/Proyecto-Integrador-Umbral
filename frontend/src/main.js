@@ -74,7 +74,7 @@ function login() {
       const access=await api('/auth/login',{method:'POST',body:values});
       session.set(access.accessToken);
       // El rol se vuelve a obtener con /cuenta; no se confía en campos manipulados del navegador.
-      try { account=await api('/cuenta'); } catch(error){session.clear();throw error;}
+      try { await cargarCuenta(); } catch(error){session.clear();throw error;}
       event.target.reset();
       history.replaceState(null,'','#inicio');
       await render();
@@ -98,10 +98,15 @@ function shell(page) {
   document.querySelector('#logout').onclick = () => { session.clear(); limpiarResultados(); history.replaceState(null,'',account.rol==='VISITANTE'?'#acceso':'#portada'); if(account.rol==='VISITANTE')login();else publicHome(); };
 }
 
+let practicaActiva = null;
+
 /** Descarta respuestas de una navegación anterior para que no sobrescriban otra pantalla. */
 async function render() {
   if (!account) return;
   const current = ++generation;
+  if (account.rol === 'ALUMNO' && practicaActiva && location.hash !== '#practicas') {
+    history.replaceState(null, '', '#practicas');
+  }
   const route = location.hash.slice(1) || 'inicio';
   const page = ({ dudas: 'consultas', sesion: 'cuenta' })[route] || route;
   if(page==='portada' || (page==='inicio' && account.rol==='VISITANTE')){publicHome();return;}
@@ -115,6 +120,9 @@ async function render() {
     content.innerHTML = html;
     // Las respuestas se consultan de nuevo al navegar para reflejar su persistencia real.
     bind(page);
+    if (page === 'practicas' && account.rol === 'ALUMNO' && practicaActiva) {
+      mostrarPractica(document.querySelector('#questions'), practicaActiva);
+    }
     // HU41: la descarga nueva convive con los reportes anteriores y conserva su ruta PDF.
     if(page==='reportes')bindReportes(account);
     content.tabIndex = -1;
@@ -143,6 +151,16 @@ async function cuenta() {
 
 async function practicas() {
   if (!['ALUMNO', 'VISITANTE'].includes(account.rol)) return empty('Esta sección está disponible para alumnos.');
+  if (account.rol === 'ALUMNO') {
+    if (practicaActiva) return '<h1>Prácticas</h1><div id="questions"></div>';
+    const cursos = await api('/alumno/tandas/cursos');
+    return `<h1>Prácticas</h1>${cursos.length ? `<form id="start-practice" class="panel filters">
+      <label>Curso<select class="form-select" name="cursoId" required><option value="">Elige tu curso</option>
+      ${cursos.map(c => `<option value="${c.id}">${esc(c.nombre)}</option>`).join('')}</select></label>
+      <label>Nivel<select class="form-select" name="dificultad">${levels}</select></label>
+      ${button('Iniciar práctica', 'type="submit"')}</form>` : empty('No tienes cursos con matrícula activa.')}
+      <div id="questions"></div>`;
+  }
   return `<p class="eyebrow">Aprende a tu ritmo</p><h1>Prácticas</h1><p class="muted">Elige un tema y pon a prueba lo que aprendiste.</p><form id="practice-search" class="panel filters">${field('Tema', 'tema', 'text', 'required maxlength="255" placeholder="Nombre del tema"')}<label>Dificultad<select class="form-select" name="dificultad">${levels}</select></label>${button('Buscar preguntas')}</form><div id="questions">${empty('Selecciona un tema para comenzar.')}</div>`;
 }
 
@@ -212,73 +230,53 @@ async function calendario() {
   return `<p class="eyebrow">Seguimiento académico</p><h1>Calendario académico</h1><p class="muted">Consulta las próximas fechas de simulacros de tus alumnos vinculados.</p>${account.hijos.length ? `<form id="calendar-search" class="panel filters"><label>Alumno<select class="form-select" name="alumno">${account.hijos.map(h => `<option value="${h.id}">${esc(h.email)}</option>`).join('')}</select></label>${field('Desde', 'desde', 'date', 'required')}${field('Hasta', 'hasta', 'date', 'required')}${button('Consultar calendario')}</form><div id="calendar-list">${empty('Selecciona un rango de fechas para consultar las actividades.')}</div>` : empty('No tienes alumnos vinculados.')}`;
 }
 
-/** Reconstruye las tandas con el catálogo y las respuestas guardadas en el servidor. */
-function mostrarTandas(panel, preguntas, historial) {
-  const respuestas = new Map(historial.map(r => [r.preguntaId, r]));
-  const ordenadas = [...preguntas].sort((a, b) => a.id - b.id);
-  const tandas = Array.from({ length: Math.ceil(ordenadas.length / 10) },
-    (_, i) => ordenadas.slice(i * 10, (i + 1) * 10));
-  const pendiente = tandas.findIndex(tanda => tanda.some(p => !respuestas.has(p.id)));
-
-  panel.innerHTML = `<label>Práctica<select class="form-select" data-tanda>
-    ${tandas.map((tanda, i) => `<option value="${i}">Práctica ${i + 1} · ${tanda.length} preguntas</option>`).join('')}
-    </select></label><div class="mt-3" data-paso></div>`;
-  const selector = panel.querySelector('[data-tanda]');
-  const paso = panel.querySelector('[data-paso]');
-  selector.value = String(pendiente < 0 ? tandas.length - 1 : pendiente);
-  selector.onchange = mostrar;
-  mostrar();
-
-  function mostrar() {
-    const tanda = tandas[Number(selector.value)];
-    const indice = tanda.findIndex(p => !respuestas.has(p.id));
-    if (indice < 0) {
-      const errores = tanda.filter(p => !respuestas.get(p.id).correcta);
-      paso.innerHTML = `<section class="panel"><h2>Práctica terminada</h2>
-        <p>${tanda.length - errores.length} respuestas correctas de ${tanda.length}.</p>
-        <a href="#resultados">Ver mi historial</a></section>`
-        + errores.map(p => `<article class="panel"><h3>${esc(p.enunciado)}</h3>
-          <p>Tu respuesta: ${esc(respuestas.get(p.id).respuesta)}</p>
-          <button type="button" class="btn btn-outline-secondary" data-solucion="${p.id}">Ver solucionario</button>
-          <div class="preserve mt-3" aria-live="polite"></div></article>`).join('');
-      paso.querySelectorAll('[data-solucion]').forEach(b => {
-        b.onclick = () => perform(b, async () => {
-          const salida = b.nextElementSibling;
-          try {
-            const s = await api(`/practicas/preguntas/${b.dataset.solucion}/solucionario`);
-            salida.textContent = [`Respuesta: ${s.respuestaCorrecta}`, s.pasoAPaso, s.explicacionErroresComunes].filter(Boolean).join('\n');
-          } catch (error) {
-            salida.textContent = error.status === 404 ? 'El docente todavía no ha publicado un solucionario.' : error.message;
-          }
-        });
-      });
-      return;
-    }
-
-    const p = tanda[indice];
-    paso.innerHTML = `<article class="panel"><p>Pregunta ${indice + 1} de ${tanda.length}</p>
-      <h2 class="preserve">${esc(p.enunciado)}</h2><form><fieldset><legend class="fs-6">Selecciona una opción</legend>
-      ${p.opciones.map(o => `<label class="d-block p-2"><input type="radio" name="respuesta" value="${esc(o)}" required> ${esc(o)}</label>`).join('')}
-      </fieldset><div class="actions">${button(indice === tanda.length - 1 ? 'Terminar práctica' : 'Guardar y avanzar', 'type="submit"')}</div>
-      </form></article>`;
-    const form = paso.querySelector('form');
-    form.onsubmit = event => {
-      event.preventDefault();
-      const enviar = form.querySelector('button[type="submit"]');
-      if (enviar.disabled || !validar(form)) return;
-      const respuesta = new FormData(form).get('respuesta');
-      selector.disabled = true;
-      return perform(enviar, async () => {
+/** Muestra solo la pregunta vigente; el servidor conserva el orden y confirma cada avance. */
+function mostrarPractica(panel, estado) {
+  const p = estado.pregunta;
+  if (!p) {
+    panel.innerHTML = `<section class="panel"><h2>Resultados de la práctica</h2>
+      <p>${esc(estado.curso)} · ${esc(estado.dificultad)}</p>
+      <p><strong>${estado.correctas} de 10 correctas</strong> · ${10 - estado.correctas} por revisar</p>
+      ${button('Iniciar otra práctica', 'type="button" id="new-practice"')}</section>`
+      + estado.errores.map(e => `<article class="panel"><h3>${esc(e.enunciado)}</h3>
+        <p>Tu respuesta: ${esc(e.respuesta)}</p>
+        <button type="button" class="btn btn-outline-secondary" data-solucion="${e.preguntaId}">Ver solucionario</button>
+        <div class="preserve mt-3" aria-live="polite"></div></article>`).join('');
+    panel.querySelector('#new-practice').onclick = () => render();
+    panel.querySelectorAll('[data-solucion]').forEach(b => {
+      b.onclick = () => perform(b, async () => {
+        const salida = b.nextElementSibling;
         try {
-          const guardada = await api('/practicas/respuestas', { method: 'POST', body: { preguntaId: p.id, respuesta } });
-          respuestas.set(p.id, guardada);
-          if (panel.isConnected) mostrar();
-        } finally {
-          selector.disabled = false;
+          const s = await api(`/practicas/preguntas/${b.dataset.solucion}/solucionario`);
+          salida.textContent = [`Respuesta: ${s.respuestaCorrecta}`, s.pasoAPaso, s.explicacionErroresComunes].filter(Boolean).join('\n');
+        } catch (error) {
+          salida.textContent = error.status === 404 ? 'El docente todavía no ha publicado un solucionario.' : error.message;
         }
       });
-    };
+    });
+    return;
   }
+
+  panel.innerHTML = `<article class="panel"><p>${esc(estado.curso)} · ${esc(estado.dificultad)}</p>
+    <p>Pregunta ${estado.respondidas + 1} de 10</p>
+    <h2 class="preserve">${esc(p.enunciado)}</h2><form><fieldset><legend class="fs-6">Selecciona una opción</legend>
+    ${p.opciones.map(o => `<label class="d-block p-2"><input type="radio" name="respuesta" value="${esc(o)}" required> ${esc(o)}</label>`).join('')}
+    </fieldset><div class="actions">${button(estado.respondidas === 9 ? 'Terminar práctica' : 'Guardar y avanzar', 'type="submit"')}</div>
+    </form></article>`;
+  const form = panel.querySelector('form');
+  form.onsubmit = event => {
+    event.preventDefault();
+    const enviar = form.querySelector('button[type="submit"]');
+    if (enviar.disabled || !validar(form)) return;
+    const respuesta = new FormData(form).get('respuesta');
+    return perform(enviar, async () => {
+      const siguiente = await api(`/alumno/tandas/${estado.id}/respuestas`, { method: 'POST', body: { preguntaId: p.id, respuesta } });
+      if (practicaActiva?.id !== estado.id) return;
+      practicaActiva = siguiente.pregunta ? siguiente : null;
+      const destino = document.querySelector('#questions');
+      if (destino) mostrarPractica(destino, siguiente);
+    });
+  };
 }
 
 /** La lista de asistencia sale de las matrículas reales; no se escriben alumnos manualmente. */
@@ -322,25 +320,24 @@ function bind(page) {
     bind('attendance-list');
   });
   click('[data-presente]', async b => { await api(`/docente/clases/${b.dataset.classId}/presentes/${b.dataset.presente}`, { method: 'PUT' }); b.outerHTML = badge('PRESENTE'); });
+  form('#start-practice', async (values, formulario) => {
+    const alumno = account;
+    const estado = await api('/alumno/tandas', { method: 'POST',
+      body: { cursoId: Number(values.cursoId), dificultad: values.dificultad } });
+    if (account !== alumno) return;
+    practicaActiva = estado;
+    if (!formulario.isConnected) { await render(); return; }
+    formulario.remove();
+    mostrarPractica(document.querySelector('#questions'), estado);
+  });
   form('#practice-search', async values => {
     const panel = document.querySelector('#questions');
-    const alumno = account.rol === 'ALUMNO';
-    const [preguntas, historial] = await Promise.all([
-      api(`${alumno ? '/alumno' : ''}/practicas/preguntas?${query(values)}`),
-      alumno ? api('/practicas/respuestas') : [],
-    ]);
+    const preguntas = await api(`/practicas/preguntas?${query(values)}`);
     if (!panel.isConnected) return;
-    if (!preguntas.length) {
-      panel.innerHTML = empty('No hay preguntas publicadas para este tema y dificultad.');
-      return;
-    }
-    if (!alumno) {
-      panel.innerHTML = `<p><a href="#acceso">Inicia sesión para resolver la práctica</a></p>`
-        + preguntas.map(p => `<article class="panel"><h2>${esc(p.enunciado)}</h2>
-          <ol type="A">${p.opciones.map(o => `<li>${esc(o)}</li>`).join('')}</ol></article>`).join('');
-      return;
-    }
-    mostrarTandas(panel, preguntas, historial);
+    panel.innerHTML = preguntas.length ? '<p><a href="#acceso">Inicia sesión para resolver la práctica</a></p>'
+      + preguntas.map(p => `<article class="panel"><h2>${esc(p.enunciado)}</h2>
+        <ol type="A">${p.opciones.map(o => `<li>${esc(o)}</li>`).join('')}</ol></article>`).join('')
+      : empty('No hay preguntas publicadas para este tema y dificultad.');
   });
   form('#new-doubt', async values => { const s = account.secciones[Number(values.seccion)]; await api('/alumno/dudas', { method: 'POST', body: { docenteId: s.docente_id, seccionId: s.id, tema: values.tema, texto: values.texto } }); await render(); notice('Tu consulta fue registrada.', true); });
   const doubtState = document.querySelector('#doubt-state');
@@ -393,7 +390,14 @@ function navigate(){
   else if(path==='herramientas'){if(!document.querySelector('#herramientas'))publicHome(); document.querySelector('#herramientas')?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});}
   else publicHome();
 }
-async function start() { account = await api('/cuenta'); await render(); }
+async function cargarCuenta() {
+  const usuario = await api('/cuenta');
+  const actual = usuario.rol === 'ALUMNO' ? await api('/alumno/tandas/actual') : null;
+  account = usuario;
+  practicaActiva = actual?.practica ?? null;
+}
+
+async function start() { await cargarCuenta(); await render(); }
 window.addEventListener('hashchange', navigate);
 window.addEventListener('session-expired', login);
 if (session.get()) start().catch(error => { login(); notice(error.message); }); else navigate();

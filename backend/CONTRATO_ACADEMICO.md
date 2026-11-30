@@ -170,3 +170,18 @@ el campus. Con ese token, la pantalla inicial del alumno consulta `GET /api/hora
 activas se leen de Django y los indicadores usan los intentos de Spring Boot.
 El contrato de práctica de Android aún necesita adaptarse para que la corrección
 y el solucionario se consulten después de responder, usando el flujo del campus.
+
+### Práctica de 10 preguntas (Campus integrado)
+
+El Campus muestra los cursos con matrícula activa y pide curso y nivel. Spring
+Boot crea una sola práctica activa por alumno y guarda su curso, nivel, orden,
+respuestas y finalización en PostgreSQL. La página recupera la pregunta pendiente
+al volver a entrar. Las preguntas ya respondidas quedan fuera de futuras prácticas.
+El banco actual asocia cada pregunta a un docente. La selección usa los docentes
+del curso asignados a la sección activa del alumno.
+
+La práctica requiere diez preguntas aprobadas y nuevas para el alumno. Para cargar
+dos prácticas por nivel de Matemática en una instalación de demostración, ejecuta
+`backend/scripts/practicas-demo-postgresql.sql` en pgAdmin sobre la base integrada,
+después de aplicar las migraciones. El script incluye solucionarios y conserva
+las preguntas ya cargadas. El resto de los cursos depende de su banco docente.
