@@ -20,7 +20,7 @@ class BancoPreguntasService(
     @Transactional(readOnly = true)
     fun obtenerPreguntasPractica(tema: String, dificultad: Dificultad): List<PreguntaPracticaDTO> {
         val temaNormalizado = normalizarTema(tema)
-        return preguntaRepository.findByEstadoAndTemaAndDificultad(
+        return preguntaRepository.findByEstadoAndTemaIgnoreCaseAndDificultad(
             EstadoPregunta.APROBADA, temaNormalizado, dificultad
         ).map(::aPreguntaPracticaDTO)
     }
@@ -34,7 +34,7 @@ class BancoPreguntasService(
     ): List<PreguntaPracticaDTO> {
         val temaNormalizado = normalizarTema(tema)
         if (docentesPermitidos.isEmpty()) return emptyList()
-        return preguntaRepository.findByEstadoAndDocenteIdInAndTemaAndDificultad(
+        return preguntaRepository.findByEstadoAndDocenteIdInAndTemaIgnoreCaseAndDificultad(
             EstadoPregunta.APROBADA, docentesPermitidos, temaNormalizado, dificultad
         ).map(::aPreguntaPracticaDTO)
     }
@@ -53,8 +53,8 @@ class BancoPreguntasService(
     fun obtenerPreguntas(docenteId: Long, tema: String?, dificultad: Dificultad?): List<Pregunta> =
         when {
             tema != null && dificultad != null ->
-                preguntaRepository.findByDocenteIdAndTemaAndDificultad(docenteId, tema, dificultad)
-            tema != null -> preguntaRepository.findByDocenteIdAndTema(docenteId, tema)
+                preguntaRepository.findByDocenteIdAndTemaIgnoreCaseAndDificultad(docenteId, tema.trim(), dificultad)
+            tema != null -> preguntaRepository.findByDocenteIdAndTemaIgnoreCase(docenteId, tema.trim())
             dificultad != null -> preguntaRepository.findByDocenteIdAndDificultad(docenteId, dificultad)
             else -> preguntaRepository.findByDocenteId(docenteId)
         }

@@ -1,18 +1,32 @@
 -- Banco ficticio del perfil integrado. Ejecutar después de cargar la demo de Django
 -- y migrar Spring Boot. No cambia preguntas ni respuestas que ya existen.
+BEGIN;
+
+-- Renombra el banco cargado con la versión anterior, conservando sus IDs.
+UPDATE umbral_web.preguntas q SET tema = nombres.curso
+FROM public.adm_perfil p
+JOIN public.auth_user u ON u.id = p.user_id
+JOIN (VALUES
+    ('carlos.ramirez', 'Algebra demo', 'Matemática'),
+    ('lucia.fernandez', 'Fisica demo', 'Física'),
+    ('jorge.salazar', 'Quimica demo', 'Química'),
+    ('patricia.huaman', 'Comunicacion demo', 'Comunicación')
+) nombres(cuenta, anterior, curso) ON u.email = nombres.cuenta || '@demo.umbral.pe'
+WHERE p.id = q.docente_id AND p.rol = 'DOCENTE' AND q.tema = nombres.anterior;
+
 WITH niveles(nivel, grado) AS (
     VALUES ('FACIL', 1), ('INTERMEDIO', 2), ('DIFICIL', 3)
 ), numeros AS (
     SELECT n, 2 + n % 11 AS factor, 3 * n + 7 AS magnitud
     FROM generate_series(1, 120) n
 ), numericos AS (
-    SELECT 'carlos.ramirez' AS cuenta, 'Algebra demo' AS tema, nivel,
+    SELECT 'carlos.ramirez' AS cuenta, 'Matemática' AS tema, nivel,
            format('Resuelve %sx + %s = %s.', grado + n % 7, magnitud, (grado + n % 7) * n + magnitud) AS enunciado,
            n AS respuesta,
            format('Resta %s a ambos lados y divide entre %s. Obtienes x = %s.', magnitud, grado + n % 7, n) AS pasos
     FROM numeros CROSS JOIN niveles
     UNION ALL
-    SELECT 'lucia.fernandez', 'Fisica demo', nivel,
+    SELECT 'lucia.fernandez', 'Física', nivel,
            CASE grado
                WHEN 1 THEN format('Un ciclista mantiene %s m/s durante %s s. ¿Qué distancia recorre en metros?', factor, magnitud)
                WHEN 2 THEN format('Un móvil parte del reposo y alcanza %s m/s en %s s con aceleración constante. ¿Cuál es su aceleración en m/s²?', factor * magnitud, magnitud)
@@ -26,7 +40,7 @@ WITH niveles(nivel, grado) AS (
            END
     FROM numeros CROSS JOIN niveles
     UNION ALL
-    SELECT 'jorge.salazar', 'Quimica demo', nivel,
+    SELECT 'jorge.salazar', 'Química', nivel,
            CASE grado
                WHEN 1 THEN format('Una muestra de agua contiene %s moléculas. Cada molécula H₂O tiene dos átomos de hidrógeno. ¿Cuántos átomos de hidrógeno hay?', magnitud)
                WHEN 2 THEN format('La masa molar del agua es aproximadamente 18 g/mol. ¿Cuántos gramos pesan %s moles de agua?', magnitud)
@@ -47,7 +61,7 @@ WITH niveles(nivel, grado) AS (
            ('en el patio'), ('con el equipo'), ('en la mañana'), ('por la tarde'),
            ('antes de la reunión'), ('después de clase')
 ), comunicacion AS (
-    SELECT 'patricia.huaman' AS cuenta, 'Comunicacion demo' AS tema, nivel,
+    SELECT 'patricia.huaman' AS cuenta, 'Comunicación' AS tema, nivel,
            format('Completa con el verbo «%sar» en %s del indicativo: «Yo ___ %s».',
                raiz, CASE grado WHEN 1 THEN 'presente' WHEN 2 THEN 'pretérito perfecto simple' ELSE 'futuro simple' END,
                contexto) AS enunciado,
@@ -91,3 +105,5 @@ WITH niveles(nivel, grado) AS (
 )
 INSERT INTO umbral_web.solucionarios (pregunta_id, paso_a_paso, estado)
 SELECT id, pasos, 'APROBADO' FROM datos;
+
+COMMIT;

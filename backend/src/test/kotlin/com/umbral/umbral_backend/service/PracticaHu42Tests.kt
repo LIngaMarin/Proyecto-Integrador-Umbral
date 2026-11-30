@@ -18,12 +18,12 @@ class PracticaHu42Tests {
 
     @Test
     fun `consulta exclusivamente aprobadas por tema y dificultad`() {
-        `when`(repository.findByEstadoAndTemaAndDificultad(EstadoPregunta.APROBADA, "Algebra", Dificultad.FACIL))
+        `when`(repository.findByEstadoAndTemaIgnoreCaseAndDificultad(EstadoPregunta.APROBADA, "Algebra", Dificultad.FACIL))
             .thenReturn(listOf(pregunta()))
         val resultado = service.obtenerPreguntasPractica(" Algebra ", Dificultad.FACIL)
         assertEquals(1, resultado.size)
         assertEquals(listOf("2", "4"), resultado.single().opciones)
-        verify(repository).findByEstadoAndTemaAndDificultad(EstadoPregunta.APROBADA, "Algebra", Dificultad.FACIL)
+        verify(repository).findByEstadoAndTemaIgnoreCaseAndDificultad(EstadoPregunta.APROBADA, "Algebra", Dificultad.FACIL)
         verifyNoMoreInteractions(repository)
     }
 
@@ -38,14 +38,14 @@ class PracticaHu42Tests {
 
     @Test
     fun `devuelve lista vacia cuando no hay coincidencias`() {
-        `when`(repository.findByEstadoAndTemaAndDificultad(EstadoPregunta.APROBADA, "Algebra", Dificultad.DIFICIL))
+        `when`(repository.findByEstadoAndTemaIgnoreCaseAndDificultad(EstadoPregunta.APROBADA, "Algebra", Dificultad.DIFICIL))
             .thenReturn(emptyList())
         assertTrue(service.obtenerPreguntasPractica("Algebra", Dificultad.DIFICIL).isEmpty())
     }
 
     @Test
     fun `endpoint integra controlador servicio y serializacion sin filtrar solucion`() {
-        `when`(repository.findByEstadoAndTemaAndDificultad(EstadoPregunta.APROBADA, "Algebra", Dificultad.FACIL))
+        `when`(repository.findByEstadoAndTemaIgnoreCaseAndDificultad(EstadoPregunta.APROBADA, "Algebra", Dificultad.FACIL))
             .thenReturn(listOf(pregunta()))
         val mvc = MockMvcBuilders.standaloneSetup(PracticaController(service)).build()
         mvc.perform(get("/api/practicas/preguntas").param("tema", "Algebra").param("dificultad", "FACIL"))

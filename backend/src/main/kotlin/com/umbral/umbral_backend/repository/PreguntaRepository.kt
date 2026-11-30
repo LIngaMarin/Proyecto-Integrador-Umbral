@@ -14,13 +14,13 @@ interface PreguntaRepository : JpaRepository<Pregunta, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     fun findOneById(id: Long): Pregunta?
 
-    fun findByEstadoAndTemaAndDificultad(
+    fun findByEstadoAndTemaIgnoreCaseAndDificultad(
         estado: EstadoPregunta,
         tema: String,
         dificultad: Dificultad
     ): List<Pregunta>
 
-    fun findByEstadoAndDocenteIdInAndTemaAndDificultad(
+    fun findByEstadoAndDocenteIdInAndTemaIgnoreCaseAndDificultad(
         estado: EstadoPregunta,
         docenteId: Collection<Long>,
         tema: String,
@@ -31,13 +31,13 @@ interface PreguntaRepository : JpaRepository<Pregunta, Long> {
     fun findByDocenteId(docenteId: Long): List<Pregunta>
 
     /** Combina el filtro de docente con una coincidencia de tema. */
-    fun findByDocenteIdAndTema(docenteId: Long, tema: String): List<Pregunta>
+    fun findByDocenteIdAndTemaIgnoreCase(docenteId: Long, tema: String): List<Pregunta>
 
     /** Combina el filtro de docente con el valor de dificultad. */
     fun findByDocenteIdAndDificultad(docenteId: Long, dificultad: Dificultad): List<Pregunta>
 
     /** Aplica simultáneamente docente, tema y dificultad. */
-    fun findByDocenteIdAndTemaAndDificultad(
+    fun findByDocenteIdAndTemaIgnoreCaseAndDificultad(
         docenteId: Long,
         tema: String,
         dificultad: Dificultad
