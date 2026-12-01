@@ -569,3 +569,24 @@ caption{caption-side:top;padding:0 0 12px}
   .spotlight-copy { padding-inline: 1.35rem; }
   .spotlight-slide::after { background: linear-gradient(90deg, #101b3bf5 10%, #101b3bb8 100%); }
 }
+
+/* ---------- Acceso: tarjeta de práctica dentro de la puerta de luz ---------- */
+.pq-pila{position:absolute;left:11%;right:11%;bottom:17%;height:168px}
+.pq{position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;padding:13px 14px;border-radius:16px;background:var(--tinta);color:#fff;box-shadow:0 14px 34px rgba(16,27,59,.35);opacity:0}
+.pq small{font-size:.68rem;font-weight:650;letter-spacing:.02em;color:var(--luz)}
+.pq p{margin:0;font-size:.86rem;font-weight:650;line-height:1.25;color:#fff}
+.pq ul{list-style:none;margin:auto 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pq li{display:flex;align-items:center;gap:7px;padding:6px 8px;border:1px solid rgba(255,255,255,.18);border-radius:10px;font-size:.74rem;color:#dfe4f1}
+.pq li b{display:grid;place-items:center;flex:none;width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.14);font-size:.66rem;color:#fff}
+@media(prefers-reduced-motion:no-preference){
+  .pq{animation:pq-ciclo 12s ease-in-out infinite;animation-delay:calc(var(--n)*4s + 1.6s)}
+  .pq li.ok{animation:pq-correcta 12s ease-in-out infinite;animation-delay:calc(var(--n)*4s + 1.6s)}
+  @keyframes pq-ciclo{0%{opacity:0;transform:translateY(12px) scale(.97)}4%,31%{opacity:1;transform:none}35%,100%{opacity:0;transform:translateY(-10px) scale(.97)}}
+  @keyframes pq-correcta{0%,14%{background:transparent;border-color:rgba(255,255,255,.18);color:#dfe4f1}18%,31%{background:rgba(25,195,166,.22);border-color:var(--menta);color:#fff}35%,100%{background:transparent;border-color:rgba(255,255,255,.18);color:#dfe4f1}}
+}
+@media(prefers-reduced-motion:reduce){
+  .pq:not(:first-child){display:none}
+  .pq{opacity:1}
+  .pq li.ok{background:rgba(25,195,166,.22);border-color:var(--menta);color:#fff}
+}
+@media(max-width:900px){.pq-pila{display:none}}
