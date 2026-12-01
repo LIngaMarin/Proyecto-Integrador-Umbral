@@ -26,7 +26,9 @@ fun DocenteRoot(usuario: Usuario, onSalir: () -> Unit) {
     ContenedorConPestanas(nav, pestanas) { mod ->
         NavHost(navController = nav, startDestination = "hoy", modifier = mod) {
             composable("hoy") { HoyScreen(nombre = usuario.nombre, onSalir = onSalir,
-                onCuenta = if (BuildConfig.USAR_DEMO) null else ({ nav.navigate("cuenta") })) }
+                onCuenta = if (BuildConfig.USAR_DEMO) null else ({ nav.navigate("cuenta") }),
+                onAsistenciaQr = { nav.navigate("qr") }) }
+            composable("qr") { QrClaseScreen(onVolver = { nav.popBackStack() }) }
             composable("alumnos") { AlumnosScreen() }
             composable("dudas") { DudasScreen() }
             composable("horario") { HorarioScreen() }

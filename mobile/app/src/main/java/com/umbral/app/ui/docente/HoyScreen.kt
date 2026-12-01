@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -27,12 +29,14 @@ import com.umbral.app.ui.common.EstadoVacio
 import com.umbral.app.ui.common.Tarjeta
 import com.umbral.app.ui.common.TituloSeccion
 import com.umbral.app.ui.theme.Fondo
+import com.umbral.app.ui.theme.Primario
 
 private val nombresDia = listOf("", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo")
 
 @Composable
 fun HoyScreen(
     nombre: String, onSalir: () -> Unit, modifier: Modifier = Modifier, onCuenta: (() -> Unit)? = null,
+    onAsistenciaQr: (() -> Unit)? = null,
 ) {
     val vm: HoyViewModel = viewModel(factory = HoyViewModel.Factory)
     val estado by vm.estado.collectAsStateWithLifecycle()
@@ -48,6 +52,14 @@ fun HoyScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            onAsistenciaQr?.let { abrir ->
+                item {
+                    Button(
+                        onClick = abrir, modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = Primario),
+                    ) { Text("📲  Tomar asistencia con QR") }
+                }
+            }
             if (estado.cargando) {
                 item { Text("Cargando…") }
             } else if (estado.error != null) {

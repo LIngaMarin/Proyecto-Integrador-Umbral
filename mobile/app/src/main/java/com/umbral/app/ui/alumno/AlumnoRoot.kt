@@ -17,14 +17,15 @@ private val PESTANAS_ALUMNO = listOf(
     Pestana("practica", "✏️", "Práctica"),
     Pestana("progreso", "📈", "Progreso"),
     Pestana("horario", "🗓️", "Horario"),
+    Pestana("mas", "➕", "Más"),
 )
 
 @Composable
 fun AlumnoRoot(usuario: Usuario, onSalir: () -> Unit) {
     val nav = rememberNavController()
     val practica: TandaViewModel? = if (BuildConfig.USAR_DEMO) null else viewModel(factory = TandaViewModel.Factory)
-    val pestanas = if (BuildConfig.USAR_DEMO) PESTANAS_ALUMNO
-        else PESTANAS_ALUMNO + Pestana("agenda", "📅", "Agenda")
+    // La agenda (solo con Spring) vive dentro de "Más" para no pasar de 5 pestañas.
+    val pestanas = PESTANAS_ALUMNO
     ContenedorConPestanas(nav, pestanas) { mod ->
         NavHost(navController = nav, startDestination = "inicio", modifier = mod) {
             composable("inicio") {
@@ -43,6 +44,17 @@ fun AlumnoRoot(usuario: Usuario, onSalir: () -> Unit) {
             composable("horario") { HorarioScreen() }
             if (!BuildConfig.USAR_DEMO) composable("cuenta") { CuentaScreen { nav.popBackStack() } }
             if (!BuildConfig.USAR_DEMO) composable("agenda") { AgendaAlumnoScreen() }
+            composable("mas") {
+                MasAlumnoScreen(
+                    onAsistencia = { nav.navigate("asistencia-qr") },
+                    onSimulacro = { nav.navigate("simulacro") },
+                    onDudas = { nav.navigate("mis-dudas") },
+                    onAgenda = if (BuildConfig.USAR_DEMO) null else ({ nav.navigate("agenda") }),
+                )
+            }
+            composable("asistencia-qr") { MarcarAsistenciaScreen(onVolver = { nav.popBackStack() }) }
+            composable("simulacro") { SimulacroCronometroScreen(onVolver = { nav.popBackStack() }) }
+            composable("mis-dudas") { MisDudasScreen(onVolver = { nav.popBackStack() }) }
         }
     }
 }
