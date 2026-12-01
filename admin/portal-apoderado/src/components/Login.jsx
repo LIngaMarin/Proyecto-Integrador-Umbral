@@ -1,5 +1,9 @@
 import { useState } from 'react'
 import { api, CLAVES } from '../api'
+import './Login.css'
+
+// Calendario decorativo de asistencia: o = asistió, t = tardanza, f = faltó (5 días por semana).
+const DIAS = 'ootooofooootoooooftoooootooooo'
 
 export default function Login({ onLogin }) {
   const [correo, setCorreo] = useState('')
@@ -33,40 +37,60 @@ export default function Login({ onLogin }) {
   }
 
   return (
-    <div className="acceso">
-      <form className="tarjeta acceso-caja" onSubmit={entrar}>
-        <strong className="acceso-marca">Umbral</strong>
-        <h1>Portal del apoderado</h1>
-        <p>Consulta la asistencia y el avance de tus hijos.</p>
-        <label>
-          <span>Correo</span>
-          <input
-            type="email"
-            value={correo}
-            onChange={(e) => setCorreo(e.target.value)}
-            autoComplete="username"
-            required
-          />
-        </label>
-        <label>
-          <span>Contraseña</span>
-          <input
-            type="password"
-            value={clave}
-            onChange={(e) => setClave(e.target.value)}
-            autoComplete="current-password"
-            required
-          />
-        </label>
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
-        <button type="submit" disabled={cargando}>
-          {cargando ? 'Ingresando...' : 'Ingresar'}
-        </button>
-      </form>
+    <div className="ap-login">
+      <aside className="ap-escena">
+        <div className="ap-fondo" aria-hidden="true">
+          <div className="ap-luz" />
+          <div className="ap-arco ap-arco-externo" />
+          <div className="ap-arco ap-arco-interno">
+            <div className="ap-dias">
+              {[...DIAS].map((d, i) => (
+                <span key={i} className={`ap-dia ap-dia-${d}`} style={{ '--d': `${i * 0.18}s` }} />
+              ))}
+            </div>
+          </div>
+        </div>
+        <div className="ap-texto">
+          <strong className="ap-marca">Umbral</strong>
+          <h2>La asistencia de tus hijos, día por día.</h2>
+          <p>Resultados de simulacros, calendario de los próximos y datos de contacto, en un solo lugar.</p>
+        </div>
+      </aside>
+
+      <main className="ap-formulario">
+        <form className="ap-caja" onSubmit={entrar}>
+          <h1>Portal del apoderado</h1>
+          <p>Consulta la asistencia y el avance de tus hijos.</p>
+          <label>
+            <span>Correo</span>
+            <input
+              type="email"
+              value={correo}
+              onChange={(e) => setCorreo(e.target.value)}
+              autoComplete="username"
+              required
+            />
+          </label>
+          <label>
+            <span>Contraseña</span>
+            <input
+              type="password"
+              value={clave}
+              onChange={(e) => setClave(e.target.value)}
+              autoComplete="current-password"
+              required
+            />
+          </label>
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+          <button type="submit" disabled={cargando}>
+            {cargando ? 'Ingresando...' : 'Ingresar'}
+          </button>
+        </form>
+      </main>
     </div>
   )
 }

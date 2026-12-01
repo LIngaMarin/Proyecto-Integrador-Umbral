@@ -1,0 +1,252 @@
+.ap-login {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+/* ---------- Escena ---------- */
+
+.ap-escena {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 56px 56px 0;
+  color: #ffffff;
+  background: #101b3b;
+  isolation: isolate;
+}
+
+.ap-fondo {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.ap-texto {
+  max-width: 470px;
+}
+
+.ap-marca {
+  display: block;
+  margin-bottom: 40px;
+  font-size: 1.35rem;
+  letter-spacing: -0.01em;
+}
+
+.ap-texto h2 {
+  margin: 0 0 16px;
+  font-size: clamp(2rem, 3.6vw, 3.1rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.ap-texto p {
+  max-width: 40ch;
+  margin: 0;
+  color: #c9d3ea;
+  font-size: 1.02rem;
+  line-height: 1.6;
+}
+
+/* Luz de amanecer detrás de la puerta */
+.ap-luz {
+  position: absolute;
+  left: 50%;
+  bottom: -25%;
+  width: 150%;
+  height: 85%;
+  transform: translateX(-50%);
+  background: radial-gradient(
+    ellipse at 50% 100%,
+    rgba(255, 200, 61, 0.5) 0%,
+    rgba(207, 59, 24, 0.2) 40%,
+    rgba(16, 27, 59, 0) 68%
+  );
+  animation: ap-respira 8s ease-in-out infinite;
+}
+
+@keyframes ap-respira {
+  0%,
+  100% {
+    opacity: 0.75;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* La puerta: un arco grande, y otro que late alrededor */
+.ap-arco {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  border: 1.5px solid rgba(255, 200, 61, 0.55);
+  border-bottom: 0;
+  border-radius: 999px 999px 0 0;
+}
+
+.ap-arco-interno {
+  width: min(420px, 62%);
+  height: min(560px, 62vh);
+  background: linear-gradient(to top, rgba(255, 200, 61, 0.16), rgba(255, 200, 61, 0.02));
+}
+
+.ap-arco-externo {
+  width: min(560px, 82%);
+  height: min(740px, 80vh);
+  animation: ap-late 6s ease-in-out infinite;
+}
+
+@keyframes ap-late {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+  40% {
+    opacity: 0.85;
+  }
+}
+
+/* Calendario de asistencia dentro de la puerta: los días se van marcando */
+.ap-dias {
+  position: absolute;
+  left: 50%;
+  bottom: 56px;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 20px;
+  width: min(250px, 70%);
+  transform: translateX(-50%);
+}
+
+.ap-dia {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  opacity: 0.1;
+  animation: ap-marca 11s ease-in-out infinite;
+  animation-delay: var(--d, 0s);
+}
+
+.ap-dia-o {
+  background: #4ade80;
+}
+
+.ap-dia-t {
+  background: #ffc83d;
+}
+
+.ap-dia-f {
+  background: #ff8a6b;
+}
+
+@keyframes ap-marca {
+  0% {
+    opacity: 0.1;
+    transform: scale(0.6);
+  }
+  8%,
+  80% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  95%,
+  100% {
+    opacity: 0.1;
+    transform: scale(0.6);
+  }
+}
+
+/* ---------- Formulario ---------- */
+
+.ap-formulario {
+  display: grid;
+  place-items: center;
+  padding: 32px 24px;
+}
+
+.ap-caja {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  max-width: 380px;
+}
+
+.ap-caja h1 {
+  margin: 0;
+  font-size: 1.7rem;
+  letter-spacing: -0.02em;
+}
+
+.ap-caja p:not(.error) {
+  margin: 0;
+  color: var(--texto-suave);
+}
+
+.ap-caja button[type='submit'] {
+  width: 100%;
+  margin-top: 6px;
+  padding: 12px;
+}
+
+/* ---------- Pantallas angostas ---------- */
+
+@media (max-width: 860px) {
+  .ap-login {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+
+  .ap-escena {
+    min-height: 220px;
+    padding: 28px 24px 0;
+  }
+
+  .ap-marca {
+    margin-bottom: 14px;
+  }
+
+  .ap-texto h2 {
+    margin-bottom: 0;
+    font-size: 1.6rem;
+  }
+
+  .ap-texto p,
+  .ap-dias {
+    display: none;
+  }
+
+  .ap-arco-interno {
+    height: 130px;
+  }
+
+  .ap-arco-externo {
+    height: 180px;
+  }
+
+  .ap-formulario {
+    align-items: start;
+    padding-top: 36px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ap-luz,
+  .ap-arco-externo,
+  .ap-dia {
+    animation: none;
+  }
+
+  .ap-arco-externo {
+    opacity: 0.45;
+  }
+
+  .ap-dia {
+    opacity: 0.9;
+  }
+}
