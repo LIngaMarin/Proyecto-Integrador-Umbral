@@ -93,8 +93,8 @@ private fun AgendaCard(s: SimulacroProgramado) {
                 Text(s.nombre, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
             Column(horizontalAlignment = Alignment.End) {
-                Text(s.hora, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                Text(
+                if (s.hora.isNotBlank()) Text(s.hora, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                if (s.aula.isNotBlank()) Text(
                     "Aula ${s.aula}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

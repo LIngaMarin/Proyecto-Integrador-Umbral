@@ -31,12 +31,15 @@ import com.umbral.app.ui.theme.Fondo
 private val nombresDia = listOf("", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo")
 
 @Composable
-fun HoyScreen(nombre: String, onSalir: () -> Unit, modifier: Modifier = Modifier) {
+fun HoyScreen(
+    nombre: String, onSalir: () -> Unit, modifier: Modifier = Modifier, onCuenta: (() -> Unit)? = null,
+) {
     val vm: HoyViewModel = viewModel(factory = HoyViewModel.Factory)
     val estado by vm.estado.collectAsStateWithLifecycle()
 
     Column(modifier.fillMaxSize().background(Fondo)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.End) {
+            onCuenta?.let { TextButton(onClick = it) { Text("Mi cuenta") } }
             TextButton(onClick = onSalir) { Text("Salir") }
         }
         Encabezado("Hoy", "Hola, $nombre")

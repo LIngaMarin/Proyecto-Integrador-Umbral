@@ -41,7 +41,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.umbral.app.domain.CuentaDemo
 import com.umbral.app.domain.Rol
 import com.umbral.app.ui.common.Tarjeta
-import com.umbral.app.ui.theme.ErrorRojo
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import com.umbral.app.ui.theme.Luz
 import com.umbral.app.ui.theme.Tinta
 
@@ -55,6 +56,7 @@ fun LoginScreen(vm: LoginViewModel = viewModel(factory = LoginViewModel.Factory)
         onClave = vm::cambiarClave,
         onIngresar = vm::ingresar,
         onCuentaDemo = vm::entrarComo,
+        onCerrarError = vm::cerrarError,
     )
 }
 
@@ -67,7 +69,13 @@ fun LoginContenido(
     onClave: (String) -> Unit,
     onIngresar: () -> Unit,
     onCuentaDemo: (CuentaDemo) -> Unit,
+    onCerrarError: () -> Unit = {},
 ) {
+    estado.error?.let { error ->
+        AlertDialog(onDismissRequest = onCerrarError,
+            title = { Text("No pudimos iniciar sesión") }, text = { Text(error) },
+            confirmButton = { TextButton(onClick = onCerrarError) { Text("Entendido") } })
+    }
     Column(
         Modifier
             .fillMaxSize()
@@ -107,10 +115,6 @@ fun LoginContenido(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                 modifier = Modifier.fillMaxWidth().testTag("campoClave"),
             )
-            val error = estado.error
-            if (error != null) {
-                Text(error, color = ErrorRojo, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-            }
             Button(
                 onClick = onIngresar,
                 enabled = estado.puedeIngresar,

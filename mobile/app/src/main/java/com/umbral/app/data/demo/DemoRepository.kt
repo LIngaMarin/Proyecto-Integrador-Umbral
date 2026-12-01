@@ -407,17 +407,17 @@ class DemoRepository(
     )
 
     private val resultadosCamila: List<ResultadoSimulacro> = listOf(
-        ResultadoSimulacro("Simulacro 1 · Matemática", "2026-09-05", 58),
-        ResultadoSimulacro("Simulacro 2 · Razonamiento", "2026-09-26", 63),
-        ResultadoSimulacro("Simulacro 3 · Matemática", "2026-10-17", 61),
-        ResultadoSimulacro("Simulacro 4 · Integrado", "2026-11-07", 70),
+        ResultadoSimulacro("Simulacro 1 · Matemática", "2026-09-05", 58.0),
+        ResultadoSimulacro("Simulacro 2 · Razonamiento", "2026-09-26", 63.0),
+        ResultadoSimulacro("Simulacro 3 · Matemática", "2026-10-17", 61.0),
+        ResultadoSimulacro("Simulacro 4 · Integrado", "2026-11-07", 70.0),
     )
 
     private val resultadosMateo: List<ResultadoSimulacro> = listOf(
-        ResultadoSimulacro("Simulacro 1 · Matemática", "2026-09-05", 49),
-        ResultadoSimulacro("Simulacro 2 · Razonamiento", "2026-09-26", 53),
-        ResultadoSimulacro("Simulacro 3 · Matemática", "2026-10-17", 57),
-        ResultadoSimulacro("Simulacro 4 · Integrado", "2026-11-07", 52),
+        ResultadoSimulacro("Simulacro 1 · Matemática", "2026-09-05", 49.0),
+        ResultadoSimulacro("Simulacro 2 · Razonamiento", "2026-09-26", 53.0),
+        ResultadoSimulacro("Simulacro 3 · Matemática", "2026-10-17", 57.0),
+        ResultadoSimulacro("Simulacro 4 · Integrado", "2026-11-07", 52.0),
     )
 
     private val simulacrosCamila: List<SimulacroProgramado> = listOf(

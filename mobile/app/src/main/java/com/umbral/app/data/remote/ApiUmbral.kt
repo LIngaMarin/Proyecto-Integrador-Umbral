@@ -16,7 +16,7 @@ object ApiUmbral {
         val json = Json { ignoreUnknownKeys = true }
 
         val registro = HttpLoggingInterceptor().apply {
-            level = if (depurar) HttpLoggingInterceptor.Level.BODY else HttpLoggingInterceptor.Level.NONE
+            level = if (depurar) HttpLoggingInterceptor.Level.BASIC else HttpLoggingInterceptor.Level.NONE
             redactHeader("Authorization") // el token no se imprime en Logcat
         }
 

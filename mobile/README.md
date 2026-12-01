@@ -125,3 +125,19 @@ El backend también debe validar el **rol**. Por ejemplo, un apoderado solo pued
 - **Foto** en las dudas (`ActivityResultContracts.TakePicture`).
 - **Notificaciones push** (Firebase Cloud Messaging) para avisos de inasistencia y simulacros.
 - Integrar o eliminar las pantallas y entidades anteriores de `ui/screens`, `model` y `data/local/*Entity` + `data/repository/*Dao`, que hoy no se usan.
+
+### Prácticas compartidas con el Campus
+
+En modo servidor (`USAR_DEMO=false`), la pestaña **Práctica** utiliza
+`/api/alumno/tandas` de la rama `web`. Inicia sesión con el mismo alumno que
+usas en el Campus y apunta ambos a la misma instancia de Spring Boot. El
+servidor elige diez preguntas nuevas, registra el avance y entrega el resultado.
+Si empiezas en el Campus, abrir Práctica en Android recupera la pregunta pendiente.
+El modo demo de Android sigue siendo local.
+
+### Probar cuentas matriculadas en Administración
+
+La app usa Spring Boot por defecto. Con Spring Boot en la misma computadora
+que el emulador, `10.0.2.2:8080` apunta al servidor local. La cuenta creada
+en Administración usa la misma contraseña en Android y en el Campus web.
+La demo sin servidor es optativa mediante la propiedad Gradle `umbralDemo=true`.

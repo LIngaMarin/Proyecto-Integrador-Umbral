@@ -19,6 +19,43 @@ interface UmbralApi {
     @POST("api/auth/login")
     suspend fun login(@Body cuerpo: LoginRequest): LoginResponse
 
+    @GET("api/cuenta")
+    suspend fun cuenta(): CuentaDto
+
+    @PUT("api/cuenta/contacto")
+    suspend fun actualizarContacto(@Body datos: ContactoDto)
+
+    // Web y Android leen y mutan la misma práctica persistida del alumno.
+    @GET("api/alumno/tandas/cursos")
+    suspend fun cursosPractica(): List<CursoTandaDto>
+
+    @GET("api/alumno/tandas/actual")
+    suspend fun practicaActiva(): TandaActivaDto
+
+    @POST("api/alumno/tandas")
+    suspend fun iniciarTanda(@Body solicitud: IniciarTandaDto): EstadoTandaDto
+
+    @PUT("api/alumno/tandas/{id}/cerrar")
+    suspend fun cerrarTanda(@Path("id") id: Long)
+
+    @POST("api/alumno/tandas/{id}/respuestas")
+    suspend fun responderTanda(@Path("id") id: Long, @Body solicitud: ResponderTandaDto): EstadoTandaDto
+
+    @GET("api/practicas/preguntas/{id}/solucionario")
+    suspend fun solucionTanda(@Path("id") id: Long): SolucionTandaDto
+
+    @GET("api/alumno/simulacros")
+    suspend fun simulacrosAlumno(@Query("hasta") hasta: String): List<SimulacroAlumnoDto>
+
+    @GET("api/alumno/asistencia")
+    suspend fun asistenciaAlumno(): List<AsistenciaAlumnoDto>
+
+    @GET("api/docente/actividad-practicas")
+    suspend fun actividadPracticas(@Query("semana") semana: String?): List<ActividadPracticaDto>
+
+    @GET("api/apoderado/alumnos/{id}/practicas")
+    suspend fun resumenPracticasHijo(@Path("id") id: Int): ResumenPracticasHijoDto
+
     // ---- Alumno y docente ----
     @GET("api/horario")
     suspend fun horario(): List<ClaseDto>
@@ -67,13 +104,16 @@ interface UmbralApi {
     @GET("api/apoderado/hijos")
     suspend fun hijos(): List<HijoDto>
 
+    @GET("api/apoderado/alumnos/{id}/horario")
+    suspend fun horarioHijo(@Path("id") hijoId: Int): List<ClaseDto>
+
     @GET("api/apoderado/hijos/{id}/asistencia")
     suspend fun asistenciaHijo(@Path("id") hijoId: Int): List<RegistroAsistenciaDto>
 
     @GET("api/apoderado/hijos/{id}/resultados")
     suspend fun resultadosHijo(@Path("id") hijoId: Int): List<ResultadoSimulacroDto>
 
-    @GET("api/apoderado/hijos/{id}/simulacros")
+    @GET("api/apoderado/alumnos/{id}/simulacros")
     suspend fun simulacrosProgramados(@Path("id") hijoId: Int): List<SimulacroProgramadoDto>
 
     @GET("api/apoderado/avisos")

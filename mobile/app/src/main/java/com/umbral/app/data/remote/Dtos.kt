@@ -29,6 +29,9 @@ import kotlinx.serialization.Serializable
 @Serializable data class UsuarioDto(val id: Int, val nombre: String, val rol: String, val detalle: String = "")
 @Serializable data class LoginResponse(val token: String, val usuario: UsuarioDto)
 
+@Serializable data class CuentaDto(val email: String, val perfil: ContactoDto)
+@Serializable data class ContactoDto(val telefono: String, val intereses: String)
+
 @Serializable data class ClaseDto(
     val id: Int, val curso: String, val seccion: String, val aula: String, val sede: String,
     val dia: Int, val horaInicio: String, val horaFin: String, val docente: String,
@@ -57,8 +60,8 @@ import kotlinx.serialization.Serializable
 
 @Serializable data class HijoDto(val id: Int, val nombre: String, val seccion: String)
 @Serializable data class RegistroAsistenciaDto(val fecha: String, val estado: String)
-@Serializable data class ResultadoSimulacroDto(val nombre: String, val fecha: String, val puntaje: Int)
-@Serializable data class SimulacroProgramadoDto(val nombre: String, val fecha: String, val hora: String, val aula: String)
+@Serializable data class ResultadoSimulacroDto(val nombre: String, val fecha: String, val puntaje: Double)
+@Serializable data class SimulacroProgramadoDto(val nombre: String, val fecha: String, val hora: String = "", val aula: String = "")
 @Serializable data class AvisoDto(val id: Int, val mensaje: String, val fecha: String, val leida: Boolean)
 
 // ---- Conversion DTO -> modelo de la app ----

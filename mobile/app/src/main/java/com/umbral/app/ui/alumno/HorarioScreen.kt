@@ -1,85 +1,210 @@
 package com.umbral.app.ui.alumno
 
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.umbral.app.ui.common.ErrorConReintento
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.umbral.app.domain.Clase
+import com.umbral.app.domain.nombreDia
 import com.umbral.app.ui.common.Encabezado
+import com.umbral.app.ui.common.ErrorConReintento
 import com.umbral.app.ui.common.EstadoVacio
-import com.umbral.app.ui.common.Tarjeta
-import com.umbral.app.ui.common.TituloSeccion
-import com.umbral.app.ui.theme.AcentoOscuro
+import java.util.Locale
 
-private val margenH = Modifier.padding(horizontal = 16.dp)
+private val margen = Modifier.padding(horizontal = 16.dp)
+private val fondosCurso = listOf(
+    Color(0xFFE6ECFF), Color(0xFFDFF6EF), Color(0xFFFFF0CA), Color(0xFFFAE7E4), Color(0xFFEEE6FB),
+)
+private val tinta = Color(0xFF101B3B)
+private val linea = Color(0xFFDCE3EF)
+private val paso = 34.dp
+private const val minutosPorFila = 40
+
+private fun minutos(hora: String): Int = hora.substringBefore(':').toInt() * 60 +
+    hora.substringAfter(':').take(2).toInt()
+
+private data class Bloque(val clase: Clase, val carril: Int, val carriles: Int = 1)
+
+private fun distribuir(clases: List<Clase>): List<Bloque> {
+    val resultado = mutableListOf<Bloque>()
+    val grupo = mutableListOf<Bloque>()
+    val carriles = mutableListOf<Int>()
+
+    fun cerrarGrupo() {
+        resultado.addAll(grupo.map { it.copy(carriles = carriles.size) })
+        grupo.clear()
+        carriles.clear()
+    }
+
+    for (clase in clases.sortedWith(compareBy<Clase> { it.horaInicio }.thenByDescending { it.horaFin })) {
+        val inicio = minutos(clase.horaInicio)
+        if (carriles.all { it <= inicio }) cerrarGrupo()
+        val carrilDisponible = carriles.indexOfFirst { it <= inicio }
+        val carril = if (carrilDisponible < 0) carriles.size else carrilDisponible
+        if (carril == carriles.size) carriles.add(minutos(clase.horaFin))
+        else carriles[carril] = minutos(clase.horaFin)
+        grupo.add(Bloque(clase, carril))
+    }
+    cerrarGrupo()
+    return resultado
+}
 
 @Composable
 fun HorarioScreen() {
     val vm: HorarioViewModel = viewModel(factory = HorarioViewModel.Factory)
     val estado by vm.state.collectAsStateWithLifecycle()
+    HorarioContenido(estado.dias.flatMap { it.clases }, estado.cargando, estado.error, vm::cargar)
+}
+
+@Composable
+fun HorarioContenido(
+    clases: List<Clase>, cargando: Boolean, error: String?, reintentar: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var seleccion by remember(clases) { mutableStateOf<Clase?>(null) }
+    seleccion?.let { clase ->
+        AlertDialog(
+            onDismissRequest = { seleccion = null },
+            title = { Text(clase.curso) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("${nombreDia(clase.dia)} · ${clase.horaInicio} – ${clase.horaFin}")
+                    Text("Profesor: ${clase.docente}")
+                    Text("Sección: ${clase.seccion}")
+                    Text("Aula: ${clase.aula}")
+                    Text("Sede: ${clase.sede}")
+                }
+            },
+            confirmButton = { TextButton(onClick = { seleccion = null }) { Text("Cerrar") } },
+        )
+    }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+        modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item { Encabezado(titulo = "Horario", subtitulo = "Tus clases de la semana") }
-        val errorCarga = estado.error
-        if (errorCarga != null) {
-            item { ErrorConReintento(errorCarga, onReintentar = { vm.cargar() }, modifier = margenH) }
-        }
-
-        if (estado.cargando) {
-            item { CircularProgressIndicator(modifier = margenH) }
-        }
-
-        if (!estado.cargando && estado.error == null && estado.dias.isEmpty()) {
-            item {
-                EstadoVacio(
-                    titulo = "Sin clases programadas",
-                    detalle = "Cuando tu docente publique el horario, lo verás aquí.",
-                    modifier = margenH,
-                )
+        item { Encabezado("Horario", "Desliza para ver de lunes a domingo") }
+        when {
+            error != null -> item { ErrorConReintento(error, reintentar, margen) }
+            cargando -> item { CircularProgressIndicator(modifier = margen) }
+            else -> {
+                item { TextButton(onClick = reintentar, modifier = margen) { Text("Actualizar horario") } }
+                if (clases.isEmpty()) item {
+                    EstadoVacio("Sin clases programadas", "El horario aparecerá al registrarse las clases.", margen)
+                }
+                else item { CuadriculaSemanal(clases, onSeleccionar = { seleccion = it }) }
             }
         }
+    }
+}
 
-        estado.dias.forEach { dia ->
-            item { TituloSeccion(dia.nombre, modifier = margenH) }
-            items(dia.clases) { clase ->
-                Tarjeta(modifier = margenH) {
-                    Text(
-                        "${clase.horaInicio} – ${clase.horaFin}",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = AcentoOscuro,
-                    )
-                    Text(clase.curso, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text(
-                        "Sección ${clase.seccion} · ${clase.aula} · ${clase.sede}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        "Docente: ${clase.docente}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+@Composable
+private fun CuadriculaSemanal(clases: List<Clase>, onSeleccionar: (Clase) -> Unit) {
+    val primera = minOf(480, clases.minOf { minutos(it.horaInicio) })
+    val ultima = maxOf(1360, clases.maxOf { minutos(it.horaFin) })
+    val desde = primera / minutosPorFila * minutosPorFila
+    val filas = (ultima - desde + minutosPorFila - 1) / minutosPorFila
+    val cursos = remember(clases) { clases.map { it.curso }.distinct().sorted() }
+    val bloques = remember(clases) { clases.groupBy { it.dia }.mapValues { distribuir(it.value) } }
+
+    Row(margen.fillMaxWidth().clipToBounds()) {
+        Column(Modifier.width(50.dp)) {
+            CabeceraHorario("Hora")
+            repeat(filas) { fila ->
+                val minuto = desde + fila * minutosPorFila
+                CajaHora(String.format(Locale.US, "%02d:%02d", minuto / 60, minuto % 60))
+            }
+        }
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(1.dp)) {
+            for (dia in 1..7) {
+                Column(Modifier.width(108.dp)) {
+                    CabeceraHorario(nombreDia(dia))
+                    Box(Modifier.fillMaxWidth().height(paso * filas)) {
+                        Column(Modifier.fillMaxWidth()) { repeat(filas) { CajaHora("") } }
+                        for (bloque in bloques[dia].orEmpty()) {
+                            val clase = bloque.clase
+                            val ancho = 108.dp / bloque.carriles
+                            BloqueHorario(bloque, desde, ancho, fondosCurso[cursos.indexOf(clase.curso) % fondosCurso.size]) {
+                                onSeleccionar(clase)
+                            }
+                        }
+                    }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun CabeceraHorario(texto: String) {
+    Box(Modifier.fillMaxWidth().height(36.dp).background(tinta), contentAlignment = Alignment.Center) {
+        Text(texto, color = Color.White, style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+@Composable
+private fun CajaHora(texto: String) {
+    Box(Modifier.fillMaxWidth().height(paso).background(linea).padding(bottom = 1.dp)) {
+        Box(Modifier.fillMaxSize().background(Color(0xFFF7F9FD)).padding(start = 4.dp, top = 3.dp)) {
+            if (texto.isNotEmpty()) Text(texto, color = tinta, style = MaterialTheme.typography.labelSmall)
+        }
+    }
+}
+
+@Composable
+private fun BloqueHorario(bloque: Bloque, desde: Int, ancho: Dp, color: Color, onClick: () -> Unit) {
+    val clase = bloque.clase
+    val inicio = minutos(clase.horaInicio)
+    val duracion = minutos(clase.horaFin) - inicio
+    val horario = "${clase.horaInicio} – ${clase.horaFin}"
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.offset(x = ancho * bloque.carril + 2.dp, y = paso * ((inicio - desde).toFloat() / minutosPorFila))
+            .width(ancho - 4.dp).height(paso * (duracion.toFloat() / minutosPorFila))
+            .semantics { contentDescription = "${clase.curso}, ${nombreDia(clase.dia)}, $horario" },
+        shape = MaterialTheme.shapes.small,
+        color = color,
+        contentColor = tinta,
+    ) {
+        Column(Modifier.padding(horizontal = 4.dp, vertical = 2.dp)) {
+            Text(horario, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(clase.curso, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
