@@ -85,7 +85,7 @@ class SimulacroPracticaService(
         if (datos.first != alumno.id) throw ResponseStatusException(HttpStatus.NOT_FOUND)
         if (datos.third != null) throw ResponseStatusException(HttpStatus.CONFLICT, "Este simulacro ya fue entregado")
 
-        val ids = mapper.readTree(datos.second).map { it.asLong() }
+        val ids = mapper.readTree(datos.second).mapNotNull { it.asLong() }
         val porId = preguntas.findAllById(ids).associateBy { it.id }
         val ahora = LocalDateTime.now(clock)
         val usados = java.time.Duration.between(tiempos.first, ahora).seconds

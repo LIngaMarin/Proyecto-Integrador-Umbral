@@ -203,7 +203,7 @@ class BancoPreguntasService(
             val nodo = mapper.readTree(limpiarJsonIA(texto))
             val enunciado = textoDe(nodo.get("enunciado"))
             val lista = nodo.get("opciones")
-            val opciones = if (lista != null && lista.isArray) lista.map { textoDe(it) }.filter { it.isNotBlank() }.distinct()
+            val opciones = if (lista != null && lista.isArray) lista.mapNotNull { textoDe(it) }.filter { it.isNotBlank() }.distinct()
                 else emptyList()
             val correcta = textoDe(nodo.get("respuestaCorrecta"))
             val valida = enunciado.isNotBlank() && enunciado.length <= 4000 && enunciado != original.enunciado &&

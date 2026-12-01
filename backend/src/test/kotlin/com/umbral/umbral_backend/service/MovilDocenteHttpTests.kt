@@ -113,7 +113,7 @@ class MovilDocenteHttpTests {
         assertEquals(200, r.statusCode(), String(r.body()))
         val reporte = json.readTree(r.body())
         assertEquals(1, reporte.get("importados").asInt() + reporte.get("actualizados").asInt())
-        assertEquals(listOf(3, 4, 5, 6), reporte.get("errores").map { it.get("fila").asInt() })
+        assertEquals(listOf(3, 4, 5, 6), reporte.get("errores").mapNotNull { it.get("fila").asInt() })
 
         val lista = json.readTree(request("GET", "/api/docente/secciones/1/simulacros/1/resultados", 1).body())
         val id = lista.first { it.get("alumnoId").asLong() == 2L }.get("id").asLong()
@@ -201,7 +201,7 @@ class MovilDocenteHttpTests {
     @Test fun `HU 55 docente ve solo alumnos de sus secciones`() {
         val r = request("GET", "/api/docente/alumnos", 1)
         assertEquals(200, r.statusCode())
-        val ids = json.readTree(r.body()).map { it.get("id").asLong() }
+        val ids = json.readTree(r.body()).mapNotNull { it.get("id").asLong() }
         assertTrue(2L in ids)
         assertFalse(4L in ids)
     }
@@ -214,7 +214,7 @@ class MovilDocenteHttpTests {
         val nodo = json.readTree(armado.body())
         val id = nodo.get("id").asLong()
         assertEquals(300, nodo.get("limiteSegundos").asInt())
-        val ids = nodo.get("preguntas").map { it.get("id").asLong() }
+        val ids = nodo.get("preguntas").mapNotNull { it.get("id").asLong() }
         // La primera se responde bien y las demás con una opción que no existe.
         val claves = preguntas.findAllById(ids).associate { it.id to it.respuestaCorrecta }
         val respuestas = ids.mapIndexed { i, p -> "\"$p\":\"${if (i == 0) claves.getValue(p) else "ninguna"}\"" }.joinToString(",")
