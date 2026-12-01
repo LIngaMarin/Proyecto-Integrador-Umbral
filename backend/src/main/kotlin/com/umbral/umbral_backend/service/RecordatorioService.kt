@@ -122,7 +122,9 @@ class RecordatorioService(
 
     // ---------- HU 42 ----------
     /** Próxima clase del docente desde ahora (hoy o en los próximos 7 días). Django numera lunes = 0. */
-    fun proximaClase(docenteId: Long, ahora: LocalDateTime = LocalDateTime.now(clock)): ProximaClaseDTO? {
+    fun proximaClase(docenteId: Long, desde: LocalDateTime? = null): ProximaClaseDTO? {
+        // El valor por defecto se calcula aquí dentro: un default de Kotlin se evaluaría en el proxy, donde clock es null.
+        val ahora = desde ?: LocalDateTime.now(clock)
         val clases = clasesDocente(docenteId)
         for (dias in 0..7) {
             val fecha = ahora.toLocalDate().plusDays(dias.toLong())
@@ -165,7 +167,8 @@ class RecordatorioService(
 
     /** Registra el aviso del día antes de enviarlo (la restricción única evita duplicados) y envía el correo. */
     @Transactional
-    fun enviarAvisosDeClase(ahora: LocalDateTime = LocalDateTime.now(clock), minutos: Long = 30): Int {
+    fun enviarAvisosDeClase(desde: LocalDateTime? = null, minutos: Long = 30): Int {
+        val ahora = desde ?: LocalDateTime.now(clock)
         var enviados = 0
         avisosPendientes(ahora, minutos).forEach { aviso ->
             val estado = try {
