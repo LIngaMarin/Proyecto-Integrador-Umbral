@@ -20,7 +20,9 @@ android {
 
         // URL de la API REST de Spring Boot. 10.0.2.2 = la PC desde el emulador.
         // En un celular real, cambiar por la IP de la PC en la red (ej. http://192.168.1.4:8080/).
-        buildConfigField("String", "API_URL", "\"http://10.0.2.2:8080/\"")
+        // Se puede cambiar sin tocar el proyecto con -PumbralApi=http://localhost:8080/ (por ejemplo, con "adb reverse").
+        val apiUrl = providers.gradleProperty("umbralApi").orNull ?: "http://10.0.2.2:8080/"
+        buildConfigField("String", "API_URL", "\"$apiUrl\"")
         // Usa Spring Boot por defecto. La demo sin servidor se habilita con -PumbralDemo=true.
         buildConfigField("boolean", "USAR_DEMO", providers.gradleProperty("umbralDemo").orNull.toBoolean().toString())
     }
