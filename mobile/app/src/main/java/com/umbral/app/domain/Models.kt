@@ -38,8 +38,11 @@ data class ProgresoCurso(val curso: String, val completadas: Int, val totales: I
 /** aciertoPct de 0 a 100. */
 data class TemaDebil(val tema: String, val aciertoPct: Int)
 
-/** Promedios sobre 100. El de la sección es anónimo: no expone a otros alumnos. */
-data class Comparativo(val miPromedio: Int, val promedioSeccion: Int)
+/**
+ * Promedios sobre 100. El de la sección es anónimo: no expone a otros alumnos.
+ * Spring devuelve null si aún no hay datos o si hay menos de 3 compañeros con respuestas (HU 64).
+ */
+data class Comparativo(val miPromedio: Int?, val promedioSeccion: Int?, val mensaje: String = "")
 
 data class Duda(
     val id: Int,
@@ -50,7 +53,8 @@ data class Duda(
     val respuesta: String?,
 )
 
-data class AlumnoSeccion(val id: Int, val nombre: String, val seccion: String, val asistenciaPct: Int)
+/** asistenciaPct es null si el alumno no tiene registros de asistencia en los últimos 30 días. */
+data class AlumnoSeccion(val id: Int, val nombre: String, val seccion: String, val asistenciaPct: Int?)
 
 data class Hijo(val id: Int, val nombre: String, val seccion: String)
 

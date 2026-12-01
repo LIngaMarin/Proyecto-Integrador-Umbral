@@ -33,6 +33,8 @@ import com.umbral.app.ui.theme.ErrorRojo
 import com.umbral.app.ui.theme.Fondo
 import com.umbral.app.ui.theme.Luz
 import com.umbral.app.ui.theme.Tinta
+import com.umbral.app.ui.theme.TextoSuave
+import com.umbral.app.ui.theme.SuperficieVariante
 
 @Composable
 fun AlumnosScreen(modifier: Modifier = Modifier) {
@@ -93,7 +95,11 @@ private fun AlumnoCard(a: AlumnoSeccion) {
 }
 
 @Composable
-private fun AsistenciaEtiqueta(pct: Int) {
+private fun AsistenciaEtiqueta(pct: Int?) {
+    if (pct == null) {
+        Etiqueta("Sin registro", SuperficieVariante, TextoSuave)
+        return
+    }
     val (fondo, texto) = when {
         pct >= 90 -> AcentoOscuro to Color.White
         pct >= 80 -> Luz to Tinta

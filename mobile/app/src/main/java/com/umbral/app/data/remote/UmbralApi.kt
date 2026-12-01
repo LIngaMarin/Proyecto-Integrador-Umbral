@@ -60,6 +60,8 @@ interface UmbralApi {
     @GET("api/horario")
     suspend fun horario(): List<ClaseDto>
 
+    // Estas 7 rutas de práctica NO existen en Spring: solo las usa PracticaScreen en modo demo.
+    // Con el servidor real la pestaña Práctica usa las tandas (api/alumno/tandas).
     @GET("api/practica/semana")
     suspend fun preguntasSemana(): List<PreguntaDto>
 
@@ -91,11 +93,17 @@ interface UmbralApi {
     suspend fun comparativo(): ComparativoDto
 
     // ---- Docente ----
-    @GET("api/docente/dudas")
-    suspend fun dudas(): List<DudaDto>
+    @GET("api/docente/dudas/grupos")
+    suspend fun gruposDudas(): List<GrupoDudasDto>
 
-    @PUT("api/docente/dudas/{id}/respuesta")
-    suspend fun responderDuda(@Path("id") id: Int, @Body cuerpo: RespuestaDudaRequest): Response<Unit>
+    @GET("api/docente/dudas/grupos/{id}")
+    suspend fun dudasDelGrupo(@Path("id") grupoId: Int): List<DudaGrupoDto>
+
+    @GET("api/docente/dudas/grupos/{id}/respuestas")
+    suspend fun respuestasDelGrupo(@Path("id") grupoId: Int): List<RespuestaGrupoDto>
+
+    @POST("api/docente/dudas/grupos/{id}/respuestas")
+    suspend fun responderGrupo(@Path("id") grupoId: Int, @Body cuerpo: ResponderGrupoRequest): Response<Unit>
 
     @GET("api/docente/alumnos")
     suspend fun alumnosSeccion(): List<AlumnoSeccionDto>
@@ -116,9 +124,6 @@ interface UmbralApi {
     @GET("api/apoderado/alumnos/{id}/simulacros")
     suspend fun simulacrosProgramados(@Path("id") hijoId: Int): List<SimulacroProgramadoDto>
 
-    @GET("api/apoderado/avisos")
-    suspend fun avisos(): List<AvisoDto>
-
-    @PUT("api/apoderado/avisos/{id}/leido")
-    suspend fun marcarAvisoLeido(@Path("id") id: Int): Response<Unit>
+    @GET("api/apoderado/alumnos/{id}/notificaciones")
+    suspend fun notificacionesHijo(@Path("id") hijoId: Int): List<NotificacionDto>
 }

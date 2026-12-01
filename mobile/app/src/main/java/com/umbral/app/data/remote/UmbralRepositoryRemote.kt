@@ -64,10 +64,28 @@ class UmbralRepositoryRemote(
 
     override suspend fun comparativo(): Result<Comparativo> = llamar { api.comparativo().aDominio() }
 
-    override suspend fun dudas(): Result<List<Duda>> = llamar { api.dudas().map { it.aDominio() } }
+    /**
+     * Spring agrupa las dudas por tema o pregunta. Cada grupo se muestra como una tarjeta:
+     * id = id del grupo, "alumno" = cuántos alumnos preguntaron (no se exponen nombres).
+     */
+    override suspend fun dudas(): Result<List<Duda>> = llamar {
+        api.gruposDudas().map { grupo ->
+            val dudas = api.dudasDelGrupo(grupo.id)
+            val respuestas = api.respuestasDelGrupo(grupo.id)
+            Duda(
+                id = grupo.id,
+                alumno = if (dudas.size == 1) "1 alumno" else "${dudas.size} alumnos",
+                tema = grupo.tema,
+                texto = dudas.joinToString("\n") { "• ${it.texto}" },
+                resuelta = dudas.isNotEmpty() && dudas.all { it.respuestaId != null || it.estado == "RESUELTA" },
+                respuesta = respuestas.lastOrNull()?.texto,
+            )
+        }
+    }
 
+    /** Responde al grupo completo: Spring vincula la respuesta a todas sus dudas pendientes. */
     override suspend fun responderDuda(id: Int, respuesta: String): Result<Unit> =
-        sinCuerpo { api.responderDuda(id, RespuestaDudaRequest(respuesta)) }
+        sinCuerpo { api.responderGrupo(id, ResponderGrupoRequest(respuesta)) }
 
     override suspend fun alumnosSeccion(): Result<List<AlumnoSeccion>> =
         llamar { api.alumnosSeccion().map { it.aDominio() } }
@@ -83,9 +101,22 @@ class UmbralRepositoryRemote(
     override suspend fun simulacrosProgramados(hijoId: Int): Result<List<SimulacroProgramado>> =
         llamar { api.simulacrosProgramados(hijoId).map { it.aDominio() } }
 
-    override suspend fun avisos(): Result<List<AvisoInasistencia>> = llamar { api.avisos().map { it.aDominio() } }
+    /** Avisos de todos los hijos: Spring los guarda por alumno en notificaciones_academicas. */
+    override suspend fun avisos(): Result<List<AvisoInasistencia>> = llamar {
+        api.hijos().flatMap { hijo ->
+            api.notificacionesHijo(hijo.id).map { n ->
+                AvisoInasistencia(n.id, "${hijo.nombre}: ${n.descripcion}", n.fecha.take(16).replace('T', ' '), n.id in leidos)
+            }
+        }.sortedByDescending { it.fecha }
+    }
 
-    override suspend fun marcarAvisoLeido(id: Int): Result<Unit> = sinCuerpo { api.marcarAvisoLeido(id) }
+    /** Spring no guarda "leído": se recuerda solo en este celular mientras la app está abierta. */
+    override suspend fun marcarAvisoLeido(id: Int): Result<Unit> {
+        leidos += id
+        return Result.success(Unit)
+    }
+
+    private val leidos = mutableSetOf<Int>()
 
     /** Para PUT/POST sin cuerpo de respuesta: si el codigo no es 2xx se trata como HttpException. */
     private suspend fun sinCuerpo(bloque: suspend () -> Response<Unit>): Result<Unit> = llamar {

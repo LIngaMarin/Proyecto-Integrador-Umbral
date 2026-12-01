@@ -1,11 +1,9 @@
 package com.umbral.app.data.remote
 
 import com.umbral.app.domain.AlumnoSeccion
-import com.umbral.app.domain.AvisoInasistencia
 import com.umbral.app.domain.Clase
 import com.umbral.app.domain.Comparativo
 import com.umbral.app.domain.Dificultad
-import com.umbral.app.domain.Duda
 import com.umbral.app.domain.ErrorUmbral
 import com.umbral.app.domain.EstadoAsistencia
 import com.umbral.app.domain.Hijo
@@ -49,20 +47,23 @@ import kotlinx.serialization.Serializable
 
 @Serializable data class ProgresoCursoDto(val curso: String, val completadas: Int, val totales: Int)
 @Serializable data class TemaDebilDto(val tema: String, val aciertoPct: Int)
-@Serializable data class ComparativoDto(val miPromedio: Int, val promedioSeccion: Int)
+@Serializable data class ComparativoDto(val miPromedio: Int? = null, val promedioSeccion: Int? = null, val mensaje: String = "")
 
-@Serializable data class DudaDto(
-    val id: Int, val alumno: String, val tema: String, val texto: String,
-    val resuelta: Boolean, val respuesta: String? = null,
-)
-@Serializable data class RespuestaDudaRequest(val respuesta: String)
-@Serializable data class AlumnoSeccionDto(val id: Int, val nombre: String, val seccion: String, val asistenciaPct: Int)
+@Serializable data class AlumnoSeccionDto(val id: Int, val nombre: String, val seccion: String, val asistenciaPct: Int? = null)
+
+// Dudas del docente en Spring: agrupadas por tema o pregunta (HU 31-33).
+@Serializable data class GrupoDudasDto(val id: Int, val tema: String, val seccionId: Long = 0)
+@Serializable data class DudaGrupoDto(val id: Long, val texto: String, val estado: String, val respuestaId: Long? = null)
+@Serializable data class RespuestaGrupoDto(val id: Long, val texto: String, val fecha: String = "")
+@Serializable data class ResponderGrupoRequest(val texto: String)
+
+/** Aviso interno de Spring (inasistencia al cerrar la clase o asistencia confirmada por QR). */
+@Serializable data class NotificacionDto(val id: Int, val descripcion: String, val fecha: String)
 
 @Serializable data class HijoDto(val id: Int, val nombre: String, val seccion: String)
 @Serializable data class RegistroAsistenciaDto(val fecha: String, val estado: String)
 @Serializable data class ResultadoSimulacroDto(val nombre: String, val fecha: String, val puntaje: Double)
 @Serializable data class SimulacroProgramadoDto(val nombre: String, val fecha: String, val hora: String = "", val aula: String = "")
-@Serializable data class AvisoDto(val id: Int, val mensaje: String, val fecha: String, val leida: Boolean)
 
 // ---- Conversion DTO -> modelo de la app ----
 
@@ -86,11 +87,9 @@ fun List<MarcaDto>.aMarcas() = MarcasPractica(
 )
 fun ProgresoCursoDto.aDominio() = ProgresoCurso(curso, completadas, totales)
 fun TemaDebilDto.aDominio() = TemaDebil(tema, aciertoPct)
-fun ComparativoDto.aDominio() = Comparativo(miPromedio, promedioSeccion)
-fun DudaDto.aDominio() = Duda(id, alumno, tema, texto, resuelta, respuesta)
+fun ComparativoDto.aDominio() = Comparativo(miPromedio, promedioSeccion, mensaje)
 fun AlumnoSeccionDto.aDominio() = AlumnoSeccion(id, nombre, seccion, asistenciaPct)
 fun HijoDto.aDominio() = Hijo(id, nombre, seccion)
 fun RegistroAsistenciaDto.aDominio() = RegistroAsistencia(fecha, enumDe<EstadoAsistencia>(estado))
 fun ResultadoSimulacroDto.aDominio() = ResultadoSimulacro(nombre, fecha, puntaje)
 fun SimulacroProgramadoDto.aDominio() = SimulacroProgramado(nombre, fecha, hora, aula)
-fun AvisoDto.aDominio() = AvisoInasistencia(id, mensaje, fecha, leida)

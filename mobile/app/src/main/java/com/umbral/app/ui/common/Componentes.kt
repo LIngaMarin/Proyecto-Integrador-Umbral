@@ -122,3 +122,21 @@ fun EstadoVacio(titulo: String, detalle: String, modifier: Modifier = Modifier) 
         Text(detalle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
+
+/**
+ * Aviso visible de que la pantalla muestra datos de demostración (no vienen de Spring).
+ * Se muestra en todo el modo demo y en las funciones que Spring todavía no ofrece.
+ */
+@Composable
+fun AvisoDemo(detalle: String = "Datos de demostración: no vienen del servidor", modifier: Modifier = Modifier) {
+    Text(
+        "DEMO · $detalle",
+        modifier = modifier
+            .fillMaxWidth()
+            .background(com.umbral.app.ui.theme.LuzContenedor, RoundedCornerShape(12.dp))
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        style = MaterialTheme.typography.labelMedium,
+        color = com.umbral.app.ui.theme.Tinta,
+        fontWeight = FontWeight.SemiBold,
+    )
+}

@@ -60,6 +60,8 @@ fun PracticaScreen() {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { Encabezado(titulo = "Práctica", subtitulo = "Resuelve preguntas y revisa el solucionario") }
+        // Esta pantalla solo se usa en modo demo; con Spring la pestaña Práctica usa las tandas reales.
+        item { com.umbral.app.ui.common.AvisoDemo(modifier = androidx.compose.ui.Modifier.padding(horizontal = 16.dp)) }
 
         item {
             Row(modifier = margenH, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

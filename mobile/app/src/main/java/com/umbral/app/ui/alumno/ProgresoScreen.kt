@@ -88,16 +88,15 @@ fun ProgresoScreen() {
         estado.comparativo?.let { comp ->
             item {
                 Tarjeta(modifier = margenH) {
-                    BarraProgreso(
-                        etiqueta = "Mi promedio",
-                        fraccion = comp.miPromedio / 100f,
-                        color = Acento,
-                    )
-                    BarraProgreso(
-                        etiqueta = "Promedio de tu sección",
-                        fraccion = comp.promedioSeccion / 100f,
-                        color = Tinta,
-                    )
+                    comp.miPromedio?.let {
+                        BarraProgreso(etiqueta = "Mi promedio ($it%)", fraccion = it / 100f, color = Acento)
+                    }
+                    comp.promedioSeccion?.let {
+                        BarraProgreso(etiqueta = "Promedio de tu sección ($it%)", fraccion = it / 100f, color = Tinta)
+                    }
+                    if (comp.mensaje.isNotBlank()) {
+                        Text(comp.mensaje, style = MaterialTheme.typography.bodyMedium)
+                    }
                     Text(
                         "El promedio de tu sección es anónimo.",
                         style = MaterialTheme.typography.bodySmall,
