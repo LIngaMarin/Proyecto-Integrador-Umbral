@@ -2,12 +2,14 @@ package com.umbral.app.ui.common
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -22,6 +24,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -55,13 +59,22 @@ private class CuentaViewModel(private val app: AppContainer) : ViewModel() {
 
     fun cargar() = solicitar { CuentaEstado(cuenta = app.api.cuenta()) }
 
+    fun tema() {
+        val cuenta = _estado.value.cuenta ?: return
+        val nuevo = if (cuenta.perfil.tema_campus == "oscuro") "claro" else "oscuro"
+        solicitar {
+            app.guardarTema(nuevo)
+            CuentaEstado(cuenta = cuenta.copy(perfil = cuenta.perfil.copy(tema_campus = nuevo)))
+        }
+    }
+
     fun iniciarEdicion() {
         _estado.value = _estado.value.copy(error = null, guardado = false)
     }
 
     fun guardar(telefono: String, intereses: String) {
         val cuenta = _estado.value.cuenta ?: return
-        val datos = ContactoDto(telefono.trim(), intereses.trim())
+        val datos = cuenta.perfil.copy(telefono = telefono.trim(), intereses = intereses.trim())
         solicitar {
             app.api.actualizarContacto(datos)
             CuentaEstado(cuenta = cuenta.copy(perfil = datos), guardado = true)
@@ -90,7 +103,7 @@ private class CuentaViewModel(private val app: AppContainer) : ViewModel() {
 }
 
 @Composable
-fun CuentaScreen(onVolver: () -> Unit) {
+fun CuentaScreen(onVolver: (() -> Unit)?) {
     val vm: CuentaViewModel = viewModel(factory = CuentaViewModel.Factory)
     val estado by vm.estado.collectAsStateWithLifecycle()
     var editar by rememberSaveable { mutableStateOf(false) }
@@ -99,11 +112,24 @@ fun CuentaScreen(onVolver: () -> Unit) {
     val cuenta = estado.cuenta
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        TextButton(onClick = onVolver, enabled = !estado.enCurso) { Text("Volver") }
-        Encabezado("Mi cuenta", cuenta?.email)
+        if (onVolver != null) TextButton(onClick = onVolver, enabled = !estado.enCurso) { Text("Volver") }
+        Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp))) {
+            ImagenCampus(Modifier.matchParentSize())
+            Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Mi cuenta", color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                cuenta?.email?.let { Text(it, color = Color.White) }
+            }
+        }
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             when {
                 cuenta != null -> {
+                    Tarjeta {
+                        Text("Apariencia", style = MaterialTheme.typography.titleLarge)
+                        Text("La preferencia se guarda en tu cuenta.")
+                        TextButton(onClick = vm::tema, enabled = !estado.enCurso) {
+                            Text(if (cuenta.perfil.tema_campus == "oscuro") "Activar modo claro" else "Activar modo oscuro")
+                        }
+                    }
                     Tarjeta {
                         Text("Contacto e intereses", style = MaterialTheme.typography.titleLarge)
                         DatoGuardado("Teléfono", cuenta.perfil.telefono)

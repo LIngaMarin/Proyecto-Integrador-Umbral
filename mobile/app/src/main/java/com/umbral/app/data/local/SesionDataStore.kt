@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import java.io.IOException
 
-private val Context.almacenSesion: DataStore<Preferences> by preferencesDataStore(name = "sesion")
+private val Context.almacenSesion: DataStore<Preferences> by preferencesDataStore(name = "sesion_academica")
 
 /**
  * Guarda la sesion (token y datos del usuario) con DataStore.

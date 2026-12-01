@@ -1,10 +1,15 @@
 package com.umbral.app.ui.alumno
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -27,13 +32,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import android.os.SystemClock
+import kotlinx.coroutines.delay
+import java.util.Locale
 
 private val niveles = listOf("FACIL" to "Fácil", "INTERMEDIO" to "Intermedio", "DIFICIL" to "Difícil")
 
 @Composable
-fun TandaScreen(vm: TandaViewModel) {
+fun TandaScreen(vm: TandaViewModel, cursoInicial: Long? = null) {
     // También actualiza el estado si una práctica se abrió en el Campus mientras
     // el alumno estaba en otra pestaña de Android.
     LaunchedEffect(vm) { vm.cargar() }
@@ -42,9 +53,13 @@ fun TandaScreen(vm: TandaViewModel) {
     val pregunta = tanda?.pregunta
     var enExamen by remember { mutableStateOf(false) }
     var confirmarCierre by remember { mutableStateOf(false) }
-    var cursoId by remember { mutableStateOf<Long?>(null) }
+    var cursoId by remember(cursoInicial) { mutableStateOf(cursoInicial) }
     var nivel by remember { mutableStateOf(niveles.first()) }
     var respuesta by remember(pregunta?.id) { mutableStateOf<String?>(null) }
+    val resolver = LocalContext.current.contentResolver
+    val guardarPdf = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+        if (uri != null && tanda != null) vm.guardarPdf(tanda.id, uri, resolver)
+    }
 
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),
@@ -53,6 +68,7 @@ fun TandaScreen(vm: TandaViewModel) {
         Text("Prácticas", style = MaterialTheme.typography.headlineMedium)
         if (estado.cargando) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         estado.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        estado.mensaje?.let { Text(it) }
 
         when {
             tanda == null -> {
@@ -64,6 +80,7 @@ fun TandaScreen(vm: TandaViewModel) {
                     onClick = { curso?.let { enExamen = true; vm.iniciar(it.id, nivel.first) } },
                     enabled = curso != null && !estado.cargando,
                 ) { Text("Iniciar práctica") }
+                OutlinedButton(onClick = vm::cargar, enabled = !estado.cargando) { Text("Actualizar avance") }
                 if (estado.error != null && estado.cursos.isEmpty()) {
                     OutlinedButton(onClick = vm::cargar, enabled = !estado.cargando) { Text("Reintentar") }
                 }
@@ -84,18 +101,23 @@ fun TandaScreen(vm: TandaViewModel) {
                 )
             }
             pregunta != null -> {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
-                    Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                        Text("Práctica de admisión", style = MaterialTheme.typography.labelLarge)
-                        Text(tanda.curso, style = MaterialTheme.typography.titleLarge)
-                        Text("Pregunta ${tanda.respondidas + 1} de 10")
+                Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF101B3B), contentColor = Color.White)) {
+                    Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Práctica de admisión", style = MaterialTheme.typography.labelLarge)
+                            Text(tanda.curso, style = MaterialTheme.typography.titleLarge)
+                            Text("Pregunta ${tanda.respondidas + 1} de 10")
+                        }
+                        Cronometro(tanda.id, tanda.segundosTranscurridos)
                     }
                 }
                 val bloques = pregunta.enunciado.split("\n\n")
-                if (bloques.size > 1) {
-                    Text(bloques.first(), style = MaterialTheme.typography.labelLarge)
-                    if (bloques.size > 2) Card(Modifier.fillMaxWidth()) {
-                        Text(bloques.drop(1).dropLast(1).joinToString("\n\n"), Modifier.padding(16.dp))
+                val lecturaAnterior = pregunta.tema == "Comunicación" && bloques.size > 1
+                Text(if (lecturaAnterior) bloques.first() else pregunta.tema, style = MaterialTheme.typography.labelLarge)
+                val lectura = if (lecturaAnterior) bloques.drop(1).dropLast(1) else bloques.dropLast(1)
+                if (lectura.isNotEmpty()) {
+                    Card(Modifier.fillMaxWidth()) {
+                        Text(lectura.joinToString("\n\n"), Modifier.padding(16.dp))
                     }
                 }
                 Text(bloques.last(), style = MaterialTheme.typography.titleLarge)
@@ -109,6 +131,7 @@ fun TandaScreen(vm: TandaViewModel) {
                             selected = respuesta == opcion,
                             onClick = { respuesta = opcion },
                             enabled = !estado.cargando,
+                            modifier = Modifier.testTag("tanda-opcion-$indice"),
                         )
                         Text("${'A' + indice}. $opcion")
                     }
@@ -118,31 +141,54 @@ fun TandaScreen(vm: TandaViewModel) {
                     enabled = respuesta != null && !estado.cargando,
                 ) { Text(if (tanda.respondidas == 9) "Terminar práctica" else "Guardar y avanzar") }
                 OutlinedButton(onClick = { enExamen = false }, enabled = !estado.cargando) { Text("Pausar práctica") }
+                OutlinedButton(onClick = vm::cargar, enabled = !estado.cargando) { Text("Actualizar avance") }
             }
             else -> {
                 Text("Resultados de la práctica", style = MaterialTheme.typography.titleLarge)
-                Text("${tanda.correctas} de 10 correctas")
-                tanda.revision.ifEmpty { tanda.errores }.forEach { item ->
-                    val fondo = if (item.correcta) Color(0xFFEFFAF3) else Color(0xFFFFF3F4)
-                    val texto = if (item.correcta) Color(0xFF16603C) else Color(0xFF942D38)
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = fondo, contentColor = texto),
-                    ) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(if (item.correcta) "✓ Correcta" else "✕ Incorrecta")
-                            Text(item.enunciado, style = MaterialTheme.typography.titleMedium)
-                            Text("Tu respuesta: ${item.respuesta}")
-                            OutlinedButton(
-                                onClick = { vm.solucion(item.preguntaId) },
-                                enabled = !estado.cargando,
-                            ) { Text("Ver solucionario") }
-                            estado.soluciones[item.preguntaId]?.let { Text(it) }
-                        }
-                    }
+                val correctas = tanda.correctas ?: 0
+                GraficoRonda(correctas, 10)
+                Button(onClick = { guardarPdf.launch("umbral-practica-${tanda.id}.pdf") }, enabled = !estado.cargando) {
+                    Text("Descargar solucionario PDF")
                 }
                 Button(onClick = vm::cargar, enabled = !estado.cargando) { Text("Iniciar otra práctica") }
             }
+        }
+    }
+}
+
+@Composable
+private fun Cronometro(id: Long, segundosIniciales: Long) {
+    var segundos by remember(id, segundosIniciales) { mutableStateOf(1200L - segundosIniciales) }
+    LaunchedEffect(id, segundosIniciales) {
+        val inicio = SystemClock.elapsedRealtime()
+        while (true) {
+            segundos = 1200L - segundosIniciales - (SystemClock.elapsedRealtime() - inicio) / 1000
+            delay(250)
+        }
+    }
+    val magnitud = kotlin.math.abs(segundos)
+    Column {
+        Text("Tiempo sugerido", style = MaterialTheme.typography.labelSmall)
+        Text((if (segundos < 0) "+" else "") + String.format(Locale.ROOT, "%02d:%02d", magnitud / 60, magnitud % 60),
+            style = MaterialTheme.typography.titleLarge)
+    }
+}
+
+@Composable
+fun GraficoRonda(correctas: Int, total: Int) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(92.dp), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.size(80.dp)) {
+                val trazo = Stroke(9.dp.toPx())
+                drawArc(Color(0xFFC05645), -90f, 360f, false, style = trazo)
+                drawArc(Color(0xFF18765A), -90f, 360f * correctas / total.coerceAtLeast(1), false, style = trazo)
+            }
+            Text("$correctas/$total", style = MaterialTheme.typography.titleLarge)
+        }
+        Column {
+            Text("Aciertos: $correctas")
+            Text("Errores: ${total - correctas}")
         }
     }
 }

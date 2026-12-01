@@ -29,8 +29,9 @@ import kotlinx.serialization.Serializable
 @Serializable data class UsuarioDto(val id: Int, val nombre: String, val rol: String, val detalle: String = "")
 @Serializable data class LoginResponse(val token: String, val usuario: UsuarioDto)
 
-@Serializable data class CuentaDto(val email: String, val perfil: ContactoDto)
-@Serializable data class ContactoDto(val telefono: String, val intereses: String)
+@Serializable data class CuentaDto(val email: String, val perfil: ContactoDto, val hijos: List<HijoDto> = emptyList())
+@Serializable data class ContactoDto(val telefono: String, val intereses: String, val tema_campus: String = "claro")
+@Serializable data class TemaCampusDto(val tema: String)
 
 @Serializable data class ClaseDto(
     val id: Int, val curso: String, val seccion: String, val aula: String, val sede: String,

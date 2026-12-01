@@ -1,18 +1,14 @@
 package com.umbral.app
 
 import android.content.Context
-import com.umbral.app.data.demo.CUENTAS_DEMO
-import com.umbral.app.data.demo.DemoRepository
 import com.umbral.app.data.local.SesionDataStore
-import com.umbral.app.data.local.UmbralDatabase
 import com.umbral.app.data.remote.ApiUmbral
 import com.umbral.app.data.remote.UmbralApi
 import com.umbral.app.data.remote.UmbralRepositoryRemote
-import com.umbral.app.data.repository.UmbralRepositoryOffline
 import com.umbral.app.domain.CuentaDemo
 import com.umbral.app.domain.UmbralRepository
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.MutableStateFlow
+import com.umbral.app.data.remote.TemaCampusDto
 
 /**
  * Inyeccion de dependencias manual: aqui se crean UNA sola vez Retrofit, Room,
@@ -25,10 +21,10 @@ class AppContainer(private val context: Context) {
 
     val sesion: SesionDataStore = SesionDataStore(context)
 
-    private val baseDatos: UmbralDatabase by lazy { UmbralDatabase.crear(context) }
+    val tema = MutableStateFlow("claro")
 
     /** Cuentas para "entrar rapido" en el login. Vacia cuando se usa el servidor real. */
-    val cuentasDemo: List<CuentaDemo> = if (BuildConfig.USAR_DEMO) CUENTAS_DEMO else emptyList()
+    val cuentasDemo: List<CuentaDemo> = emptyList()
 
     val api: UmbralApi by lazy {
         ApiUmbral.crear(
@@ -39,20 +35,16 @@ class AppContainer(private val context: Context) {
     }
 
     val repositorio: UmbralRepository by lazy {
-        val origen: UmbralRepository = if (BuildConfig.USAR_DEMO) {
-            DemoRepository()
-        } else {
-            UmbralRepositoryRemote(
-                api = api,
-                alExpirarSesion = { cerrarSesion() },
-            )
-        }
-        UmbralRepositoryOffline(origen, baseDatos.cacheDao())
+        UmbralRepositoryRemote(api = api, alExpirarSesion = { cerrarSesion() })
     }
 
-    /** Cierra la sesion y borra la cache local (para que otro usuario no vea esos datos). */
+    suspend fun guardarTema(valor: String) {
+        api.actualizarTema(TemaCampusDto(valor))
+        tema.value = valor
+    }
+
     suspend fun cerrarSesion() {
-        withContext(Dispatchers.IO) { baseDatos.clearAllTables() } // es bloqueante: fuera del hilo principal
         sesion.cerrar()
+        tema.value = "claro"
     }
 }

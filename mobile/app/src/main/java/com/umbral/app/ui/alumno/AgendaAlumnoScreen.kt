@@ -17,13 +17,14 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.lifecycle.viewModelScope
-import com.umbral.app.data.remote.AsistenciaAlumnoDto
+import com.umbral.app.data.remote.AsistenciaClaseDto
 import com.umbral.app.data.remote.SimulacroAlumnoDto
 import com.umbral.app.data.remote.UmbralApi
 import com.umbral.app.ui.common.ErrorConReintento
 import com.umbral.app.ui.common.Tarjeta
 import com.umbral.app.ui.common.TituloSeccion
 import com.umbral.app.ui.common.contenedor
+import com.umbral.app.ui.common.AsistenciaPorCurso
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -45,7 +46,7 @@ private fun fechaLegible(fecha: String): String =
 data class AgendaAlumnoUi(
     val cargando: Boolean = true,
     val simulacros: List<SimulacroAlumnoDto> = emptyList(),
-    val asistencias: List<AsistenciaAlumnoDto> = emptyList(),
+    val asistencias: List<AsistenciaClaseDto> = emptyList(),
     val error: String? = null,
 )
 
@@ -61,7 +62,7 @@ class AgendaAlumnoViewModel(private val api: UmbralApi, private val cerrarSesion
             try {
                 val limite = Calendar.getInstance(zonaLima).apply { add(Calendar.DAY_OF_MONTH, 30) }
                 val hasta = formatoFecha("yyyy-MM-dd").format(limite.time)
-                _estado.value = AgendaAlumnoUi(false, api.simulacrosAlumno(hasta), api.asistenciaAlumno())
+                _estado.value = AgendaAlumnoUi(false, api.simulacrosAlumno(hasta), api.asistenciaClases())
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
@@ -103,14 +104,7 @@ fun AgendaAlumnoScreen() {
                         Text(evento.nombre)
                     }
                 }
-                item { TituloSeccion("Asistencia de los últimos 30 días") }
-                if (estado.asistencias.isEmpty()) item { Text("Aún no tienes asistencia registrada.") }
-                items(estado.asistencias, key = { "asistencia-${it.fecha}" }) { asistencia ->
-                    Tarjeta {
-                        Text(fechaLegible(asistencia.fecha))
-                        Text(asistencia.estado)
-                    }
-                }
+                item { AsistenciaPorCurso(estado.asistencias) }
             }
         }
     }

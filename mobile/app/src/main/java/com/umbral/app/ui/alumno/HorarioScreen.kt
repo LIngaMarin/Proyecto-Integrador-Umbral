@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -25,11 +26,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -43,14 +50,15 @@ import com.umbral.app.domain.nombreDia
 import com.umbral.app.ui.common.Encabezado
 import com.umbral.app.ui.common.ErrorConReintento
 import com.umbral.app.ui.common.EstadoVacio
+import kotlinx.coroutines.launch
 import java.util.Locale
 
 private val margen = Modifier.padding(horizontal = 16.dp)
 private val fondosCurso = listOf(
-    Color(0xFFE6ECFF), Color(0xFFDFF6EF), Color(0xFFFFF0CA), Color(0xFFFAE7E4), Color(0xFFEEE6FB),
+    Color(0xFFDCE8FF), Color(0xFFDAF2E9), Color(0xFFFFF0CA), Color(0xFFFAE3DF), Color(0xFFEBE4F8),
+    Color(0xFFDFF0F7), Color(0xFFE9EFCF), Color(0xFFF8E3F1), Color(0xFFEFE6D8), Color(0xFFE3E8F4),
 )
 private val tinta = Color(0xFF101B3B)
-private val linea = Color(0xFFDCE3EF)
 private val paso = 34.dp
 private const val minutosPorFila = 40
 
@@ -142,7 +150,21 @@ private fun CuadriculaSemanal(clases: List<Clase>, onSeleccionar: (Clase) -> Uni
     val cursos = remember(clases) { clases.map { it.curso }.distinct().sorted() }
     val bloques = remember(clases) { clases.groupBy { it.dia }.mapValues { distribuir(it.value) } }
 
-    Row(margen.fillMaxWidth().clipToBounds()) {
+    val desplazamiento = rememberScrollState()
+    val alcance = rememberCoroutineScope()
+    val densidad = LocalDensity.current
+    var diaElegido by remember(clases) { mutableStateOf(1) }
+    Column(margen.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+      Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        for (dia in 1..7) {
+            FilterChip(selected = diaElegido == dia, onClick = {
+                diaElegido = dia
+                val destino = with(densidad) { (109.dp * (dia - 1)).roundToPx() }
+                alcance.launch { desplazamiento.animateScrollTo(destino.coerceAtMost(desplazamiento.maxValue)) }
+            }, label = { Text(nombreDia(dia)) })
+        }
+      }
+      Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clipToBounds()) {
         Column(Modifier.width(50.dp)) {
             CabeceraHorario("Hora")
             repeat(filas) { fila ->
@@ -150,10 +172,10 @@ private fun CuadriculaSemanal(clases: List<Clase>, onSeleccionar: (Clase) -> Uni
                 CajaHora(String.format(Locale.US, "%02d:%02d", minuto / 60, minuto % 60))
             }
         }
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(1.dp)) {
+        Row(Modifier.horizontalScroll(desplazamiento), horizontalArrangement = Arrangement.spacedBy(1.dp)) {
             for (dia in 1..7) {
                 Column(Modifier.width(108.dp)) {
-                    CabeceraHorario(nombreDia(dia))
+                    CabeceraHorario(nombreDia(dia), diaElegido == dia)
                     Box(Modifier.fillMaxWidth().height(paso * filas)) {
                         Column(Modifier.fillMaxWidth()) { repeat(filas) { CajaHora("") } }
                         for (bloque in bloques[dia].orEmpty()) {
@@ -167,21 +189,23 @@ private fun CuadriculaSemanal(clases: List<Clase>, onSeleccionar: (Clase) -> Uni
                 }
             }
         }
+      }
     }
 }
 
 @Composable
-private fun CabeceraHorario(texto: String) {
-    Box(Modifier.fillMaxWidth().height(36.dp).background(tinta), contentAlignment = Alignment.Center) {
-        Text(texto, color = Color.White, style = MaterialTheme.typography.labelMedium)
+private fun CabeceraHorario(texto: String, destacado: Boolean = false) {
+    val fondo = if (destacado) Color(0xFFFFE4A0) else tinta
+    Box(Modifier.fillMaxWidth().height(36.dp).background(fondo), contentAlignment = Alignment.Center) {
+        Text(texto, color = if (destacado) tinta else Color.White, style = MaterialTheme.typography.labelMedium)
     }
 }
 
 @Composable
 private fun CajaHora(texto: String) {
-    Box(Modifier.fillMaxWidth().height(paso).background(linea).padding(bottom = 1.dp)) {
-        Box(Modifier.fillMaxSize().background(Color(0xFFF7F9FD)).padding(start = 4.dp, top = 3.dp)) {
-            if (texto.isNotEmpty()) Text(texto, color = tinta, style = MaterialTheme.typography.labelSmall)
+    Box(Modifier.fillMaxWidth().height(paso).background(MaterialTheme.colorScheme.outlineVariant).padding(bottom = 1.dp)) {
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).padding(start = 4.dp, top = 3.dp)) {
+            if (texto.isNotEmpty()) Text(texto, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelSmall)
         }
     }
 }
@@ -192,14 +216,16 @@ private fun BloqueHorario(bloque: Bloque, desde: Int, ancho: Dp, color: Color, o
     val inicio = minutos(clase.horaInicio)
     val duracion = minutos(clase.horaFin) - inicio
     val horario = "${clase.horaInicio} – ${clase.horaFin}"
+    val superficie = MaterialTheme.colorScheme.surface
+    val oscuro = superficie.luminance() < .3f
     Surface(
         onClick = onClick,
         modifier = Modifier.offset(x = ancho * bloque.carril + 2.dp, y = paso * ((inicio - desde).toFloat() / minutosPorFila))
             .width(ancho - 4.dp).height(paso * (duracion.toFloat() / minutosPorFila))
             .semantics { contentDescription = "${clase.curso}, ${nombreDia(clase.dia)}, $horario" },
         shape = MaterialTheme.shapes.small,
-        color = color,
-        contentColor = tinta,
+        color = if (oscuro) lerp(superficie, color, .25f) else color,
+        contentColor = if (oscuro) MaterialTheme.colorScheme.onSurface else tinta,
     ) {
         Column(Modifier.padding(horizontal = 4.dp, vertical = 2.dp)) {
             Text(horario, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)

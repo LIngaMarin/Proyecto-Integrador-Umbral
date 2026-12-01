@@ -2,7 +2,6 @@ package com.umbral.app.ui.alumno
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.umbral.app.ui.common.ErrorConReintento
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -26,14 +25,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.umbral.app.R
+import com.umbral.app.ui.common.ImagenCampus
 import com.umbral.app.domain.Usuario
 import com.umbral.app.domain.nombreDia
 import com.umbral.app.ui.common.EstadoVacio
@@ -47,6 +43,7 @@ private val margenH = Modifier.padding(horizontal = 16.dp)
 fun InicioAlumnoScreen(
     usuario: Usuario,
     onIrAPractica: () -> Unit,
+    onCursos: () -> Unit,
     onIrAHorario: () -> Unit,
     onCuenta: (() -> Unit)?,
     onSalir: () -> Unit,
@@ -70,16 +67,12 @@ fun InicioAlumnoScreen(
         }
         item {
             Box(margenH.fillMaxWidth().clip(RoundedCornerShape(20.dp))) {
-                Image(painterResource(R.drawable.inicio_estudio), contentDescription = null,
-                    modifier = Modifier.matchParentSize(), contentScale = ContentScale.Crop)
-                Box(Modifier.matchParentSize().background(Brush.horizontalGradient(
-                    listOf(Color(0xFF101B3B), Color(0xC2101B3B)),
-                )))
+                ImagenCampus(Modifier.matchParentSize())
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Hola, ${usuario.nombre}", color = Color.White, style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold)
                     Text("Organiza tu semana y practica a tu ritmo.", color = Color.White)
-                    Button(onClick = onIrAPractica) { Text("Ir a prácticas") }
+                    Button(onClick = onCursos) { Text("Ver mis cursos") }
                     TextButton(onClick = onIrAHorario) { Text("Ver mi horario", color = Color.White) }
                 }
             }

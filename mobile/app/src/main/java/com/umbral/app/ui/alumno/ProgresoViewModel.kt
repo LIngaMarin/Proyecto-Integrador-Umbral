@@ -45,7 +45,7 @@ class ProgresoViewModel(private val repo: UmbralRepository) : ViewModel() {
                 val debiles = debilesDif.await()
                 val comp = compDif.await()
 
-                val fallo = cursos.exceptionOrNull() ?: debiles.exceptionOrNull() ?: comp.exceptionOrNull()
+                val fallo = cursos.exceptionOrNull() ?: debiles.exceptionOrNull()
                 _state.value = if (fallo != null) {
                     _state.value.copy(cargando = false, error = mensajeDe(fallo))
                 } else {
@@ -53,7 +53,7 @@ class ProgresoViewModel(private val repo: UmbralRepository) : ViewModel() {
                         cargando = false,
                         cursos = cursos.getOrThrow(),
                         temasDebiles = debiles.getOrThrow(),
-                        comparativo = comp.getOrThrow(),
+                        comparativo = comp.getOrNull(),
                     )
                 }
             }

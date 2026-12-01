@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -41,6 +42,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.umbral.app.domain.CuentaDemo
 import com.umbral.app.domain.Rol
 import com.umbral.app.ui.common.Tarjeta
+import com.umbral.app.ui.common.ImagenCampus
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
 import com.umbral.app.ui.theme.Luz
@@ -84,15 +86,14 @@ fun LoginContenido(
             .verticalScroll(rememberScrollState())
             .padding(24.dp),
     ) {
-        Spacer(Modifier.height(32.dp))
-        Box(Modifier.size(14.dp).background(Luz, CircleShape))
-        Spacer(Modifier.height(16.dp))
-        Text("Umbral", style = MaterialTheme.typography.displaySmall, color = Color.White, fontWeight = FontWeight.Bold)
-        Text(
-            "Tu academia en el bolsillo. Ingresa con tu cuenta.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = Color(0xFFB4BDD6),
-        )
+        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))) {
+            ImagenCampus(Modifier.matchParentSize())
+            Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.size(14.dp).background(Luz, CircleShape))
+                Text("UMBRAL", style = MaterialTheme.typography.displaySmall, color = Color.White, fontWeight = FontWeight.Bold)
+                Text("Entra con tu cuenta académica", style = MaterialTheme.typography.bodyLarge, color = Color.White)
+            }
+        }
         Spacer(Modifier.height(24.dp))
 
         Tarjeta {
@@ -178,5 +179,5 @@ private fun TarjetaPerfil(cuenta: CuentaDemo, habilitada: Boolean, onClick: () -
 private fun colorDe(rol: Rol): Color = when (rol) {
     Rol.ALUMNO -> Color(0xFFCF3B18)
     Rol.DOCENTE -> Color(0xFF0E8F7A)
-    Rol.APODERADO -> Color(0xFF101B3B)
+    Rol.APODERADO, Rol.ADMIN, Rol.COORDINADOR -> Color(0xFF101B3B)
 }

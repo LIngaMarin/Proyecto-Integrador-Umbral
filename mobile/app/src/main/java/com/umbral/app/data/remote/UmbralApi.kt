@@ -1,6 +1,7 @@
 package com.umbral.app.data.remote
 
 import retrofit2.Response
+import okhttp3.ResponseBody
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
@@ -25,12 +26,24 @@ interface UmbralApi {
     @PUT("api/cuenta/contacto")
     suspend fun actualizarContacto(@Body datos: ContactoDto)
 
+    @PUT("api/cuenta/tema")
+    suspend fun actualizarTema(@Body datos: TemaCampusDto)
+
     // Web y Android leen y mutan la misma práctica persistida del alumno.
     @GET("api/alumno/tandas/cursos")
     suspend fun cursosPractica(): List<CursoTandaDto>
 
     @GET("api/alumno/tandas/actual")
     suspend fun practicaActiva(): TandaActivaDto
+
+    @GET("api/alumno/tandas/ultimo-resultado")
+    suspend fun ultimaPractica(): TandaActivaDto
+
+    @GET("api/alumno/tandas/historial")
+    suspend fun historialTandas(): List<RondaHistorialDto>
+
+    @GET("api/alumno/tandas/{id}/solucionario.pdf")
+    suspend fun descargarSolucionario(@Path("id") id: Long): ResponseBody
 
     @POST("api/alumno/tandas")
     suspend fun iniciarTanda(@Body solicitud: IniciarTandaDto): EstadoTandaDto
@@ -49,6 +62,12 @@ interface UmbralApi {
 
     @GET("api/alumno/asistencia")
     suspend fun asistenciaAlumno(): List<AsistenciaAlumnoDto>
+
+    @GET("api/alumno/asistencia/clases")
+    suspend fun asistenciaClases(): List<AsistenciaClaseDto>
+
+    @GET("api/apoderado/hijos/{id}/asistencia/clases")
+    suspend fun asistenciaClasesHijo(@Path("id") id: Int): List<AsistenciaClaseDto>
 
     @GET("api/docente/actividad-practicas")
     suspend fun actividadPracticas(@Query("semana") semana: String?): List<ActividadPracticaDto>

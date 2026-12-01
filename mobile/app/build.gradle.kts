@@ -1,3 +1,5 @@
+import java.net.URI
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -18,11 +20,18 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // URL de la API REST de Spring Boot. 10.0.2.2 = la PC desde el emulador.
-        // En un celular real, cambiar por la IP de la PC en la red (ej. http://192.168.1.4:8080/).
-        buildConfigField("String", "API_URL", "\"http://10.0.2.2:8080/\"")
-        // Usa Spring Boot por defecto. La demo sin servidor se habilita con -PumbralDemo=true.
-        buildConfigField("boolean", "USAR_DEMO", providers.gradleProperty("umbralDemo").orNull.toBoolean().toString())
+        // El emulador usa el host por defecto. Con adb reverse, usar -PumbralApiUrl=http://localhost:18088/.
+        val apiUrl = providers.gradleProperty("umbralApiUrl")
+            .orElse("http://10.0.2.2:8080/")
+            .get()
+            .trimEnd('/') + "/"
+        val apiUri = URI(apiUrl)
+        require(apiUri.scheme in listOf("http", "https") && apiUri.host != null &&
+            apiUri.rawUserInfo == null && apiUri.rawQuery == null && apiUri.rawFragment == null) {
+            "umbralApiUrl debe ser una URL HTTP(S) con host, sin credenciales, consulta ni fragmento."
+        }
+        buildConfigField("String", "API_URL", "\"$apiUrl\"")
+        buildConfigField("boolean", "USAR_DEMO", "false")
     }
 
     buildTypes {

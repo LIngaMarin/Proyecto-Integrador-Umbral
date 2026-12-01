@@ -1,5 +1,7 @@
 package com.umbral.app.ui.alumno
 
+import android.content.ContentResolver
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
@@ -8,10 +10,13 @@ import com.umbral.app.data.remote.CursoTandaDto
 import com.umbral.app.data.remote.EstadoTandaDto
 import com.umbral.app.data.remote.IniciarTandaDto
 import com.umbral.app.data.remote.ResponderTandaDto
+import com.umbral.app.data.remote.RondaHistorialDto
 import com.umbral.app.data.remote.UmbralApi
 import com.umbral.app.ui.common.contenedor
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -26,7 +31,8 @@ data class TandaUiState(
     val cursos: List<CursoTandaDto> = emptyList(),
     val tanda: EstadoTandaDto? = null,
     val error: String? = null,
-    val soluciones: Map<Long, String> = emptyMap(),
+    val historial: List<RondaHistorialDto> = emptyList(),
+    val mensaje: String? = null,
 )
 
 class TandaViewModel(
@@ -40,17 +46,17 @@ class TandaViewModel(
     fun cargar() = ejecutar {
         val activa = api.practicaActiva().practica
         val cursos = if (activa == null) api.cursosPractica() else emptyList()
-        _estado.update { it.copy(cursos = cursos, tanda = activa, soluciones = emptyMap()) }
+        _estado.update { it.copy(cursos = cursos, tanda = activa) }
     }
 
     fun iniciar(cursoId: Long, nivel: String) = ejecutar {
         val creada = api.iniciarTanda(IniciarTandaDto(cursoId, nivel))
-        _estado.update { it.copy(tanda = creada, soluciones = emptyMap()) }
+        _estado.update { it.copy(tanda = creada) }
     }
 
     fun cerrar(tandaId: Long) = ejecutar {
         api.cerrarTanda(tandaId)
-        _estado.update { it.copy(tanda = null, soluciones = emptyMap()) }
+        _estado.update { it.copy(tanda = null) }
         val cursos = api.cursosPractica()
         _estado.update { it.copy(cursos = cursos) }
     }
@@ -64,19 +70,24 @@ class TandaViewModel(
         }
     }
 
-    fun solucion(preguntaId: Long) = ejecutar {
-        val solucion = api.solucionTanda(preguntaId)
-        val texto = listOfNotNull(
-            "Respuesta: ${solucion.respuestaCorrecta}",
-            solucion.pasoAPaso,
-            solucion.explicacionErroresComunes,
-        ).joinToString("\n")
-        _estado.update { it.copy(soluciones = it.soluciones + (preguntaId to texto)) }
+    fun cargarHistorial() = ejecutar {
+        val historial = api.historialTandas()
+        _estado.update { it.copy(historial = historial) }
+    }
+
+    fun guardarPdf(id: Long, destino: Uri, resolver: ContentResolver) = ejecutar {
+        api.descargarSolucionario(id).use { respuesta ->
+            withContext(Dispatchers.IO) {
+                val salida = resolver.openOutputStream(destino) ?: throw IOException("No se pudo abrir el destino.")
+                salida.use { respuesta.byteStream().copyTo(it) }
+            }
+        }
+        _estado.update { it.copy(mensaje = "Solucionario guardado.") }
     }
 
     private fun ejecutar(operacion: suspend () -> Unit) {
         if (_estado.value.cargando) return
-        _estado.update { it.copy(cargando = true, error = null) }
+        _estado.update { it.copy(cargando = true, error = null, mensaje = null) }
         viewModelScope.launch {
             try {
                 operacion()

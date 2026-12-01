@@ -72,7 +72,7 @@ class UmbralRepositoryRemote(
     override suspend fun alumnosSeccion(): Result<List<AlumnoSeccion>> =
         llamar { api.alumnosSeccion().map { it.aDominio() } }
 
-    override suspend fun hijos(): Result<List<Hijo>> = llamar { api.hijos().map { it.aDominio() } }
+    override suspend fun hijos(): Result<List<Hijo>> = llamar { api.cuenta().hijos.map { it.aDominio() } }
 
     override suspend fun asistenciaHijo(hijoId: Int): Result<List<RegistroAsistencia>> =
         llamar { api.asistenciaHijo(hijoId).map { it.aDominio() } }

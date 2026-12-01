@@ -4,6 +4,8 @@ enum class Rol(val titulo: String) {
     ALUMNO("Alumno"),
     DOCENTE("Docente"),
     APODERADO("Apoderado"),
+    ADMIN("Administrador"),
+    COORDINADOR("Coordinador académico"),
 }
 
 data class Usuario(val id: Int, val nombre: String, val rol: Rol, val detalle: String)
