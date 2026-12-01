@@ -21,7 +21,7 @@ import com.umbral.app.R
 
 @Composable
 fun ImagenCampus(modifier: Modifier = Modifier, @DrawableRes foto: Int = R.drawable.inicio_estudio,
-                tono: Color = Color(0xFF101B3B)) {
+                tono: Color = Color(0xFF101B3B), intensidad: Float = 1f) {
     val movimiento = rememberInfiniteTransition(label = "Fotografía del Campus")
     val escala by movimiento.animateFloat(
         initialValue = 1f,
@@ -36,7 +36,7 @@ fun ImagenCampus(modifier: Modifier = Modifier, @DrawableRes foto: Int = R.drawa
             contentScale = ContentScale.Crop,
         )
         Box(Modifier.matchParentSize().background(Brush.horizontalGradient(
-            listOf(tono.copy(alpha = .91f), tono.copy(alpha = .37f)),
+            listOf(tono.copy(alpha = .91f * intensidad), tono.copy(alpha = .37f * intensidad)),
         )))
     }
 }

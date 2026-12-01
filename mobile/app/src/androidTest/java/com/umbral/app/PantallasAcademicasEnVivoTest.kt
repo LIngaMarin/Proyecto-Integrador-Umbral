@@ -21,6 +21,8 @@ import com.umbral.app.data.remote.UmbralApi
 import com.umbral.app.data.remote.aDominio
 import com.umbral.app.ui.alumno.CursosAlumnoScreen
 import com.umbral.app.ui.alumno.HorarioContenido
+import com.umbral.app.ui.alumno.TandaScreen
+import com.umbral.app.ui.alumno.TandaViewModel
 import com.umbral.app.ui.common.AsistenciaPorCurso
 import com.umbral.app.ui.theme.UmbralTheme
 import kotlinx.coroutines.runBlocking
@@ -34,15 +36,44 @@ import org.junit.runner.RunWith
 class PantallasAcademicasEnVivoTest {
     @get:Rule val compose = createComposeRule()
 
-    private fun autenticar(): UmbralApi {
+    private fun autenticar(cuenta: String = "diego.quispe"): UmbralApi {
         val args = InstrumentationRegistry.getArguments()
         val clave = args.getString("demo")
         assumeTrue("Requiere la academia local de demostración", clave != null)
         val servidor = args.getString("api") ?: BuildConfig.API_URL
         var token: String? = null
         val api = ApiUmbral.crear(servidor, { token }, false)
-        token = runBlocking { api.login(LoginRequest("diego.quispe@demo.umbral.pe", requireNotNull(clave))).token }
+        token = runBlocking { api.login(LoginRequest("$cuenta@demo.umbral.pe", requireNotNull(clave), "ANDROID")).token }
         return api
+    }
+
+    @Test
+    fun practicaAbreTarjetaEligeNivelEIniciaLaRonda() {
+        val api = autenticar("renzo.gutierrez")
+        assumeTrue("La cuenta de prueba debe estar sin una ronda activa", runBlocking { api.practicaActiva().practica == null })
+        val vm = TandaViewModel(api) {}
+        compose.setContent { UmbralTheme { TandaScreen(vm) } }
+        compose.waitUntil(20000) { compose.onAllNodesWithText("Biología").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Selecciona un curso").assertDoesNotExist()
+        compose.onNodeWithText("Biología").performClick()
+        compose.onNodeWithText("Nivel · Fácil").performScrollTo().performClick()
+        compose.onNodeWithText("Intermedio").performClick()
+        compose.onNodeWithText("Nivel · Intermedio").assertExists()
+        try {
+            compose.onNodeWithText("Iniciar práctica").performScrollTo().performClick()
+            compose.waitUntil(20000) {
+                compose.onAllNodesWithText("Pregunta 1 de 10").fetchSemanticsNodes().isNotEmpty()
+            }
+            val ronda = runBlocking { requireNotNull(api.practicaActiva().practica) }
+            assertEquals("Biología", ronda.curso)
+            assertEquals("INTERMEDIO", ronda.dificultad)
+        } finally {
+            runBlocking {
+                api.practicaActiva().practica?.takeIf {
+                    it.curso == "Biología" && it.dificultad == "INTERMEDIO" && it.respondidas == 0
+                }?.let { api.cerrarTanda(it.id) }
+            }
+        }
     }
 
     @Test

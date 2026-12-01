@@ -24,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,6 +42,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.os.SystemClock
+import com.umbral.app.ui.common.EstadoVacio
 import kotlinx.coroutines.delay
 import java.util.Locale
 
@@ -56,12 +58,41 @@ fun TandaScreen(vm: TandaViewModel, cursoInicial: Long? = null) {
     val pregunta = tanda?.pregunta
     var enExamen by remember { mutableStateOf(false) }
     var confirmarCierre by remember { mutableStateOf(false) }
-    var cursoId by remember(cursoInicial) { mutableStateOf(cursoInicial) }
     var nivel by remember { mutableStateOf(niveles.first()) }
     var respuesta by remember(pregunta?.id) { mutableStateOf<String?>(null) }
     val resolver = LocalContext.current.contentResolver
     val guardarPdf = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
         if (uri != null && tanda != null) vm.guardarPdf(tanda.id, uri, resolver)
+    }
+
+    if (tanda == null) {
+        CatalogoCursos(
+            cursos = estado.cursos,
+            titulo = "Prácticas",
+            subtitulo = "Abre un curso y elige un nivel para resolver 10 preguntas.",
+            etiqueta = "catalogo-practicas",
+            cursoInicial = cursoInicial,
+            cabecera = {
+                if (estado.cargando) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                estado.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                if (!estado.cargando && estado.error == null && estado.cursos.isEmpty()) {
+                    EstadoVacio("Sin cursos", "Aquí aparecerán tus cursos matriculados.")
+                }
+                TextButton(onClick = vm::cargar, enabled = !estado.cargando) {
+                    Text(if (estado.error == null) "Actualizar avance" else "Reintentar")
+                }
+            },
+        ) { curso ->
+            Selector("Nivel · ${nivel.second}", niveles.map { it.second }, !estado.cargando) {
+                nivel = niveles[it]
+            }
+            Button(
+                onClick = { enExamen = true; vm.iniciar(curso.id, nivel.first) },
+                enabled = !estado.cargando,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Iniciar práctica") }
+        }
+        return
     }
 
     Column(
@@ -74,20 +105,6 @@ fun TandaScreen(vm: TandaViewModel, cursoInicial: Long? = null) {
         estado.mensaje?.let { Text(it) }
 
         when {
-            tanda == null -> {
-                val curso = estado.cursos.find { it.id == cursoId }
-                Selector(curso?.nombre ?: "Selecciona un curso", estado.cursos.map { it.nombre },
-                    !estado.cargando) { cursoId = estado.cursos[it].id }
-                Selector(nivel.second, niveles.map { it.second }, !estado.cargando) { nivel = niveles[it] }
-                Button(
-                    onClick = { curso?.let { enExamen = true; vm.iniciar(it.id, nivel.first) } },
-                    enabled = curso != null && !estado.cargando,
-                ) { Text("Iniciar práctica") }
-                OutlinedButton(onClick = vm::cargar, enabled = !estado.cargando) { Text("Actualizar avance") }
-                if (estado.error != null && estado.cursos.isEmpty()) {
-                    OutlinedButton(onClick = vm::cargar, enabled = !estado.cargando) { Text("Reintentar") }
-                }
-            }
             pregunta != null && !enExamen -> {
                 Text("Práctica pendiente", style = MaterialTheme.typography.titleLarge)
                 Text("${tanda.curso} · ${tanda.respondidas} de 10 respondidas")
@@ -202,8 +219,9 @@ fun GraficoRonda(correctas: Int, total: Int) {
 @Composable
 private fun Selector(etiqueta: String, opciones: List<String>, habilitado: Boolean, seleccionar: (Int) -> Unit) {
     var abierto by remember { mutableStateOf(false) }
-    androidx.compose.foundation.layout.Box {
-        OutlinedButton(onClick = { abierto = true }, enabled = habilitado && opciones.isNotEmpty()) {
+    Box(Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = { abierto = true }, enabled = habilitado && opciones.isNotEmpty(),
+            modifier = Modifier.fillMaxWidth()) {
             Text(etiqueta)
         }
         DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
