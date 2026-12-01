@@ -1,0 +1,2 @@
+# Netlify: reenvia /api del campus a la API de Spring en Render (misma ruta, sin CORS)
+/api/*  https://umbral-campus-api.onrender.com/api/:splat  200
