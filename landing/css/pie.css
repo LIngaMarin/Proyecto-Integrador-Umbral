@@ -1,0 +1,39 @@
+.pie {
+  padding-block: clamp(56px, 8vw, 100px) 36px;
+}
+
+.pie-rejilla {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 32px;
+}
+
+.pie .eslogan {
+  max-width: 14ch;
+  font-family: var(--display);
+  font-size: clamp(2rem, 5vw, 3.6rem);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+}
+
+.pie-datos {
+  color: var(--suave-oscuro);
+  font-size: 0.95rem;
+  line-height: 1.7;
+}
+
+.pie-datos .marca {
+  margin-bottom: 14px;
+  color: #fff;
+}
+
+.pie-linea {
+  margin-top: clamp(40px, 6vw, 72px);
+  padding-top: 20px;
+  color: var(--suave-oscuro);
+  font-size: 0.88rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+}

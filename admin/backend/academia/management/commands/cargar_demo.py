@@ -16,6 +16,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
+from academia.horarios import HorarioSerializer
 from academia.models import (
     Academia, Apoderado, Asistencia, Aula, Ciclo, ConfiguracionIA, Curso, ErrorTema, Festivo,
     Horario, Marca, Matricula, Perfil, Resultado, Seccion, Sede, Simulacro, Tema,
@@ -25,6 +26,8 @@ from academia.models import (
 User = get_user_model()
 
 DOMINIO = 'demo.umbral.pe'
+ACADEMIA_DEMO = 'Academia Preuniversitaria Umbral'
+CICLO_DEMO = 'Ciclo 2026-II'
 
 SEDES = [
     ('Sede Lima Centro', 'Av. Abancay 1250, Cercado de Lima', 'Tel. 01 555 0101',
@@ -48,6 +51,13 @@ CURSOS = [
      [('A', 'A-102', (1, 3), time(10, 15), time(12, 15)),
       ('B', 'B-202', (1, 3), time(17, 15), time(19, 15))]),
 ]
+
+# Refuerzos de la sección A. La sección B conserva sus propios horarios.
+HORARIOS_TARDE = (
+    ('Física', Horario.Dia.MARTES, time(16, 20), time(17, 40)),
+    ('Química', Horario.Dia.MIERCOLES, time(18), time(19, 20)),
+    ('Matemática', Horario.Dia.VIERNES, time(16, 20), time(17, 40)),
+)
 
 ALUMNOS = [
     ('Diego', 'Quispe Mamani'), ('Valeria', 'Torres Rojas'),
@@ -102,13 +112,28 @@ def correo(nombre, apellido):
 class Command(BaseCommand):
     help = 'Carga una academia de demostración (idempotente).'
 
+    def add_arguments(self, parser):
+        parser.add_argument(
+            '--solo-horarios-tarde', action='store_true',
+            help='Agrega los refuerzos de la sección A a la academia demo existente.',
+        )
+
     @transaction.atomic
     def handle(self, *args, **opciones):
+        if opciones['solo_horarios_tarde']:
+            try:
+                ciclo = Ciclo.objects.get(academia__nombre=ACADEMIA_DEMO, nombre=CICLO_DEMO)
+            except (Ciclo.DoesNotExist, Ciclo.MultipleObjectsReturned) as error:
+                raise CommandError('Se necesita un único ciclo de la academia de demostración.') from error
+            creados = self._horarios_tarde(ciclo)
+            self.stdout.write(self.style.SUCCESS(f'Clases de tarde agregadas: {creados}.'))
+            return
+
         self.cuentas = []
         self.clave = getenv('UMBRAL_DEMO_PASSWORD')
         academia = (
             Academia.objects.filter(activa=True).order_by('id').first()
-            or Academia.objects.create(nombre='Academia Preuniversitaria Umbral')
+            or Academia.objects.create(nombre=ACADEMIA_DEMO)
         )
 
         sedes = {}
@@ -130,7 +155,7 @@ class Command(BaseCommand):
         self._usuario('Coordinador', 'Demo', Perfil.Rol.COORDINADOR, sede_centro)
 
         ciclo, _ = Ciclo.objects.get_or_create(
-            academia=academia, nombre='Ciclo 2026-II',
+            academia=academia, nombre=CICLO_DEMO,
             defaults={'fecha_inicio': date(2026, 8, 17), 'fecha_fin': date(2026, 12, 18)},
         )
 
@@ -162,6 +187,9 @@ class Command(BaseCommand):
                         dia_semana=dia, hora_inicio=inicio,
                         defaults={'hora_fin': fin},
                     )
+
+        if academia.nombre == ACADEMIA_DEMO:
+            self._horarios_tarde(ciclo)
 
         # Los 6 primeros alumnos van a la sección A de todos los cursos y el resto a la B.
         matriculas = {}
@@ -219,6 +247,28 @@ class Command(BaseCommand):
                 UsoIA.objects.bulk_create([UsoIA(docente=docente) for _ in range(usos)])
 
         self._resumen(academia)
+
+    def _horarios_tarde(self, ciclo):
+        creados = 0
+        for curso, dia, inicio, fin in HORARIOS_TARDE:
+            bloques = Horario.objects.filter(
+                seccion__curso__ciclo=ciclo, seccion__curso__nombre=curso,
+                seccion__nombre='A', activa=True,
+            )
+            if bloques.filter(dia_semana=dia, hora_inicio=inicio, hora_fin=fin).exists():
+                continue
+            base = bloques.order_by('dia_semana', 'hora_inicio', 'id').first()
+            if base is None:
+                raise CommandError(f'Falta un horario base para {curso}, sección A.')
+            formulario = HorarioSerializer(data={
+                'seccion': base.seccion_id, 'docente': base.docente_id, 'aula': base.aula_id,
+                'dia_semana': dia, 'hora_inicio': inicio, 'hora_fin': fin, 'activa': True,
+            })
+            if not formulario.is_valid():
+                raise CommandError(f'{curso}, sección A: {formulario.errors}')
+            formulario.save()
+            creados += 1
+        return creados
 
     def _errores_por_tema(self, curso, resultado, puntaje):
         """Reparte los puntos perdidos entre los temas, con más peso en los primeros."""
