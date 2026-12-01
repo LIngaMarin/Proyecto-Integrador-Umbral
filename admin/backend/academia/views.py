@@ -1,6 +1,7 @@
-from rest_framework import status, viewsets
+from rest_framework import permissions, status, viewsets
 from rest_framework.response import Response
 
+from .auth import EsAdminOCoordinador, EsAdministrador
 from .models import Aula, Ciclo, Curso, Sede
 from .serializers import (
     AulaSerializer,
@@ -8,6 +9,17 @@ from .serializers import (
     CursoSerializer,
     SedeSerializer,
 )
+
+
+class PermisosInfraestructuraMixin:
+    """HU 1 y 2: leer sedes, aulas, ciclos y cursos lo hacen el administrador y el coordinador
+    (los necesitan para armar horarios y matrículas); crear, editar y desactivar es solo del
+    administrador. Es el mismo criterio de AcademiaViewSet y FestivoViewSet."""
+
+    def get_permissions(self):
+        if self.request.method in permissions.SAFE_METHODS:
+            return [EsAdminOCoordinador()]
+        return [EsAdministrador()]
 
 
 class DesactivarMixin:
@@ -32,21 +44,21 @@ class FiltroPorPadreMixin:
         return queryset
 
 
-class SedeViewSet(DesactivarMixin, FiltroPorPadreMixin, viewsets.ModelViewSet):
+class SedeViewSet(PermisosInfraestructuraMixin, DesactivarMixin, FiltroPorPadreMixin, viewsets.ModelViewSet):
     queryset = Sede.objects.all().order_by('id')
     serializer_class = SedeSerializer
     parametro_filtro = 'academia'
     campo_filtro = 'academia_id'
 
 
-class AulaViewSet(DesactivarMixin, FiltroPorPadreMixin, viewsets.ModelViewSet):
+class AulaViewSet(PermisosInfraestructuraMixin, DesactivarMixin, FiltroPorPadreMixin, viewsets.ModelViewSet):
     queryset = Aula.objects.all().order_by('id')
     serializer_class = AulaSerializer
     parametro_filtro = 'sede'
     campo_filtro = 'sede_id'
 
 
-class CicloViewSet(DesactivarMixin, FiltroPorPadreMixin, viewsets.ModelViewSet):
+class CicloViewSet(PermisosInfraestructuraMixin, DesactivarMixin, FiltroPorPadreMixin, viewsets.ModelViewSet):
     queryset = Ciclo.objects.all().order_by('id')
     serializer_class = CicloSerializer
     campo_estado = 'activo'
@@ -54,7 +66,7 @@ class CicloViewSet(DesactivarMixin, FiltroPorPadreMixin, viewsets.ModelViewSet):
     campo_filtro = 'academia_id'
 
 
-class CursoViewSet(DesactivarMixin, FiltroPorPadreMixin, viewsets.ModelViewSet):
+class CursoViewSet(PermisosInfraestructuraMixin, DesactivarMixin, FiltroPorPadreMixin, viewsets.ModelViewSet):
     queryset = Curso.objects.all().order_by('id')
     serializer_class = CursoSerializer
     campo_estado = 'activo'

@@ -140,6 +140,11 @@ REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework_simplejwt.authentication.JWTAuthentication',
     ),
+    # Seguro por defecto: toda vista exige sesión. Las rutas públicas (logo, marca publicada,
+    # login) lo declaran explícitamente con AllowAny o permission_classes = ().
+    'DEFAULT_PERMISSION_CLASSES': (
+        'rest_framework.permissions.IsAuthenticated',
+    ),
 }
 
 from datetime import timedelta
