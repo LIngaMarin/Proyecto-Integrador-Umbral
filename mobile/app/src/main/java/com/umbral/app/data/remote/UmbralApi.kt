@@ -69,6 +69,9 @@ interface UmbralApi {
     @GET("api/apoderado/hijos/{id}/asistencia/clases")
     suspend fun asistenciaClasesHijo(@Path("id") id: Int): List<AsistenciaClaseDto>
 
+    @GET("api/apoderado/hijos/{id}/cursos")
+    suspend fun cursosHijo(@Path("id") id: Int): List<CursoTandaDto>
+
     @GET("api/docente/actividad-practicas")
     suspend fun actividadPracticas(@Query("semana") semana: String?): List<ActividadPracticaDto>
 

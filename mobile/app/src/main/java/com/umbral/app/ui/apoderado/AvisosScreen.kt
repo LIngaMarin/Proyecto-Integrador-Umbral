@@ -26,7 +26,6 @@ import com.umbral.app.ui.common.Encabezado
 import com.umbral.app.ui.common.Etiqueta
 import com.umbral.app.ui.common.EstadoVacio
 import com.umbral.app.ui.common.Tarjeta
-import com.umbral.app.ui.theme.Fondo
 import com.umbral.app.ui.theme.Luz
 import com.umbral.app.ui.theme.Tinta
 
@@ -35,7 +34,7 @@ fun AvisosScreen(modifier: Modifier = Modifier) {
     val vm: AvisosViewModel = viewModel(factory = AvisosViewModel.Factory)
     val estado by vm.estado.collectAsStateWithLifecycle()
 
-    Column(modifier.fillMaxSize().background(Fondo)) {
+    Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Encabezado(
             "Avisos",
             if (estado.sinLeer > 0) "Tienes ${estado.sinLeer} sin leer" else "Todo al día",

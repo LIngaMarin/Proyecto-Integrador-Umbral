@@ -39,6 +39,7 @@ import com.umbral.app.domain.ResultadoSimulacro
 import com.umbral.app.R
 import com.umbral.app.UmbralApplication
 import com.umbral.app.data.remote.AsistenciaClaseDto
+import com.umbral.app.data.remote.CursoTandaDto
 import com.umbral.app.ui.common.AsistenciaPorCurso
 import com.umbral.app.ui.common.ImagenCampus
 import com.umbral.app.ui.common.Etiqueta
@@ -112,7 +113,7 @@ fun MisHijosScreen(
                             valor = "${estado.porcentaje}%",
                             etiqueta = "de asistencia (presentes + tardanzas)",
                             modifier = Modifier.fillMaxWidth(),
-                            color = AcentoOscuro,
+                            color = MaterialTheme.colorScheme.tertiary,
                         )
                     }
                     item {
@@ -121,19 +122,19 @@ fun MisHijosScreen(
                                 valor = "${estado.presentes}",
                                 etiqueta = "Presentes",
                                 modifier = Modifier.weight(1f),
-                                color = AcentoOscuro,
+                                color = MaterialTheme.colorScheme.tertiary,
                             )
                             TarjetaDato(
                                 valor = "${estado.tardanzas}",
                                 etiqueta = "Tardanzas",
                                 modifier = Modifier.weight(1f),
-                                color = Tinta,
+                                color = MaterialTheme.colorScheme.onSurface,
                             )
                             TarjetaDato(
                                 valor = "${estado.faltas}",
                                 etiqueta = "Faltas",
                                 modifier = Modifier.weight(1f),
-                                color = ErrorRojo,
+                                color = MaterialTheme.colorScheme.error,
                             )
                         }
                     }
@@ -167,11 +168,13 @@ private fun AsistenciaHijo(hijoId: Int) {
     if (hijoId < 0) return
     val api = (LocalContext.current.applicationContext as UmbralApplication).container.api
     var registros by remember(hijoId) { mutableStateOf<List<AsistenciaClaseDto>?>(null) }
+    var cursos by remember(hijoId) { mutableStateOf<List<CursoTandaDto>>(emptyList()) }
     var error by remember(hijoId) { mutableStateOf(false) }
     var intento by remember(hijoId) { mutableIntStateOf(0) }
     LaunchedEffect(hijoId, intento) {
         error = false
         try {
+            cursos = api.cursosHijo(hijoId)
             registros = api.asistenciaClasesHijo(hijoId)
         } catch (excepcion: CancellationException) {
             throw excepcion
@@ -183,7 +186,7 @@ private fun AsistenciaHijo(hijoId: Int) {
     when {
         error -> ErrorConReintento("No se pudo consultar la asistencia por clase.", onReintentar = { intento++ })
         clases == null -> Text("Cargando asistencia por clase…")
-        else -> AsistenciaPorCurso(clases)
+        else -> AsistenciaPorCurso(cursos, clases)
     }
 }
 

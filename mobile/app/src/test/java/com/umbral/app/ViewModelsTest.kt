@@ -71,12 +71,24 @@ class ViewModelsTest {
     fun loginCorrectoGuardaLaSesion() = runTest {
         val sesion = SesionEnMemoria()
         val vm = LoginViewModel(DemoRepository(retardoMs = 0), sesion, CUENTAS_DEMO)
+        vm.cambiarCorreo("camila@umbral.pe")
+        vm.cambiarClave(CLAVE_DEMO)
+        vm.ingresar()
+        advanceUntilIdle()
+        assertEquals(Rol.ALUMNO, sesion.actual?.usuario?.rol)
+        assertNull(vm.estado.value.error)
+    }
+
+    @Test
+    fun apoderadoNoPuedeGuardarSesionEnAndroid() = runTest {
+        val sesion = SesionEnMemoria()
+        val vm = LoginViewModel(DemoRepository(retardoMs = 0), sesion, emptyList())
         vm.cambiarCorreo("rosa@umbral.pe")
         vm.cambiarClave(CLAVE_DEMO)
         vm.ingresar()
         advanceUntilIdle()
-        assertEquals(Rol.APODERADO, sesion.actual?.usuario?.rol)
-        assertNull(vm.estado.value.error)
+        assertNull(sesion.actual)
+        assertEquals("El acceso en Android está disponible para alumnos y docentes.", vm.estado.value.error)
     }
 
     @Test

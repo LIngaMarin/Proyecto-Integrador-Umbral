@@ -3,9 +3,13 @@ package com.umbral.app.ui.alumno
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -18,6 +22,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.lifecycle.viewModelScope
 import com.umbral.app.data.remote.AsistenciaClaseDto
+import com.umbral.app.data.remote.CursoTandaDto
 import com.umbral.app.data.remote.SimulacroAlumnoDto
 import com.umbral.app.data.remote.UmbralApi
 import com.umbral.app.ui.common.ErrorConReintento
@@ -47,6 +52,7 @@ data class AgendaAlumnoUi(
     val cargando: Boolean = true,
     val simulacros: List<SimulacroAlumnoDto> = emptyList(),
     val asistencias: List<AsistenciaClaseDto> = emptyList(),
+    val cursos: List<CursoTandaDto> = emptyList(),
     val error: String? = null,
 )
 
@@ -62,7 +68,10 @@ class AgendaAlumnoViewModel(private val api: UmbralApi, private val cerrarSesion
             try {
                 val limite = Calendar.getInstance(zonaLima).apply { add(Calendar.DAY_OF_MONTH, 30) }
                 val hasta = formatoFecha("yyyy-MM-dd").format(limite.time)
-                _estado.value = AgendaAlumnoUi(false, api.simulacrosAlumno(hasta), api.asistenciaClases())
+                _estado.value = AgendaAlumnoUi(
+                    cargando = false, simulacros = api.simulacrosAlumno(hasta),
+                    asistencias = api.asistenciaClases(), cursos = api.cursosPractica(),
+                )
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
@@ -96,15 +105,22 @@ fun AgendaAlumnoScreen() {
             estado.cargando -> item { CircularProgressIndicator() }
             error != null -> item { ErrorConReintento(error, onReintentar = vm::cargar) }
             else -> {
+                item { AsistenciaPorCurso(estado.cursos, estado.asistencias) }
                 item { TituloSeccion("Próximos simulacros") }
                 if (estado.simulacros.isEmpty()) item { Text("No hay simulacros programados.") }
-                items(estado.simulacros, key = { "simulacro-${it.id}" }) { evento ->
+                items(estado.simulacros.groupBy { it.fecha }.entries.toList(), key = { it.key }) { (fecha, eventos) ->
                     Tarjeta {
-                        Text(fechaLegible(evento.fecha))
-                        Text(evento.nombre)
+                        Surface(shape = MaterialTheme.shapes.medium,
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer) {
+                            Text(fechaLegible(fecha), Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                style = MaterialTheme.typography.labelLarge)
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            for (evento in eventos) Text(evento.nombre, style = MaterialTheme.typography.bodyMedium)
+                        }
                     }
                 }
-                item { AsistenciaPorCurso(estado.asistencias) }
             }
         }
     }

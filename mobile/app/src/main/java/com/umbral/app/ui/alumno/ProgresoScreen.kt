@@ -26,9 +26,6 @@ import com.umbral.app.ui.common.EstadoVacio
 import com.umbral.app.ui.common.Tarjeta
 import com.umbral.app.ui.common.TituloSeccion
 import com.umbral.app.ui.theme.Acento
-import com.umbral.app.ui.theme.ErrorRojo
-import com.umbral.app.ui.theme.Tinta
-import com.umbral.app.ui.theme.TextoSuave
 
 private val margenH = Modifier.padding(horizontal = 16.dp)
 
@@ -79,7 +76,7 @@ fun ProgresoScreen() {
                 BarraProgreso(
                     etiqueta = tema.tema,
                     fraccion = tema.aciertoPct / 100f,
-                    color = ErrorRojo,
+                    color = MaterialTheme.colorScheme.error,
                 )
             }
         }
@@ -96,12 +93,12 @@ fun ProgresoScreen() {
                     BarraProgreso(
                         etiqueta = "Promedio de tu sección",
                         fraccion = comp.promedioSeccion / 100f,
-                        color = Tinta,
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
                         "El promedio de tu sección es anónimo.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = TextoSuave,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }

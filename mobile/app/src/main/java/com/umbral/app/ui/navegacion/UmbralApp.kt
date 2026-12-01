@@ -1,14 +1,11 @@
 package com.umbral.app.ui.navegacion
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -24,10 +21,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.umbral.app.domain.Rol
 import com.umbral.app.ui.alumno.AlumnoRoot
-import com.umbral.app.ui.apoderado.ApoderadoRoot
 import com.umbral.app.ui.common.PantallaCarga
-import com.umbral.app.ui.common.CuentaScreen
-import com.umbral.app.ui.common.Encabezado
 import com.umbral.app.ui.docente.DocenteRoot
 import com.umbral.app.ui.login.LoginScreen
 import com.umbral.app.ui.theme.Tinta
@@ -37,15 +31,12 @@ sealed class Ruta(val ruta: String) {
     data object Login : Ruta("login")
     data object Alumno : Ruta("alumno")
     data object Docente : Ruta("docente")
-    data object Apoderado : Ruta("apoderado")
-    data object Gestion : Ruta("gestion")
 }
 
 private fun rutaDe(rol: Rol): String = when (rol) {
     Rol.ALUMNO -> Ruta.Alumno.ruta
     Rol.DOCENTE -> Ruta.Docente.ruta
-    Rol.APODERADO -> Ruta.Apoderado.ruta
-    Rol.ADMIN, Rol.COORDINADOR -> Ruta.Gestion.ruta
+    Rol.APODERADO, Rol.ADMIN, Rol.COORDINADOR -> Ruta.Login.ruta
 }
 
 private fun rutaPara(estado: EstadoSesion): String =
@@ -72,18 +63,6 @@ fun UmbralApp(sesionVm: SesionViewModel = viewModel(factory = SesionViewModel.Fa
         }
         composable(Ruta.Docente.ruta) {
             (estado as? EstadoSesion.ConSesion)?.let { DocenteRoot(it.usuario, onSalir = sesionVm::cerrarSesion) }
-        }
-        composable(Ruta.Apoderado.ruta) {
-            (estado as? EstadoSesion.ConSesion)?.let { ApoderadoRoot(it.usuario, onSalir = sesionVm::cerrarSesion) }
-        }
-        composable(Ruta.Gestion.ruta) {
-            (estado as? EstadoSesion.ConSesion)?.let { sesion ->
-                Column(Modifier.fillMaxSize()) {
-                    Encabezado(sesion.usuario.rol.titulo, sesion.usuario.nombre)
-                    TextButton(onClick = sesionVm::cerrarSesion) { Text("Cerrar sesión") }
-                    CuentaScreen(onVolver = null)
-                }
-            }
         }
     }
 

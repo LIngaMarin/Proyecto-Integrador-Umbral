@@ -2,7 +2,8 @@ package com.umbral.app.data.remote
 
 import kotlinx.serialization.Serializable
 
-@Serializable data class CursoTandaDto(val id: Long, val nombre: String)
+@Serializable data class SeccionCursoDto(val nombre: String, val docentes: List<String>)
+@Serializable data class CursoTandaDto(val id: Long, val nombre: String, val secciones: List<SeccionCursoDto> = emptyList())
 @Serializable data class RondaHistorialDto(
     val id: Long, val curso: String, val dificultad: String, val fecha: String, val correctas: Int, val total: Int,
 )

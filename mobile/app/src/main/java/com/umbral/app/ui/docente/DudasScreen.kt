@@ -34,7 +34,6 @@ import com.umbral.app.ui.common.Etiqueta
 import com.umbral.app.ui.common.EstadoVacio
 import com.umbral.app.ui.common.Tarjeta
 import com.umbral.app.ui.theme.AcentoOscuro
-import com.umbral.app.ui.theme.Fondo
 import com.umbral.app.ui.theme.Luz
 import com.umbral.app.ui.theme.Tinta
 
@@ -44,7 +43,7 @@ fun DudasScreen(modifier: Modifier = Modifier) {
     val estado by vm.estado.collectAsStateWithLifecycle()
     val visibles = estado.visibles
 
-    Column(modifier.fillMaxSize().background(Fondo)) {
+    Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Encabezado("Dudas", "Responde las dudas de tus alumnos")
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),

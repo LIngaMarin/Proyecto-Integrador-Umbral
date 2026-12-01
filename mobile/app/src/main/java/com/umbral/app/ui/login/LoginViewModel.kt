@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.umbral.app.domain.CuentaDemo
+import com.umbral.app.domain.ErrorUmbral
+import com.umbral.app.domain.Rol
 import com.umbral.app.domain.SesionRepository
 import com.umbral.app.domain.UmbralRepository
 import com.umbral.app.ui.common.contenedor
@@ -14,6 +16,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+internal fun Rol.puedeEntrarAndroid() = this == Rol.ALUMNO || this == Rol.DOCENTE
 
 data class LoginUiState(
     val correo: String = "",
@@ -51,12 +55,17 @@ class LoginViewModel(
             _estado.update { it.copy(cargando = true, error = null) }
             val resultado = repo.login(actual.correo.trim(), actual.clave)
             val nueva = resultado.getOrNull()
-            if (nueva != null) {
+            if (nueva != null && nueva.usuario.rol.puedeEntrarAndroid()) {
                 sesion.guardar(nueva)
                 _estado.update { it.copy(cargando = false, clave = "") }
             } else {
-                val fallo = resultado.exceptionOrNull() ?: IllegalStateException()
-                _estado.update { it.copy(cargando = false, error = mensajeDe(fallo)) }
+                val fallo = resultado.exceptionOrNull()
+                val error = if (fallo == null || (fallo is ErrorUmbral.Servidor && fallo.codigo == 403)) {
+                    "El acceso en Android está disponible para alumnos y docentes."
+                } else {
+                    mensajeDe(fallo)
+                }
+                _estado.update { it.copy(cargando = false, error = error) }
             }
         }
     }

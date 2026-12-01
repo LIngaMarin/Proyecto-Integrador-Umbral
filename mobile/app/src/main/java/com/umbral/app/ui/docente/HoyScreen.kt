@@ -26,7 +26,6 @@ import com.umbral.app.ui.common.Encabezado
 import com.umbral.app.ui.common.EstadoVacio
 import com.umbral.app.ui.common.Tarjeta
 import com.umbral.app.ui.common.TituloSeccion
-import com.umbral.app.ui.theme.Fondo
 
 private val nombresDia = listOf("", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo")
 
@@ -37,7 +36,7 @@ fun HoyScreen(
     val vm: HoyViewModel = viewModel(factory = HoyViewModel.Factory)
     val estado by vm.estado.collectAsStateWithLifecycle()
 
-    Column(modifier.fillMaxSize().background(Fondo)) {
+    Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.End) {
             onCuenta?.let { TextButton(onClick = it) { Text("Mi cuenta") } }
             TextButton(onClick = onSalir) { Text("Salir") }

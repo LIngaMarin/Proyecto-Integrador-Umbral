@@ -34,7 +34,7 @@ class UmbralRepositoryRemote(
 ) : UmbralRepository {
 
     override suspend fun login(correo: String, clave: String): Result<Sesion> =
-        llamar(esLogin = true) { api.login(LoginRequest(correo, clave)).aDominio() }
+        llamar(esLogin = true) { api.login(LoginRequest(correo, clave, canal = "ANDROID")).aDominio() }
 
     override suspend fun horarioSemanal(): Result<List<Clase>> =
         llamar { api.horario().map { it.aDominio() } }

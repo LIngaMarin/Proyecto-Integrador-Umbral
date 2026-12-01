@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -23,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.os.SystemClock
@@ -126,14 +129,17 @@ fun TandaScreen(vm: TandaViewModel, cursoInicial: Long? = null) {
                     modifier = Modifier.fillMaxWidth(),
                 )
                 pregunta.opciones.forEachIndexed { indice, opcion ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(
-                            selected = respuesta == opcion,
-                            onClick = { respuesta = opcion },
-                            enabled = !estado.cargando,
-                            modifier = Modifier.testTag("tanda-opcion-$indice"),
-                        )
-                        Text("${'A' + indice}. $opcion")
+                    val elegida = respuesta == opcion
+                    Surface(shape = MaterialTheme.shapes.medium,
+                        color = if (elegida) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = if (elegida) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant) {
+                        Row(Modifier.fillMaxWidth().testTag("tanda-opcion-$indice")
+                            .selectable(elegida, enabled = !estado.cargando, role = Role.RadioButton, onClick = { respuesta = opcion })
+                            .padding(12.dp), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            RadioButton(selected = elegida, onClick = null)
+                            Text("${'A' + indice}. $opcion")
+                        }
                     }
                 }
                 Button(

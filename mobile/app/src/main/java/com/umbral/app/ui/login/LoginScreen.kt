@@ -10,13 +10,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -78,25 +82,32 @@ fun LoginContenido(
             title = { Text("No pudimos iniciar sesión") }, text = { Text(error) },
             confirmButton = { TextButton(onClick = onCerrarError) { Text("Entendido") } })
     }
-    Column(
+    Box(
         Modifier
             .fillMaxSize()
             .background(Tinta)
             .statusBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp),
+            .navigationBarsPadding()
+            .imePadding(),
+        contentAlignment = Alignment.Center,
     ) {
+      Column(
+          Modifier.widthIn(max = 460.dp).fillMaxWidth()
+              .verticalScroll(rememberScrollState()).padding(22.dp),
+      ) {
         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))) {
             ImagenCampus(Modifier.matchParentSize())
             Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.size(14.dp).background(Luz, CircleShape))
                 Text("UMBRAL", style = MaterialTheme.typography.displaySmall, color = Color.White, fontWeight = FontWeight.Bold)
-                Text("Entra con tu cuenta académica", style = MaterialTheme.typography.bodyLarge, color = Color.White)
+                Text("Campus académico", style = MaterialTheme.typography.bodyLarge, color = Color.White)
             }
         }
         Spacer(Modifier.height(24.dp))
 
         Tarjeta {
+            Text("Ingresa a tu cuenta", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text("Acceso para alumnos y docentes.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             OutlinedTextField(
                 value = estado.correo,
                 onValueChange = onCorreo,
@@ -114,6 +125,7 @@ fun LoginContenido(
                 enabled = !estado.cargando,
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { if (estado.puedeIngresar) onIngresar() }),
                 modifier = Modifier.fillMaxWidth().testTag("campoClave"),
             )
             Button(
@@ -142,6 +154,7 @@ fun LoginContenido(
                 cuentasDemo.forEach { c -> TarjetaPerfil(c, habilitada = !estado.cargando) { onCuentaDemo(c) } }
             }
         }
+      }
     }
 }
 

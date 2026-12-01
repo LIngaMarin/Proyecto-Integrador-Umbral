@@ -25,7 +25,7 @@ import kotlinx.serialization.Serializable
 // Los nombres de las propiedades deben ser iguales a los del JSON del backend.
 // Los enums viajan como texto ("ALUMNO", "FACIL", "PRESENTE").
 
-@Serializable data class LoginRequest(val correo: String, val clave: String)
+@Serializable data class LoginRequest(val correo: String, val clave: String, val canal: String? = null)
 @Serializable data class UsuarioDto(val id: Int, val nombre: String, val rol: String, val detalle: String = "")
 @Serializable data class LoginResponse(val token: String, val usuario: UsuarioDto)
 

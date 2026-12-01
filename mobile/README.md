@@ -64,22 +64,23 @@ com.umbral.app/
 - **La sesión se guarda en DataStore** (token, rol y nombre). Por eso sobrevive a rotar la pantalla y a cerrar la app. Si hay sesión guardada, la app entra directo al rol.
 - **Al cerrar sesión**, o si el backend responde **401**, se borran la sesión y la caché, y se navega al login con `popUpTo(...) { inclusive = true }`. Los ViewModels del usuario anterior se destruyen.
 
-## Modo demo y API real
+## Conexión con el Campus y MariaDB
 
-En `app/build.gradle.kts`:
+Android usa las cuentas del Campus y la API de Spring Boot. Django administra las
+cuentas, cursos y matrículas en la misma base MariaDB `umbral` que usa Spring.
+Android admite los roles Alumno y Docente. Administración y Apoderado
+ingresan por el portal de Gestión y familias.
+Abre esta carpeta `mobile` en Android Studio y ejecuta la configuración `app`.
+El emulador conecta por defecto a `http://10.0.2.2:8080/`.
 
-```kotlin
-buildConfigField("String", "API_URL", "\"http://10.0.2.2:8080/\"") // 10.0.2.2 = tu PC desde el emulador
-buildConfigField("boolean", "USAR_DEMO", "true")                     // false = usa Spring Boot
+Si el emulador requiere redirección ADB en Windows, ejecuta desde esta carpeta:
+
+```powershell
+$adb = Join-Path $env:LOCALAPPDATA 'Android\Sdk\platform-tools\adb.exe'
+& $adb reverse tcp:18088 tcp:8080
+.\gradlew.bat :app:assembleDebug '-PumbralApiUrl=http://localhost:18088/'
+& $adb install -r 'app\build\outputs\apk\debug\app-debug.apk'
 ```
-
-Cuentas de la demo (clave `umbral123`), con botón de "entrar rápido" en el login:
-
-| Correo | Rol |
-|---|---|
-| camila@umbral.pe | Alumno |
-| marcos@umbral.pe | Docente |
-| rosa@umbral.pe | Apoderado |
 
 ## Contrato de la API (para el backend en Spring Boot)
 
@@ -89,10 +90,11 @@ Todas las rutas, salvo el login, reciben `Authorization: Bearer <token>`. **El b
 |---|---|---|---|
 | POST | `api/auth/login` | `{correo, clave}` | `{token, usuario:{id, nombre, rol, detalle}}`. 401 si la clave es incorrecta |
 | GET | `api/horario` | | `[{id, curso, seccion, aula, sede, dia, horaInicio, horaFin, docente}]`. El del alumno o el del docente, según el token |
-| GET | `api/practica/semana` | | `[{id, tema, enunciado, opciones[], correcta, solucionario[], dificultad}]` |
-| GET | `api/practica/temas` | | `["Fracciones", …]` |
-| GET | `api/practica/preguntas?tema=X` | | igual que semana |
-| POST | `api/practica/respuestas` | `{preguntaId, opcion, acerto}` | 200/201 |
+| GET | `api/alumno/tandas/cursos` | | Cursos matriculados, con sus secciones y docentes |
+| GET | `api/alumno/tandas/actual` | | Ronda activa y pregunta pendiente |
+| POST | `api/alumno/tandas` | `{cursoId, dificultad}` | Nueva ronda de diez preguntas |
+| POST | `api/alumno/tandas/{id}/respuestas` | `{preguntaId, respuesta}` | Siguiente pregunta o resultado final |
+| GET | `api/alumno/asistencia/clases` | | Fechas y presencia por clase cerrada |
 | GET | `api/practica/marcas` | | `[{preguntaId, dificultad, favorita}]` |
 | PUT | `api/practica/preguntas/{id}/dificultad` | `{dificultad}` | 200 |
 | PUT | `api/practica/preguntas/{id}/favorita` | `{favorita}` | 200 |
@@ -128,16 +130,12 @@ El backend también debe validar el **rol**. Por ejemplo, un apoderado solo pued
 
 ### Prácticas compartidas con el Campus
 
-En modo servidor (`USAR_DEMO=false`), la pestaña **Práctica** utiliza
-`/api/alumno/tandas` de la rama `web`. Inicia sesión con el mismo alumno que
-usas en el Campus y apunta ambos a la misma instancia de Spring Boot. El
-servidor elige diez preguntas nuevas, registra el avance y entrega el resultado.
+La pestaña **Práctica** utiliza `/api/alumno/tandas` de la API de Spring Boot.
+El servidor elige diez preguntas, guarda el avance y entrega el resultado al final.
 Si empiezas en el Campus, abrir Práctica en Android recupera la pregunta pendiente.
-El modo demo de Android sigue siendo local.
 
 ### Probar cuentas matriculadas en Administración
 
 La app usa Spring Boot por defecto. Con Spring Boot en la misma computadora
 que el emulador, `10.0.2.2:8080` apunta al servidor local. La cuenta creada
 en Administración usa la misma contraseña en Android y en el Campus web.
-La demo sin servidor es optativa mediante la propiedad Gradle `umbralDemo=true`.

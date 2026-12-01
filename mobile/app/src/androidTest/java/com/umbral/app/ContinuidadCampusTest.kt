@@ -17,6 +17,7 @@ import com.umbral.app.ui.theme.UmbralTheme
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assume.assumeTrue
+import retrofit2.HttpException
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -26,7 +27,7 @@ class ContinuidadCampusTest {
     @get:Rule val compose = createComposeRule()
 
     @Test
-    fun cincoRolesYContinuacionEnLaApp() {
+    fun rolesPermitidosYContinuacionEnLaApp() {
         val args = InstrumentationRegistry.getArguments()
         val clave = args.getString("demo")
         assumeTrue("Prueba de integración con Spring y el Campus levantados", clave != null)
@@ -35,13 +36,15 @@ class ContinuidadCampusTest {
         var token: String? = null
         val api = ApiUmbral.crear(BuildConfig.API_URL, { token }, false)
         val pregunta = runBlocking {
-            for ((cuenta, rol) in listOf(
-                "administrador.demo" to Rol.ADMIN, "coordinador.demo" to Rol.COORDINADOR,
-                "carlos.ramirez" to Rol.DOCENTE, "rosa.mamani" to Rol.APODERADO,
-                "renzo.gutierrez" to Rol.ALUMNO,
-            )) {
+            for (cuenta in listOf("administrador.demo", "coordinador.demo", "rosa.mamani")) {
+                val rechazo = runCatching {
+                    api.login(LoginRequest("$cuenta@demo.umbral.pe", requireNotNull(clave), "ANDROID"))
+                }.exceptionOrNull()
+                assertEquals(403, (rechazo as? HttpException)?.code())
+            }
+            for ((cuenta, rol) in listOf("carlos.ramirez" to Rol.DOCENTE, "renzo.gutierrez" to Rol.ALUMNO)) {
                 val correo = "$cuenta@demo.umbral.pe"
-                val login = api.login(LoginRequest(correo, requireNotNull(clave)))
+                val login = api.login(LoginRequest(correo, requireNotNull(clave), "ANDROID"))
                 assertEquals(rol, login.usuario.aDominio().rol)
                 token = login.token
                 assertEquals(correo, api.cuenta().email)
@@ -62,5 +65,11 @@ class ContinuidadCampusTest {
         compose.onNodeWithTag("tanda-opcion-0").performClick()
         compose.onNodeWithText("Guardar y avanzar").performClick()
         compose.waitUntil(15000) { compose.onAllNodesWithText("Pregunta 3 de 10").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Respuesta correcta", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Descargar solucionario PDF").assertDoesNotExist()
+        val activa = runBlocking { requireNotNull(api.practicaActiva().practica) }
+        assertEquals(null, activa.correctas)
+        assertEquals(emptyList<Any>(), activa.revision)
+        assertEquals(emptyList<Any>(), activa.errores)
     }
 }

@@ -27,7 +27,6 @@ import com.umbral.app.domain.SimulacroProgramado
 import com.umbral.app.ui.common.Encabezado
 import com.umbral.app.ui.common.EstadoVacio
 import com.umbral.app.ui.common.Tarjeta
-import com.umbral.app.ui.theme.Fondo
 import com.umbral.app.ui.theme.Primario
 
 @Composable
@@ -46,7 +45,7 @@ fun SimulacrosScreen(
 
     val hijo = hijos.firstOrNull { it.id == hijoId }
 
-    Column(modifier.fillMaxSize().background(Fondo)) {
+    Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Encabezado("Simulacros", hijo?.let { "Agenda de ${it.nombre}" } ?: "Elige un hijo")
         SelectorHijos(
             hijos = hijos,

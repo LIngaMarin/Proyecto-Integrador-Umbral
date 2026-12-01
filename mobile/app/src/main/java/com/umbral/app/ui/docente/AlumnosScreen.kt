@@ -30,7 +30,6 @@ import com.umbral.app.ui.common.EstadoVacio
 import com.umbral.app.ui.common.Tarjeta
 import com.umbral.app.ui.theme.AcentoOscuro
 import com.umbral.app.ui.theme.ErrorRojo
-import com.umbral.app.ui.theme.Fondo
 import com.umbral.app.ui.theme.Luz
 import com.umbral.app.ui.theme.Tinta
 
@@ -40,7 +39,7 @@ fun AlumnosScreen(modifier: Modifier = Modifier) {
     val estado by vm.estado.collectAsStateWithLifecycle()
     val visibles = estado.visibles
 
-    Column(modifier.fillMaxSize().background(Fondo)) {
+    Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Encabezado("Alumnos", "${estado.todos.size} alumnos en tus secciones")
         OutlinedTextField(
             value = estado.busqueda,

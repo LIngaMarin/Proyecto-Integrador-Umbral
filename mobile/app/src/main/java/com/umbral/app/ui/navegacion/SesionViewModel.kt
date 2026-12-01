@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.umbral.app.domain.SesionRepository
 import com.umbral.app.domain.Usuario
 import com.umbral.app.ui.common.contenedor
+import com.umbral.app.ui.login.puedeEntrarAndroid
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -30,7 +31,10 @@ class SesionViewModel(
 ) : ViewModel() {
 
     val estado: StateFlow<EstadoSesion> = sesion.sesion
-        .map { s -> if (s == null) EstadoSesion.SinSesion else EstadoSesion.ConSesion(s.usuario) }
+        .map { s ->
+            if (s != null && s.usuario.rol.puedeEntrarAndroid()) EstadoSesion.ConSesion(s.usuario)
+            else EstadoSesion.SinSesion
+        }
         .stateIn(viewModelScope, SharingStarted.Eagerly, EstadoSesion.Leyendo)
 
     fun cerrarSesion() {
