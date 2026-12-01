@@ -4,14 +4,25 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -22,8 +33,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.umbral.app.data.local.AlumnoSeccionEntity
@@ -36,7 +49,9 @@ import com.umbral.app.data.repository.SimulacroRepository
 import com.umbral.app.model.Asistencia
 import com.umbral.app.model.Pregunta
 import com.umbral.app.ui.screens.attendance.AsistenciaQrScreen
-import com.umbral.app.ui.screens.practice.ExplicacionIaScreen
+import com.umbral.app.ui.screens.auth.LoginScreen
+import com.umbral.app.ui.screens.auth.UserSession
+import com.umbral.app.ui.screens.practice.InteractiveExplicacionIaContainer
 import com.umbral.app.ui.screens.practice.PracticaSemanalScreen
 import com.umbral.app.ui.screens.practice.PraticaTemasScreen
 import com.umbral.app.ui.screens.practice.ResolverSimulacroContainer
@@ -53,12 +68,12 @@ enum class ScreenOption(val title: String) {
     PRACTICA_SEMANAL("Práctica Semanal"),
     PRATICA_TEMAS("Práctica por Temas"),
     RESOLVER_SIMULACRO("Simulacro"),
-    EXPLICACION_IA("Explicación IA"),
+    EXPLICACION_IA("Tutor IA"),
     PROGRESO_SEMANAL("Progreso"),
     TEMAS_DEBILES("Temas Débiles"),
     COMPARATIVO_ANONIMO("Comparativo Anónimo"),
     ASISTENCIA_QR("Asistencia QR"),
-    HORARIO_DOCENTE("Horario Docente"),
+    HORARIO_DOCENTE("Horario"),
     LISTA_ALUMNOS("Lista Alumnos")
 }
 
@@ -70,32 +85,93 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             UmbralTheme {
-                MainAppScreen()
+                MainInteractiveApp()
             }
         }
     }
 }
 
+@Composable
+fun MainInteractiveApp() {
+    var userSession by remember { mutableStateOf<UserSession?>(null) }
+
+    if (userSession == null) {
+        LoginScreen(
+            onLoginSuccess = { session ->
+                userSession = session
+            }
+        )
+    } else {
+        InteractiveAppScreen(
+            session = userSession!!,
+            onLogout = { userSession = null }
+        )
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainAppScreen() {
+fun InteractiveAppScreen(
+    session: UserSession,
+    onLogout: () -> Unit
+) {
     var selectedScreen by remember { mutableStateOf(ScreenOption.PRACTICA_SEMANAL) }
+    var temaSeleccionadoFiltro by remember { mutableStateOf<String?>(null) }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
             Column {
                 TopAppBar(
-                    title = { Text("Umbral - Navegación de Pantallas") },
+                    title = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text(
+                                        text = session.nombre.take(1).uppercase(),
+                                        color = MaterialTheme.colorScheme.onPrimary,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column {
+                                Text(
+                                    text = session.nombre,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = "Rol: ${session.rol.label} • Umbral",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            }
+                        }
+                    },
+                    actions = {
+                        IconButton(onClick = onLogout) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ExitToApp,
+                                contentDescription = "Cerrar Sesión",
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
+                    },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = MaterialTheme.colorScheme.primaryContainer,
                         titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                 )
+
                 PrimaryScrollableTabRow(
                     selectedTabIndex = selectedScreen.ordinal,
                     modifier = Modifier.fillMaxWidth(),
-                    edgePadding = 16.dp
+                    edgePadding = 12.dp
                 ) {
                     ScreenOption.entries.forEach { screen ->
                         Tab(
@@ -112,18 +188,30 @@ fun MainAppScreen() {
 
         when (selectedScreen) {
             ScreenOption.PRACTICA_SEMANAL -> {
+                val preguntasFiltradas = if (temaSeleccionadoFiltro != null) {
+                    preguntasEjemplo.filter { it.tema.contains(temaSeleccionadoFiltro!!, ignoreCase = true) }
+                        .ifEmpty { preguntasEjemplo }
+                } else {
+                    preguntasEjemplo
+                }
+
                 PracticaSemanalScreen(
-                    preguntas = preguntasEjemplo,
+                    preguntas = preguntasFiltradas,
                     modifier = modifier
                 )
             }
+
             ScreenOption.PRATICA_TEMAS -> {
                 PraticaTemasScreen(
                     temas = temasEjemplo,
-                    onTemaSeleccionado = { },
+                    onTemaSeleccionado = { tema ->
+                        temaSeleccionadoFiltro = tema
+                        selectedScreen = ScreenOption.PRACTICA_SEMANAL
+                    },
                     modifier = modifier
                 )
             }
+
             ScreenOption.RESOLVER_SIMULACRO -> {
                 val context = LocalContext.current
                 val viewModel = remember {
@@ -147,43 +235,46 @@ fun MainAppScreen() {
                     modifier = modifier
                 )
             }
+
             ScreenOption.EXPLICACION_IA -> {
-                ExplicacionIaScreen(
-                    enunciadoEjercicio = "¿Cuál es la derivada de f(x) = x² + 3x?",
-                    respuestaAlumno = "2x",
-                    respuestaCorrecta = "2x + 3",
-                    explicacionTexto = "La derivada de x² es 2x y la derivada de 3x es 3. Por lo tanto, f'(x) = 2x + 3.",
-                    cargandoIa = false,
-                    onSolicitarExplicacion = { },
-                    onVolver = { },
+                InteractiveExplicacionIaContainer(
+                    onVolver = { selectedScreen = ScreenOption.PRACTICA_SEMANAL },
                     modifier = modifier
                 )
             }
+
             ScreenOption.PROGRESO_SEMANAL -> {
                 ProgresoSemanalScreen(
                     listaProgreso = progresoEjemplo,
                     modifier = modifier
                 )
             }
+
             ScreenOption.TEMAS_DEBILES -> {
                 TemasDebilesScreen(
                     temasDebiles = temasDebilesEjemplo,
-                    onPracticarTema = { selectedScreen = ScreenOption.PRATICA_TEMAS },
+                    onPracticarTema = { tema ->
+                        temaSeleccionadoFiltro = tema
+                        selectedScreen = ScreenOption.PRATICA_TEMAS
+                    },
                     modifier = modifier
                 )
             }
+
             ScreenOption.COMPARATIVO_ANONIMO -> {
                 ComparativoAnonimoScreen(
                     datosComparativos = comparativoEjemplo,
                     modifier = modifier
                 )
             }
+
             ScreenOption.ASISTENCIA_QR -> {
                 AsistenciaQrScreen(
                     asistencia = asistenciaEjemplo,
                     modifier = modifier
                 )
             }
+
             ScreenOption.HORARIO_DOCENTE -> {
                 HorarioDocenteScreen(
                     clasesHoy = horarioDocenteEjemplo,
@@ -191,6 +282,7 @@ fun MainAppScreen() {
                     modifier = modifier
                 )
             }
+
             ScreenOption.LISTA_ALUMNOS -> {
                 ListaAlumnosSeccionScreen(
                     alumnos = alumnosSeccionEjemplo,
@@ -202,28 +294,28 @@ fun MainAppScreen() {
     }
 }
 
-// Datos de prueba para previsualizar las pantallas
+// Datos de prueba interactivos
 private val preguntasEjemplo = listOf(
     Pregunta(
         id = 1,
-        enunciado = "¿Cuánto es 5 + 3?",
-        opciones = listOf("6", "8", "10", "12"),
+        enunciado = "Si 2x + 6 = 14, ¿cuál es el valor de x?",
+        opciones = listOf("3", "4", "5", "6"),
         respuestaCorrecta = 1,
-        tema = "Aritmética"
+        tema = "Álgebra - Ecuaciones"
     ),
     Pregunta(
         id = 2,
-        enunciado = "¿Cuál es el resultado de 4 × 6?",
-        opciones = listOf("10", "20", "24", "28"),
-        respuestaCorrecta = 2,
-        tema = "Multiplicación"
+        enunciado = "¿Cuál es la suma de los ángulos internos de un triángulo?",
+        opciones = listOf("90°", "180°", "270°", "360°"),
+        respuestaCorrecta = 1,
+        tema = "Geometría - Triángulos"
     ),
     Pregunta(
         id = 3,
-        enunciado = "¿Cuánto es 15 - 7?",
-        opciones = listOf("6", "7", "8", "9"),
-        respuestaCorrecta = 2,
-        tema = "Operaciones básicas"
+        enunciado = "¿Cuánto es sen(30°)?",
+        opciones = listOf("0.5", "1", "0.866", "0"),
+        respuestaCorrecta = 0,
+        tema = "Trigonometría - Razones"
     )
 )
 
@@ -292,8 +384,8 @@ private val alumnosSeccionEjemplo = listOf(
 
 @Preview(showBackground = true)
 @Composable
-fun MainAppScreenPreview() {
+fun MainInteractiveAppPreview() {
     UmbralTheme {
-        MainAppScreen()
+        MainInteractiveApp()
     }
 }
