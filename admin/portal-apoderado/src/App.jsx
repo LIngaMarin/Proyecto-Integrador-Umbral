@@ -1,33 +1,24 @@
 import { useEffect, useState } from 'react'
-import { api, CLAVES, cerrarSesionLocal } from './api'
-import { aplicarMarca } from './marca'
+import { api } from './api'
 import Asistencia from './components/Asistencia'
 import CalendarioSimulacros from './components/CalendarioSimulacros'
-import CambiarClave from './components/CambiarClave'
 import Contacto from './components/Contacto'
-import Login from './components/Login'
 import Notificaciones from './components/Notificaciones'
 import Reporte from './components/Reporte'
 import Resultados from './components/Resultados'
-import './App.css'
+import SeguimientoCampus from './components/SeguimientoCampus'
+import estilos from './App.css?inline'
 
 const primerNombre = (nombre) => (nombre || '').split(' ')[0]
 
 const SECCIONES = [
   { clave: 'inicio', etiqueta: 'Inicio' },
+  { clave: 'campus', etiqueta: 'Seguimiento académico' },
   { clave: 'notificaciones', etiqueta: 'Notificaciones' },
   { clave: 'reporte', etiqueta: 'Reporte' },
 ]
 
-export default function App() {
-  const [sesion, setSesion] = useState(() =>
-    localStorage.getItem(CLAVES.token)
-      ? {
-          nombre: localStorage.getItem(CLAVES.nombre),
-          cambiar: localStorage.getItem(CLAVES.cambiar) === '1',
-        }
-      : null,
-  )
+export default function Familias({ sesion, salir }) {
   const [academia, setAcademia] = useState(null)
   const [hijos, setHijos] = useState(null)
   const [elegido, setElegido] = useState(null)
@@ -36,63 +27,35 @@ export default function App() {
 
   useEffect(() => {
     api
-      .get('/marca/')
-      .then((r) => aplicarMarca(r.data))
-      .catch(() => {})
-    api
       .get('/logo/')
       .then((r) => setAcademia(r.data))
       .catch(() => {})
   }, [])
 
-  const entrado = !!sesion && !sesion.cambiar
   useEffect(() => {
-    if (!entrado) return
     api
       .get('/mis-hijos/')
       .then((r) => setHijos(r.data))
       .catch(() => setError('No se pudo cargar la información de tus hijos.'))
-  }, [entrado])
+  }, [])
 
   const hijo = hijos?.find((h) => h.id === elegido) ?? hijos?.[0] ?? null
 
-  const salir = () => {
-    cerrarSesionLocal()
-    setHijos(null)
-    setElegido(null)
-    setError('')
-    setVista('inicio')
-    setSesion(null)
-  }
-
-  if (!sesion) return <Login onLogin={setSesion} />
-
-  if (sesion.cambiar) {
-    return (
-      <CambiarClave
-        onListo={() => {
-          localStorage.removeItem(CLAVES.cambiar)
-          setSesion({ ...sesion, cambiar: false })
-        }}
-        onSalir={salir}
-      />
-    )
-  }
-
   return (
-    <>
+    <div className="portal-familias">
+      <style>{`@scope (.portal-familias) { ${estilos} }`}</style>
       <header className="cabecera">
         <div className="cabecera-marca">
           {academia?.logo && <img src={academia.logo} alt="" />}
           <div>
-            <strong>Umbral</strong>
+            <strong>UMBRAL · Familias</strong>
             {academia?.nombre && <span>{academia.nombre}</span>}
           </div>
         </div>
         <div className="cabecera-usuario">
           <span>{sesion.nombre}</span>
           <button type="button" className="secundario" onClick={salir}>
-            Salir
+            Cerrar sesión
           </button>
         </div>
       </header>
@@ -130,7 +93,7 @@ export default function App() {
         )}
         {vista === 'notificaciones' && <Notificaciones />}
         {vista === 'reporte' && hijos?.length > 0 && <Reporte hijos={hijos} />}
-        {vista === 'inicio' && hijo && (
+        {['inicio', 'campus'].includes(vista) && hijo && (
           <>
             {hijos.length > 1 && (
               <div className="hijos" role="tablist" aria-label="Tus hijos">
@@ -148,13 +111,15 @@ export default function App() {
                 ))}
               </div>
             )}
-            <Asistencia key={hijo.id} hijo={hijo} />
-            <Resultados key={`resultados-${hijo.id}`} hijo={hijo} />
-            <CalendarioSimulacros key={`calendario-${hijo.id}`} hijo={hijo} />
+            {vista === 'campus' ? <SeguimientoCampus key={hijo.id} hijo={hijo} /> : <>
+              <Asistencia key={hijo.id} hijo={hijo} />
+              <Resultados key={`resultados-${hijo.id}`} hijo={hijo} />
+              <CalendarioSimulacros key={`calendario-${hijo.id}`} hijo={hijo} />
+            </>}
           </>
         )}
         <Contacto />
       </main>
-    </>
+    </div>
   )
 }

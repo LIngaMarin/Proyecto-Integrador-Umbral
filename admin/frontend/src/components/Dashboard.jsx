@@ -9,7 +9,13 @@ const INDICADORES = [
   { clave: 'alumnos_matriculados', etiqueta: 'Alumnos matriculados' },
 ]
 
-export default function Dashboard() {
+const ACCESOS = [
+  ['usuarios', 'Usuarios', 'Registra y actualiza a docentes, alumnos y otros perfiles.'],
+  ['matriculas', 'Matrículas', 'Administra los cursos y secciones de tus alumnos.'],
+  ['horarios', 'Horarios', 'Organiza los bloques y la disponibilidad de aulas.'],
+]
+
+export default function Dashboard({ onAbrir, esAdministrador }) {
   const [datos, setDatos] = useState(null)
   const [error, setError] = useState('')
 
@@ -35,6 +41,14 @@ export default function Dashboard() {
             <span className="tarjeta-valor">{datos[i.clave]}</span>
             <span className="tarjeta-etiqueta">{i.etiqueta}</span>
           </div>
+        ))}
+      </div>
+      <h2 className="gestion-subtitulo">Accesos frecuentes</h2>
+      <div className="gestion-accesos">
+        {ACCESOS.filter(([clave]) => esAdministrador || clave !== 'usuarios').map(([clave, titulo, detalle]) => (
+          <button type="button" key={clave} onClick={() => onAbrir(clave)}>
+            <strong>{titulo} <span aria-hidden="true">↗</span></strong><span>{detalle}</span>
+          </button>
         ))}
       </div>
     </section>

@@ -1,4 +1,5 @@
 from datetime import time
+from os import getenv
 
 from django.contrib.auth import get_user_model
 from django.core.management.base import CommandError
@@ -117,17 +118,21 @@ def preparar_cursos_demo():
     if set(secciones_base) != {'A', 'B'} or any(s.aula_id is None for s in secciones_base.values()):
         raise CommandError('Faltan las aulas de los turnos de la academia demo.')
 
+    clave_demo = getenv('UMBRAL_DEMO_PASSWORD')
     for i, (nombre_curso, (nombre, apellido)) in enumerate(DOCENTES.items()):
         usuario, creado = get_user_model().objects.get_or_create(
             username=correo(nombre, apellido),
             defaults={'email': correo(nombre, apellido), 'first_name': nombre, 'last_name': apellido},
         )
-        if creado:
-            usuario.set_unusable_password()
-            usuario.save(update_fields=['password'])
         docente, _ = Perfil.objects.get_or_create(
             user=usuario, defaults={'rol': Perfil.Rol.DOCENTE, 'sede': secciones_base['A'].aula.sede},
         )
+        if clave_demo and (creado or not usuario.has_usable_password()) and docente.rol == Perfil.Rol.DOCENTE:
+            usuario.set_password(clave_demo)
+            usuario.save(update_fields=['password'])
+        elif creado:
+            usuario.set_unusable_password()
+            usuario.save(update_fields=['password'])
         curso, _ = Curso.objects.get_or_create(ciclo=ciclo, nombre=nombre_curso)
         for tema, *_ in MATERIAL[nombre_curso]:
             Tema.objects.get_or_create(curso=curso, nombre=tema)

@@ -999,3 +999,33 @@ p.vacio {
 .credencial-dialogo::backdrop { background: rgb(10 25 31 / .65); }
 .credencial-dialogo code { display: block; margin-top: .5rem; font-size: 1.25rem; overflow-wrap: anywhere; }
 .credenciales-tabla { overflow-x: auto; }
+
+.gestion-subtitulo { margin-top:2rem; }
+.gestion-accesos { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr)); gap:1rem; }
+.gestion-accesos button { display:grid; text-align:left; justify-items:start; gap:.5rem; padding:1rem 1.1rem; border-radius:1rem;
+  background:var(--superficie); border:1px solid var(--borde-campo); color:var(--texto); }
+.gestion-accesos button > span { color:var(--texto-suave); font-weight:400; }
+.gestion-accesos button:hover:not(:disabled) { background:var(--hover); transform:translateY(-2px); }
+.portal-familias { --ok:#146751; --ok-fondo:#def3e8; --aviso:#785019; --aviso-fondo:#fff0c8;
+  --primario-oscuro:var(--color-primario-hover); min-height:100dvh; }
+.seguimiento-hijo { display:grid; gap:1rem; }
+.seguimiento-panel { padding:clamp(16px,3vw,24px); }
+.seguimiento-panel h2 { margin:0 0 1rem; }
+.seguimiento-cursos { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr)); gap:10px; }
+.seguimiento-acordeon { border:1px solid var(--borde); background:var(--fondo); color:var(--texto); border-radius:13px; }
+.seguimiento-acordeon[open] { grid-column:1/-1; }
+.seguimiento-acordeon summary { cursor:pointer; padding:12px; font-weight:700; }
+.seguimiento-acordeon > p { padding:0 12px 10px; }
+.seguimiento-acordeon > ul, .seguimiento-registros { margin:0; padding:0; list-style:none; }
+.seguimiento-acordeon li, .seguimiento-registros li { border-top:1px solid var(--borde); padding:.7rem; display:flex; gap:.5rem 1rem;
+  flex-wrap:wrap; justify-content:space-between; align-items:center; }
+.seguimiento-registros li > :is(time, span) { color:var(--texto-suave); }
+
+@media (prefers-color-scheme:dark) {
+  .portal-familias { --ok:#b7efd5; --ok-fondo:#22483f; --aviso:#ffe0a3; --aviso-fondo:#4d3e29; }
+  :is(input, select, textarea, .bloque, button.secundario) {
+    background: var(--superficie);
+    color: var(--texto);
+  }
+  button.secundario:hover:not(:disabled) { background: var(--hover); color: var(--texto); }
+}

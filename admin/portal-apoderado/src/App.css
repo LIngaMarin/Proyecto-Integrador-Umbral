@@ -655,3 +655,8 @@ input {
 @keyframes familia-foto { from { transform:scale(1.04); } to { transform:scale(1.21) translateX(3%); } }
 @media (max-width:730px) { .acceso { grid-template-columns:1fr; min-height:auto; gap:12px; } .familia-portada { min-height:230px; } }
 @media (prefers-reduced-motion:reduce) { .familia-portada img { animation:none; } }
+@media (prefers-color-scheme:dark) {
+  .acceso-caja h1 { color:var(--texto); }
+  .acceso-marca { color:#ffd68b; }
+  .cabecera-marca strong { color:var(--texto); }
+}

@@ -3,7 +3,7 @@ from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenRefreshView
 
 from .academias import AcademiaViewSet
-from .auth import LoginView
+from .auth import LoginPortalView, LoginView
 from .dashboard import DashboardView
 from .festivos import FestivoViewSet
 from .horarios import DocenteViewSet, HorarioViewSet, SesionesView
@@ -16,6 +16,7 @@ from .matriculas import (
     SeccionViewSet,
 )
 from .asistencia_hijo import AsistenciaHijoView
+from .campus_hijo import CampusHijoView
 from .notificaciones_api import LeerNotificacionView, MisNotificacionesView
 from .reporte_hijo import ReporteHijoView
 from .contacto import MisDatosContactoView
@@ -55,6 +56,7 @@ urlpatterns = router.urls + [
     path('mis-datos/contacto/', MisDatosContactoView.as_view()),
     path('mis-hijos/', MisHijosView.as_view()),
     path('mis-hijos/<int:pk>/asistencia/', AsistenciaHijoView.as_view()),
+    path('mis-hijos/<int:pk>/campus/', CampusHijoView.as_view()),
     path('mis-hijos/<int:pk>/simulacros/', ResultadosHijoView.as_view()),
     path('mis-hijos/<int:pk>/simulacros-programados/', SimulacrosProgramadosHijoView.as_view()),
     path('mis-hijos/<int:pk>/reporte/', ReporteHijoView.as_view()),
@@ -68,6 +70,7 @@ urlpatterns = router.urls + [
     path('alumnos-masivo/plantilla/', PlantillaAlumnosView.as_view()),
     path('alumnos-masivo/cargar/', CargarAlumnosView.as_view()),
     path('auth/login/', LoginView.as_view()),
+    path('auth/portal/', LoginPortalView.as_view()),
     path('auth/refresh/', TokenRefreshView.as_view()),
     path('dashboard/', DashboardView.as_view()),
     path('matricular-nuevo/', MatricularNuevoAlumnoView.as_view()),

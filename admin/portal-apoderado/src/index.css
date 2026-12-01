@@ -34,6 +34,25 @@
   box-sizing: border-box;
 }
 
+@media (prefers-color-scheme:dark) {
+  :root {
+    color-scheme: dark;
+    --fondo: #10192c;
+    --superficie: #1a2944;
+    --borde: #364c69;
+    --borde-campo: #607898;
+    --texto: #f2f5ff;
+    --texto-suave: #bdcbe2;
+    --primario-suave: #243b53;
+    --ok: #b7efd5;
+    --ok-fondo: #22483f;
+    --aviso: #ffe0a3;
+    --aviso-fondo: #4d3e29;
+    --error: #ffd1ca;
+    --error-fondo: #542f3b;
+  }
+}
+
 body {
   margin: 0;
   background: var(--fondo);

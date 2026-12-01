@@ -188,6 +188,7 @@ class ClaseWeb(models.Model):
 class AsistenciaWeb(models.Model):
     clase = models.ForeignKey(ClaseWeb, on_delete=models.DO_NOTHING)
     alumno_id = models.BigIntegerField()
+    presente = models.BooleanField(db_default=True)
 
     class Meta:
         db_table = 'asistencias_web'

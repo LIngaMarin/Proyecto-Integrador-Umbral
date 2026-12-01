@@ -1,19 +1,9 @@
 # Portal del apoderado
 
-Portal web para que los apoderados sigan a sus hijos: asistencia, resultados de simulacros,
-calendario y datos de contacto. Usa la API Django del panel de administración (`../backend`),
-así que primero hay que tenerla corriendo en http://127.0.0.1:8000.
-
-## Cómo correrlo
-
-```bash
-cd admin/portal-apoderado
-npm install
-npm run dev        # http://localhost:5174
-```
-
-Por defecto apunta a `http://127.0.0.1:8000/api`. Para cambiarlo, copia `.env.example` a `.env`
-y edita `VITE_API_URL`.
+La vista para apoderados forma parte de [UMBRAL · Gestión y familias](http://localhost:5173/?perfil=apoderado).
+Se ejecuta desde `admin/frontend` y usa su conexión con Django. La entrada
+anterior redirige a esa misma página. Si publicas la redirección en otro
+entorno, configura `VITE_GESTION_URL` con la URL del portal unificado.
 
 ## Cuenta de prueba
 

@@ -1,4 +1,6 @@
 from rest_framework.permissions import BasePermission
+from rest_framework import serializers
+from rest_framework.exceptions import PermissionDenied
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework_simplejwt.views import TokenObtainPairView
 
@@ -24,6 +26,22 @@ class LoginSerializer(TokenObtainPairSerializer):
 
 class LoginView(TokenObtainPairView):
     serializer_class = LoginSerializer
+
+
+class LoginPortalSerializer(LoginSerializer):
+    perfil = serializers.ChoiceField(choices=('gestion', 'apoderado'), write_only=True, required=True)
+
+    def validate(self, attrs):
+        acceso = attrs.pop('perfil')
+        datos = super().validate(attrs)
+        roles = ('ADMIN', 'COORDINADOR') if acceso == 'gestion' else ('APODERADO',)
+        if datos['rol'] not in roles:
+            raise PermissionDenied('La cuenta no corresponde al acceso seleccionado.')
+        return datos
+
+
+class LoginPortalView(TokenObtainPairView):
+    serializer_class = LoginPortalSerializer
 
 
 class EsAdminOCoordinador(BasePermission):

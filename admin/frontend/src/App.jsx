@@ -17,6 +17,7 @@ import ConfiguracionIA from './components/ConfiguracionIA'
 import CargaMasiva from './components/CargaMasiva'
 import Matriculas from './components/Matriculas'
 import Icono from './iconos'
+import Familias from '../../portal-apoderado/src/App'
 import './App.css'
 
 const ACTIVA = { nombre: 'activa', etiqueta: 'Activa', tipo: 'checkbox' }
@@ -221,10 +222,11 @@ const GRUPOS = [
 export default function App() {
   const [sesion, setSesion] = useState(() => {
     const token = localStorage.getItem('umbral_token')
-    return token
+    const rol = localStorage.getItem('umbral_rol')
+    return token && ['ADMIN', 'COORDINADOR', 'APODERADO'].includes(rol)
       ? {
           nombre: localStorage.getItem('umbral_nombre'),
-          rol: localStorage.getItem('umbral_rol'),
+          rol,
           cambiar: localStorage.getItem('umbral_cambiar') === '1',
         }
       : null
@@ -248,6 +250,7 @@ export default function App() {
     localStorage.removeItem('umbral_nombre')
     localStorage.removeItem('umbral_rol')
     localStorage.removeItem('umbral_cambiar')
+    setClave('panel')
     setSesion(null)
   }
 
@@ -263,6 +266,8 @@ export default function App() {
     )
   }
 
+  if (sesion.rol === 'APODERADO') return <Familias sesion={sesion} salir={salir} />
+
   const iniciales = (sesion.nombre || '?')
     .split(' ')
     .filter(Boolean)
@@ -275,7 +280,7 @@ export default function App() {
       <aside className="lateral">
         <div className="lateral-marca">
           <div>
-            <strong>Umbral</strong>
+            <strong>UMBRAL</strong>
             <span>Panel de administración</span>
           </div>
         </div>
@@ -322,7 +327,7 @@ export default function App() {
         </header>
         <main className="contenido">
           {actual.clave === 'panel' ? (
-            <Dashboard />
+            <Dashboard onAbrir={setClave} esAdministrador={sesion.rol === 'ADMIN'} />
           ) : actual.clave === 'matriculas' ? (
             <Matriculas />
           ) : actual.clave === 'horarios' ? (

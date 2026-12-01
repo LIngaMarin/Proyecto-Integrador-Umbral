@@ -70,10 +70,13 @@ configuradas, carga los cursos y las preguntas para el Campus y Android desde la
 ```powershell
 python manage.py migrate --noinput
 python manage.py cargar_practicas_admision
+python manage.py cargar_asistencia_demo
 ```
 
 La carga complementaria deja diez cursos para la academia demo, doce preguntas por nivel
 en cada curso nuevo y las matrículas correspondientes para sus alumnos de prueba.
+`cargar_asistencia_demo` agrega clases cerradas con presencias y ausencias de ejemplo
+para esas cuentas. Las dos cargas se pueden repetir sin duplicar datos.
 
 ### Pruebas
 
@@ -84,8 +87,17 @@ python manage.py test
 
 ## Otras partes del proyecto
 
-- La página de presentación está en `landing/`. Se abre con `python3 -m http.server` y su
-  guía está en `landing/README.md`.
+- La [portada de UMBRAL](http://127.0.0.1:5170/) enlaza los dos accesos web. Para
+  servirla en Windows, ejecuta `Set-Location landing` y después
+  `python -m http.server 5170 --bind 127.0.0.1`.
+- [Gestión y familias](http://localhost:5173/) usa Django. En el mismo formulario
+  ingresan administración y coordinación por la opción **Administrador**, y
+  los apoderados por la opción **Apoderado**. Para abrir el frontend, ejecuta
+  `npm.cmd run dev -- --host localhost --port 5173 --strictPort` en `admin/frontend`.
+- El [Campus](http://127.0.0.1:5175/#acceso) y Android utilizan la API de Spring
+  Boot para alumnos y docentes. Django y Spring leen la base compartida
+  `umbral` cuando se habilitan los perfiles MariaDB de ambos servicios.
+
 - La API del perfil Usuario está en `backend/`. Su guía de demostración está en
   `backend/GUIA_DEMOSTRACION.md`.
 - La app móvil está en `mobile/` y se abre con Android Studio.
