@@ -2,19 +2,32 @@ package com.umbral.umbral_backend.service
 
 import com.umbral.umbral_backend.dto.ActualizarPreguntaDTO
 import com.umbral.umbral_backend.dto.AprobarRechazarDTO
+import com.umbral.umbral_backend.dto.HistorialPreguntaDTO
 import com.umbral.umbral_backend.dto.PreguntaPracticaDTO
 import com.umbral.umbral_backend.model.*
+import com.umbral.umbral_backend.repository.DecisionPreguntaRepository
 import com.umbral.umbral_backend.repository.PreguntaRepository
+import com.umbral.umbral_backend.service.ia.AsistenteIA
+import com.umbral.umbral_backend.service.ia.SinIA
+import com.umbral.umbral_backend.service.ia.limpiarJsonIA
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.server.ResponseStatusException
 import org.springframework.web.multipart.MultipartFile
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.ObjectMapper
+import java.time.LocalDate
 
 @Service
 /** Coordina las consultas y operaciones de revisión del banco de preguntas. */
 class BancoPreguntasService(
-    private val preguntaRepository: PreguntaRepository
+    private val preguntaRepository: PreguntaRepository,
+    /** HU 23: si es null (pruebas unitarias antiguas) no se registra el historial. */
+    private val decisiones: DecisionPreguntaRepository? = null,
+    /** HU 19: Gemini cuando hay clave; sin clave se usa la regla matemática verificable. */
+    private val ia: AsistenteIA = SinIA,
+    private val mapper: ObjectMapper = ObjectMapper()
 ) {
     /** HU 42: consulta solo preguntas publicadas sin revelar su solución. */
     @Transactional(readOnly = true)
@@ -74,6 +87,8 @@ class BancoPreguntasService(
             ResponseStatusException(HttpStatus.NOT_FOUND,"Pregunta no encontrada")
         }
         if(original.docenteId!=docenteId)throw ResponseStatusException(HttpStatus.FORBIDDEN)
+        // HU 19: primero intenta con IA; si no hay clave o la respuesta no es válida, usa la regla.
+        varianteConIA(original, docenteId)?.let { return preguntaRepository.save(it) }
         val match=Regex("([+-]?\\d+)\\s*[xX]\\s*([+-])\\s*(\\d+)\\s*=\\s*([+-]?\\d+)").find(original.enunciado)
             ?: throw ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,"Solo se admiten variantes de ecuaciones lineales ax ± b = c")
         val a=match.groupValues[1].toBigDecimal()
@@ -113,7 +128,9 @@ class BancoPreguntasService(
         pregunta.estado = EstadoPregunta.APROBADA
         pregunta.motivoRechazo = null
 
-        return preguntaRepository.save(pregunta)
+        val guardada = preguntaRepository.save(pregunta)
+        registrarDecision(guardada, EstadoPregunta.APROBADA, null)
+        return guardada
     }
 
     // HU 21: Rechazar preguntas con motivo
@@ -129,6 +146,81 @@ class BancoPreguntasService(
         pregunta.estado = EstadoPregunta.RECHAZADA
         pregunta.motivoRechazo = dto.motivoRechazo.trim()
 
-        return preguntaRepository.save(pregunta)
+        val guardada = preguntaRepository.save(pregunta)
+        registrarDecision(guardada, EstadoPregunta.RECHAZADA, guardada.motivoRechazo)
+        return guardada
     }
+
+    // HU 23: historial de preguntas aprobadas y rechazadas
+    /** Decisiones del docente, lo más reciente primero, con filtros opcionales de decisión, tema y fechas. */
+    @Transactional(readOnly = true)
+    fun historial(
+        docenteId: Long,
+        decision: EstadoPregunta? = null,
+        tema: String? = null,
+        desde: LocalDate? = null,
+        hasta: LocalDate? = null
+    ): List<HistorialPreguntaDTO> {
+        if (decision == EstadoPregunta.PENDIENTE)
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "La decisión debe ser APROBADA o RECHAZADA")
+        if (desde != null && hasta != null && desde.isAfter(hasta))
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "La fecha inicial no puede ser posterior a la final")
+        val registros = decisiones?.findByDocenteIdOrderByFechaDescIdDesc(docenteId) ?: return emptyList()
+        val preguntas = preguntaRepository.findAllById(registros.map { it.preguntaId }.distinct()).associateBy { it.id }
+        val temaBuscado = tema?.trim()?.takeIf { it.isNotEmpty() }
+        return registros.mapNotNull { d ->
+            val p = preguntas[d.preguntaId] ?: return@mapNotNull null
+            if (decision != null && d.decision != decision) return@mapNotNull null
+            if (temaBuscado != null && !p.tema.equals(temaBuscado, ignoreCase = true)) return@mapNotNull null
+            val dia = d.fecha.toLocalDate()
+            if (desde != null && dia.isBefore(desde)) return@mapNotNull null
+            if (hasta != null && dia.isAfter(hasta)) return@mapNotNull null
+            HistorialPreguntaDTO(d.id, p.id, p.enunciado, p.tema, p.dificultad, d.decision, d.motivo, d.fecha)
+        }
+    }
+
+    private fun registrarDecision(pregunta: Pregunta, decision: EstadoPregunta, motivo: String?) {
+        decisiones?.save(DecisionPregunta(preguntaId = pregunta.id, docenteId = pregunta.docenteId,
+            decision = decision, motivo = motivo))
+    }
+
+    /** HU 19: pide a Gemini una variante y solo la acepta si trae enunciado, opciones y una correcta válida. */
+    private fun varianteConIA(original: Pregunta, docenteId: Long): Pregunta? {
+        if (!ia.disponible) return null
+        val prompt = """
+            Eres docente de una academia preuniversitaria del Perú. Crea UNA variante nueva de la pregunta,
+            del mismo tema y dificultad, cambiando los datos o el contexto, con 4 opciones y una sola correcta.
+            Responde solo con JSON: {"enunciado": "...", "opciones": ["...","...","...","..."], "respuestaCorrecta": "..."}
+            La respuestaCorrecta debe ser exactamente igual a una de las opciones.
+            Tema: ${original.tema}
+            Dificultad: ${original.dificultad}
+            Pregunta original: ${original.enunciado}
+            Opciones originales: ${original.opciones.joinToString(" | ")}
+            Respuesta correcta original: ${original.respuestaCorrecta}
+        """.trimIndent()
+        val texto = ia.generar(prompt, json = true) ?: return null
+        return try {
+            val nodo = mapper.readTree(limpiarJsonIA(texto))
+            val enunciado = textoDe(nodo.get("enunciado"))
+            val lista = nodo.get("opciones")
+            val opciones = if (lista != null && lista.isArray) lista.map { textoDe(it) }.filter { it.isNotBlank() }.distinct()
+                else emptyList()
+            val correcta = textoDe(nodo.get("respuestaCorrecta"))
+            val valida = enunciado.isNotBlank() && enunciado.length <= 4000 && enunciado != original.enunciado &&
+                opciones.size in 2..6 && opciones.all { it.length <= 255 } && correcta in opciones
+            if (!valida) null else Pregunta(
+                enunciado = enunciado,
+                tema = original.tema,
+                dificultad = original.dificultad,
+                opciones = opciones,
+                respuestaCorrecta = correcta,
+                estado = EstadoPregunta.PENDIENTE,
+                docenteId = docenteId
+            )
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    private fun textoDe(nodo: JsonNode?): String = if (nodo != null && nodo.isString) nodo.asString().trim() else ""
 }
