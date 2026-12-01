@@ -105,7 +105,7 @@ function publicHome(){
 
 function shell(page) {
   clearLanding();
-  const links = [['inicio', 'Inicio'], ...(account.rol === 'ALUMNO' ? [['practicas', 'Prácticas'], ['consultas', 'Mis consultas'], ['resultados', 'Resultados'], ['calendario', 'Simulacros'], ['asistencia', 'Asistencia']] : account.rol === 'DOCENTE' ? [['consultas', 'Consultas académicas'], ['clases', 'Clases y asistencia'], ['banco', 'Banco de preguntas'], ['resultados', 'Resultados'], ['reportes', 'Reportes académicos'], ['gestion', 'Gestión académica']] : account.rol === 'VISITANTE' ? [['practicas', 'Prácticas'], ['acceso', 'Ingresar']] : [['resultados', 'Prácticas'], ['calendario', 'Calendario'], ['notificaciones', 'Notificaciones']]), ...(account.rol === 'VISITANTE' ? [] : [['horario', 'Horario'], ['cuenta', 'Mi cuenta']])];
+  const links = [['inicio', 'Inicio'], ...(account.rol === 'ALUMNO' ? [['practicas', 'Prácticas'], ['consultas', 'Mis consultas'], ['resultados', 'Resultados'], ['calendario', 'Simulacros'], ['asistencia', 'Asistencia']] : account.rol === 'DOCENTE' ? [['consultas', 'Consultas académicas'], ['clases', 'Clases y asistencia'], ['banco', 'Banco de preguntas'], ['resultados', 'Resultados'], ['reportes', 'Reportes académicos'], ['gestion', 'Gestión académica']] : account.rol === 'VISITANTE' ? [['practicas', 'Prácticas'], ['acceso', 'Ingresar']] : [['resultados', 'Prácticas'], ['calendario', 'Calendario'], ['seguimiento', 'Seguimiento'], ['notificaciones', 'Notificaciones']]), ...(account.rol === 'VISITANTE' ? [] : [['horario', 'Horario'], ['cuenta', 'Mi cuenta']])];
   app.innerHTML = `<div class="shell"><aside class="sidebar"><div><div class="brand">${marca()} UMBRAL</div><div class="eyebrow mt-2">Campus académico</div></div><nav aria-label="Navegación principal">${links.map(([id, label]) => `<a href="#${id}" class="${page === id ? 'active' : ''}" ${page === id ? 'aria-current="page"' : ''}>${label}</a>`).join('')}</nav><footer>Tu siguiente paso,<br>cada día más cerca.</footer></aside><div class="workspace"><header class="topbar"><div>${esc(roles[account.rol])}<br><small>${esc(account.email)}</small></div><button id="logout" class="btn btn-outline-secondary">Cerrar sesión</button></header><main><div id="notice" aria-live="polite"></div><section id="content" aria-live="polite"></section></main></div></div>`;
   document.querySelector('#logout').textContent=account.rol==='VISITANTE'?'Iniciar sesión':'Cerrar sesión';
   document.querySelector('#logout').onclick = () => { session.clear(); limpiarResultados(); history.replaceState(null,'',account.rol==='VISITANTE'?'#acceso':'#portada'); if(account.rol==='VISITANTE')login();else publicHome(); };
@@ -125,7 +125,7 @@ async function render() {
   const content = document.querySelector('#content');
   content.innerHTML = '<p role="status">Cargando información académica…</p>';
   try {
-    const html = await ({ inicio: home, practicas, consultas, banco, resultados, calendario, asistencia, horario, cuenta, clases, notificaciones, reportes:()=>reportes(account), gestion:()=>gestion(account) }[page] || home)();
+    const html = await ({ inicio: home, practicas, consultas, banco, resultados, calendario, asistencia, horario, cuenta, clases, notificaciones, seguimiento, reportes:()=>reportes(account), gestion:()=>gestion(account) }[page] || home)();
     if (current !== generation) return;
     content.innerHTML = html;
     // Las respuestas se consultan de nuevo al navegar para reflejar su persistencia real.
@@ -543,6 +543,27 @@ function claseHtml(c) {
     <p class="muted">${esc(date(c.fin))}${seccion ? ` · Sección ${esc(seccion)}` : ''}</p>
     <div class="actions"><button class="btn btn-outline-secondary" data-class-students="${c.id}" data-class-closed="${c.cerrada}">Ver asistencia</button>
       ${!c.cerrada ? button('Cerrar asistencia', `data-close-class="${c.id}"`) : ''}</div><div id="class-${c.id}" class="mt-3"></div></article>`;
+}
+
+/** Apoderado: asistencia de los últimos 30 días y puntajes de simulacros de cada hijo vinculado. */
+async function seguimiento() {
+  if (account.rol !== 'APODERADO') return empty('Esta sección está disponible para apoderados.');
+  if (!account.hijos.length) return empty('Todavía no tienes alumnos vinculados.');
+  const datos = await Promise.all(account.hijos.map(async h => ({
+    alumno: h,
+    asistencia: await api(`/apoderado/hijos/${h.id}/asistencia`),
+    resultados: await api(`/apoderado/hijos/${h.id}/resultados`)
+  })));
+  const bloque = ({ alumno, asistencia, resultados }) => {
+    const filasA = asistencia.map(r => `<tr><td>${esc(fechaSimulacro.format(new Date(r.fecha)))}</td><td>${badge(r.estado)}</td></tr>`).join('');
+    const filasR = resultados.map(r => `<tr><td>${esc(r.nombre)}</td><td>${esc(fechaSimulacro.format(new Date(r.fecha)))}</td><td><strong>${esc(Number(r.puntaje).toFixed(1))}</strong> / 20</td></tr>`).join('');
+    return `<article class="panel"><h2>${esc(alumno.email)}</h2>
+      <h3>Asistencia (últimos 30 días)</h3>
+      ${filasA ? `<div class="table-wrap"><table class="table"><thead><tr><th scope="col">Fecha</th><th scope="col">Estado</th></tr></thead><tbody>${filasA}</tbody></table></div>` : empty('Aún no hay asistencia registrada.')}
+      <h3 class="mt-4">Resultados de simulacros</h3>
+      ${filasR ? `<div class="table-wrap"><table class="table"><thead><tr><th scope="col">Simulacro</th><th scope="col">Fecha</th><th scope="col">Puntaje</th></tr></thead><tbody>${filasR}</tbody></table></div>` : empty('Aún no hay resultados de simulacros.')}</article>`;
+  };
+  return `<p class="eyebrow">Seguimiento académico</p><h1>Seguimiento de tus alumnos</h1><p class="muted">Asistencia y resultados de simulacros de cada alumno vinculado.</p>${datos.map(bloque).join('')}`;
 }
 
 /** Solo ofrece hijos vinculados; el servidor vuelve a comprobar el vínculo en cada consulta. */
