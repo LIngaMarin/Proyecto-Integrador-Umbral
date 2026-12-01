@@ -1,7 +1,11 @@
 package com.umbral.app.data.remote
 
 import retrofit2.Response
+import okhttp3.MultipartBody
+import okhttp3.RequestBody
 import retrofit2.http.Body
+import retrofit2.http.Multipart
+import retrofit2.http.Part
 import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.PUT
@@ -126,4 +130,50 @@ interface UmbralApi {
 
     @GET("api/apoderado/alumnos/{id}/notificaciones")
     suspend fun notificacionesHijo(@Path("id") hijoId: Int): List<NotificacionDto>
+
+    // ---- Asistencia por QR (HU 43, 62) ----
+    @POST("api/alumno/asistencia/qr")
+    suspend fun registrarAsistenciaQr(@Body cuerpo: EscanearQrRequest): ConfirmacionQrDto
+
+    @GET("api/alumno/asistencia/qr")
+    suspend fun historialQr(): List<ConfirmacionQrDto>
+
+    @GET("api/docente/clases")
+    suspend fun clasesDocente(): List<ClaseWebDto>
+
+    @POST("api/docente/clases")
+    suspend fun crearClase(@Body cuerpo: CrearClaseRequest): ClaseWebDto
+
+    @GET("api/docente/clases/{id}/qr")
+    suspend fun qrClase(@Path("id") claseId: Long): QrClaseDto
+
+    @GET("api/cuenta")
+    suspend fun cuentaSecciones(): CuentaSeccionesDto
+
+    // ---- Simulacro con cronómetro (HU 49) ----
+    @POST("api/alumno/simulacros-practica")
+    suspend fun armarSimulacro(@Body cuerpo: ArmarSimulacroRequest): SimulacroPracticaDto
+
+    @POST("api/alumno/simulacros-practica/{id}/entregar")
+    suspend fun entregarSimulacro(@Path("id") id: Long, @Body cuerpo: EntregarSimulacroRequest): ResultadoSimulacroPracticaDto
+
+    // ---- Dudas del alumno (HU 59, 60) ----
+    @GET("api/alumno/dudas")
+    suspend fun misDudas(): List<MiDudaDto>
+
+    @POST("api/alumno/dudas")
+    suspend fun registrarDuda(@Body cuerpo: RegistrarDudaRequest): Response<Unit>
+
+    @Multipart
+    @POST("api/alumno/dudas/foto")
+    suspend fun registrarDudaConFoto(
+        @Part("docenteId") docenteId: RequestBody,
+        @Part("seccionId") seccionId: RequestBody,
+        @Part("tema") tema: RequestBody,
+        @Part("texto") texto: RequestBody,
+        @Part foto: MultipartBody.Part,
+    ): Response<Unit>
+
+    @GET("api/alumno/dudas/{id}/respuesta")
+    suspend fun respuestaDuda(@Path("id") id: Long): RespuestaGrupoDto
 }
