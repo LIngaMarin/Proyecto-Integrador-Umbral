@@ -27,7 +27,10 @@ export async function api(path, { method = 'GET', body, signal = AbortSignal.tim
       throw Object.assign(new Error('El Campus no puede conectarse al servidor. Revisa la terminal de Spring Boot y vuelve a intentar.'), { status: 503 });
     }
     if (response.status === 503) {
-      throw Object.assign(new Error('El servicio académico no está disponible. Revisa la conexión de Spring Boot con PostgreSQL.'), { status: 503 });
+      throw Object.assign(new Error('El servicio académico no está disponible. Revisa la conexión de Spring Boot con la base de datos.'), { status: 503 });
+    }
+    if (response.status === 403 && path === '/auth/login') {
+      throw Object.assign(new Error('Este acceso es para alumnos y docentes. Usa Gestión y familias.'), { status: 403 });
     }
     if (response.status === 401 && path !== '/auth/login') {
       session.clear();

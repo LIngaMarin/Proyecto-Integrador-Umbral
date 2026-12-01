@@ -1,6 +1,7 @@
 package com.umbral.umbral_backend.controller
 
 import com.umbral.umbral_backend.security.IdentidadAcademica
+import com.umbral.umbral_backend.service.TandaPracticaService
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.oauth2.jwt.Jwt
@@ -13,11 +14,13 @@ import java.time.ZoneId
 
 data class AsistenciaDiariaDto(val fecha: LocalDate, val estado: String)
 data class AsistenciaClaseDto(
-    val id: Long, val curso: String, val titulo: String, val fecha: LocalDateTime, val presente: Boolean,
+    val id: Long, val cursoId: Long, val curso: String, val titulo: String, val fecha: LocalDateTime, val presente: Boolean,
 )
 
 @RestController
-class AsistenciaAlumnoController(private val jdbc: JdbcTemplate, private val identidad: IdentidadAcademica) {
+class AsistenciaAlumnoController(
+    private val jdbc: JdbcTemplate, private val identidad: IdentidadAcademica, private val tandas: TandaPracticaService,
+) {
     @GetMapping("/api/alumno/asistencia")
     fun consultar(@AuthenticationPrincipal jwt: Jwt): List<AsistenciaDiariaDto> =
         registros(identidad.actor(jwt, "ALUMNO").id)
@@ -31,6 +34,10 @@ class AsistenciaAlumnoController(private val jdbc: JdbcTemplate, private val ide
         identidad.exigirHijo(identidad.actor(jwt, "APODERADO").id, alumnoId)
         return clases(alumnoId)
     }
+
+    @GetMapping("/api/apoderado/hijos/{alumnoId}/cursos")
+    fun consultarCursosHijo(@AuthenticationPrincipal jwt: Jwt, @PathVariable alumnoId: Long) =
+        identidad.exigirHijo(identidad.actor(jwt, "APODERADO").id, alumnoId).let { tandas.cursos(alumnoId) }
 
     @GetMapping("/api/apoderado/hijos/{alumnoId}/asistencia")
     fun consultarHijo(@AuthenticationPrincipal jwt: Jwt, @PathVariable alumnoId: Long): List<AsistenciaDiariaDto> {
@@ -57,7 +64,7 @@ class AsistenciaAlumnoController(private val jdbc: JdbcTemplate, private val ide
     private fun clases(alumnoId: Long): List<AsistenciaClaseDto> = identidad.consulta {
         jdbc.query(
             """
-            SELECT cl.id, cl.titulo, cl.fin, c.nombre AS curso, a.id AS registro
+            SELECT cl.id, cl.titulo, cl.fin, c.id AS curso_id, c.nombre AS curso, COALESCE(a.presente, false) AS presente
             FROM clases_web cl
             JOIN adm_seccion s ON s.id = cl.seccion_id
             JOIN adm_curso c ON c.id = s.curso_id
@@ -71,8 +78,8 @@ class AsistenciaAlumnoController(private val jdbc: JdbcTemplate, private val ide
             )
             ORDER BY cl.fin DESC, cl.id DESC
             """.trimIndent(),
-            { rs, _ -> AsistenciaClaseDto(rs.getLong("id"), rs.getString("curso"), rs.getString("titulo"),
-                rs.getObject("fin", LocalDateTime::class.java), rs.getObject("registro") != null) },
+            { rs, _ -> AsistenciaClaseDto(rs.getLong("id"), rs.getLong("curso_id"), rs.getString("curso"), rs.getString("titulo"),
+                rs.getObject("fin", LocalDateTime::class.java), rs.getBoolean("presente")) },
             alumnoId, LocalDate.now(ZoneId.of("America/Lima")).minusDays(29).atStartOfDay(), alumnoId, alumnoId,
         )
     }

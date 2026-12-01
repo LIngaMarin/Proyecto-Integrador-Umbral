@@ -15,7 +15,9 @@ import java.time.Duration
 import java.time.LocalDateTime
 import kotlin.random.Random
 
-data class CursoPractica(val id: Long, val nombre: String)
+data class SeccionPractica(val nombre: String, val docentes: List<String>)
+data class CursoPractica(val id: Long, val nombre: String, val secciones: List<SeccionPractica>)
+private data class FilaCurso(val id: Long, val nombre: String, val seccionId: Long, val seccion: String, val docente: String?)
 data class RondaHistorial(val id: Long, val curso: String, val dificultad: String, val fecha: LocalDateTime,
     val correctas: Int, val total: Int)
 data class ErrorTanda(val preguntaId: Long, val enunciado: String, val respuesta: String)
@@ -44,13 +46,27 @@ class TandaPracticaService(
     )
     private data class Candidata(val id: Long, val habilidad: String, val intentos: Long)
 
-    fun cursos(alumno: Actor): List<CursoPractica> = identidad.consulta {
+    fun cursos(alumnoId: Long): List<CursoPractica> = identidad.consulta {
         jdbc.query("""
-            SELECT DISTINCT c.id, c.nombre FROM adm_matricula m
+            SELECT DISTINCT c.id, c.nombre, s.id AS seccion_id, s.nombre AS seccion,
+                CASE WHEN u.id IS NOT NULL
+                    THEN COALESCE(NULLIF(TRIM(CONCAT(u.first_name, ' ', u.last_name)), ''), u.email)
+                END AS docente
+            FROM adm_matricula m
             JOIN adm_seccion s ON s.id = m.seccion_id AND s.activa = true
             JOIN adm_curso c ON c.id = s.curso_id AND c.activo = true
-            WHERE m.alumno_id = ? AND m.activa = true ORDER BY c.nombre, c.id
-        """.trimIndent(), { rs, _ -> CursoPractica(rs.getLong(1), rs.getString(2)) }, alumno.id)
+            LEFT JOIN adm_horario h ON h.seccion_id = s.id AND h.activa = true
+            LEFT JOIN adm_perfil p ON p.id = h.docente_id AND p.rol = 'DOCENTE'
+            LEFT JOIN auth_user u ON u.id = p.user_id AND u.is_active = true
+            WHERE m.alumno_id = ? AND m.activa = true ORDER BY c.nombre, c.id, s.nombre, s.id, docente
+        """.trimIndent(), { rs, _ -> FilaCurso(rs.getLong(1), rs.getString(2), rs.getLong(3), rs.getString(4), rs.getString(5)) },
+            alumnoId).groupBy { it.id }.values.map { filas ->
+            val curso = filas.first()
+            val secciones = filas.groupBy { it.seccionId }.values.map {
+                SeccionPractica(it.first().seccion, it.mapNotNull(FilaCurso::docente).distinct())
+            }
+            CursoPractica(curso.id, curso.nombre, secciones)
+        }
     }
 
     @Transactional(readOnly = true)
@@ -91,7 +107,7 @@ class TandaPracticaService(
     fun iniciar(alumno: Actor, cursoId: Long, dificultad: Dificultad): EstadoTanda {
         jdbc.queryForObject("SELECT id FROM adm_perfil WHERE id = ? FOR UPDATE", Long::class.java, alumno.id)
         buscar(alumno.id)?.let { return estado(it) }
-        val curso = cursos(alumno).firstOrNull { it.id == cursoId }
+        val curso = cursos(alumno.id).firstOrNull { it.id == cursoId }
             ?: throw ResponseStatusException(HttpStatus.FORBIDDEN, "El curso no pertenece a tus matrículas activas.")
         val anteriores = jdbc.queryForList("""
             SELECT pregunta_id FROM tanda_preguntas WHERE tanda_id = (

@@ -740,3 +740,58 @@ caption{caption-side:top;padding:0 0 12px}
 }
 @media (max-width:540px) { .tool-grid .tool-card { grid-column:1/-1 !important; } }
 @media (prefers-reduced-motion:reduce) { .course-image img,.access-visual > img { animation:none; } }
+
+.course-grid { align-items:start; }
+.course-card summary { list-style:none; display:block; cursor:pointer; }
+.course-card summary::-webkit-details-marker { display:none; }
+.course-card summary:focus-visible { outline-offset:-4px; }
+.course-card .course-image { display:block; }
+.course-copy { display:flex; align-items:center; justify-content:space-between; gap:1rem; color:var(--display-ink); font-size:1.12rem; }
+.course-copy > span { display:grid; width:1.8rem; height:1.8rem; flex:none; place-items:center; border-radius:50%;
+  color:var(--tile-icon-ink); background:var(--tile-icon); transition:transform .18s; }
+.course-card[open] .course-copy > span { transform:rotate(45deg); }
+.course-details { border-top:1px solid var(--linea); padding:1rem 1.15rem 1.2rem; }
+.course-details dl { display:grid; grid-template-columns:auto 1fr; gap:.45rem .9rem; }
+.course-details dt { color:var(--suave); }
+.course-details dd { margin:0; color:var(--texto); }
+.course-details a { color:var(--action-ink); font-weight:750; }
+.attendance-empty { color:var(--suave); padding-top:.7rem; border-top:1px solid var(--linea); margin:0; }
+.attendance-card { padding:0; overflow:hidden; }
+.attendance-card > summary { list-style:none; display:flex; align-items:center; justify-content:space-between; gap:.8rem;
+  min-height:76px; padding:1rem 1.4rem; cursor:pointer; }
+.attendance-card > summary::-webkit-details-marker { display:none; }
+.attendance-card > summary:focus-visible { outline-offset:-4px; }
+.attendance-card > summary h2 { font-size:1.15rem; margin:0; }
+.attendance-card > summary span { display:grid; flex:none; width:1.8rem; height:1.8rem; border-radius:50%; place-items:center;
+  color:var(--tile-icon-ink); background:var(--tile-icon); }
+.attendance-card[open] { grid-column:1/-1; }
+.attendance-card[open] > summary { border-bottom:1px solid var(--linea); }
+.attendance-card[open] > summary span { transform:rotate(45deg); }
+.attendance-content { padding:0 1.4rem 1.1rem; }
+.attendance-list time { color:var(--texto); font-size:.93rem; }
+.simulation-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,315px),1fr)); gap:1.1rem; }
+.simulation-card { display:grid; grid-template-columns:1fr; align-content:start; margin:0; color:var(--texto);
+  background:var(--blanco); border:1px solid var(--linea); border-radius:1.2rem; overflow:hidden; min-width:0; }
+.simulation-card .simulation-date { display:flex; align-items:center; gap:.6rem; border:0;
+  background:var(--tile-icon); color:var(--tile-icon-ink); font-size:1rem; }
+.simulation-date time { color:inherit; }
+.simulation-body h2 { font-size:1.22rem; color:var(--display-ink); }
+.simulation-body ul { display:grid; gap:.35rem; list-style:none; margin:.8rem 0 0; padding:0; }
+.simulation-body li { border-top:1px solid var(--linea); padding-top:.48rem; color:var(--texto); overflow-wrap:anywhere; }
+:root[data-tema="oscuro"] { --bs-body-bg:var(--hueso); --bs-body-color:var(--texto); --bs-heading-color:var(--display-ink);
+  --bs-emphasis-color:#f2f5ff; --bs-secondary-color:var(--suave); --bs-border-color:var(--linea); }
+[data-tema="oscuro"] :is(.table tbody th,.status:not(.pending),.profile-saved-status) { color:var(--display-ink); }
+[data-tema="oscuro"] :is(.btn-outline-secondary,.btn-outline-dark) {
+  --bs-btn-color:var(--texto); --bs-btn-border-color:var(--linea-fuerte);
+  --bs-btn-hover-color:#fff; --bs-btn-hover-bg:#324b72; --bs-btn-hover-border-color:#708bad;
+}
+[data-tema="oscuro"] :is(.text-muted,.text-secondary) { color:var(--suave) !important; }
+[data-tema="oscuro"] .workspace .simulation-card .simulation-date { background:#2a4067; color:#e1ecff; }
+
+.access-page { align-items:stretch; background:var(--blanco); }
+.access-form { max-width:500px; align-self:center; justify-self:center; margin:0; padding:clamp(24px,5vw,56px); }
+.access-form .back-link { display:inline-flex; margin-bottom:1.7rem; }
+.access-links { display:flex; flex-wrap:wrap; gap:.55rem 1.1rem; margin-top:1rem; }
+.access-links a { color:var(--action-ink); text-underline-offset:4px; }
+.access-links .ui-icon { width:16px; }
+@media (max-width:730px) { .access-form { margin-inline:auto; padding-block:30px 40px; } }

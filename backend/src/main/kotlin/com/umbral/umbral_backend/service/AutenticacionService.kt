@@ -33,7 +33,7 @@ class AutenticacionService(private val jdbc: JdbcTemplate,private val identidad:
         if(count.cantidad>20) throw ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,"Demasiados intentos. Vuelve a intentarlo en cinco minutos")
     }
 
-    fun iniciar(usuario: String,password: String,ip: String): Map<String,Any> {
+    fun iniciar(usuario: String,password: String,ip: String, accesoAcademico: Boolean = false): Map<String,Any> {
         limitar(ip)
         val rows=identidad.consulta {
             jdbc.query("""SELECT u.id,u.password,u.is_active,u.first_name,u.last_name,u.email,u.username,
@@ -57,6 +57,8 @@ class AutenticacionService(private val jdbc: JdbcTemplate,private val identidad:
         val valido=passwords.coincide(password,row?.get("password") as? String ?: dummy)
         if(row==null || !valido || row["is_active"]!=true || row["rol"] !in rolesCampus)
             throw ResponseStatusException(HttpStatus.UNAUTHORIZED,"Usuario o contraseña incorrectos")
+        if (accesoAcademico && row["rol"] !in setOf("ALUMNO", "DOCENTE"))
+            throw ResponseStatusException(HttpStatus.FORBIDDEN,"Este acceso es para alumnos y docentes. Usa Gestión y familias.")
         val now=Instant.now()
         val claims=JWTClaimsSet.Builder().subject(row["id"].toString()).claim("user_id",row["id"].toString())
             .claim("token_type","access").issueTime(Date.from(now)).expirationTime(Date.from(now.plusSeconds(1800)))

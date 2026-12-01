@@ -21,6 +21,7 @@ const roles = { DOCENTE: 'Docente', ALUMNO: 'Alumno', APODERADO: 'Apoderado', AD
   COORDINADOR: 'Coordinador académico', VISITANTE: 'Visitante' };
 const gestion = rol => rol === 'ADMIN' || rol === 'COORDINADOR';
 const panelAdministrativo = import.meta.env.VITE_ADMIN_URL || 'http://localhost:5173';
+const portadaUmbral = import.meta.env.VITE_PORTADA_URL || 'http://127.0.0.1:5170';
 const minutosPractica = 20;
 function aplicarTema(tema) {
   document.documentElement.dataset.tema = tema === 'oscuro' ? 'oscuro' : 'claro';
@@ -72,7 +73,7 @@ function login() {
   session.clear();
   limpiarResultados();
   document.title='UMBRAL · Iniciar sesión';
-  app.innerHTML = `<main class="access-page"><section class="access-visual"><a href="#portada" class="wordmark">${marca()} UMBRAL</a><img src="/images/estudio.webp" alt="Apuntes de estudio para la preparación universitaria" width="1280" height="740"><div class="umbral-arco" aria-hidden="true"><div class="umbral-arco-interior"><i></i></div><div class="umbral-arco-linea"></div></div><div class="access-copy"><p class="eyebrow">Tu camino a la universidad</p><h2>Tu esfuerzo de hoy.<br>Tu siguiente oportunidad.</h2><p>Retoma tus prácticas y sigue avanzando hacia tu meta.</p></div></section><section class="access-form"><a class="back-link" href="#portada">← Volver al inicio</a><p class="eyebrow">Campus académico</p><h1>Qué bueno verte.</h1><p class="muted">Ingresa para continuar tu preparación.</p><div id="notice" aria-live="polite"></div><form id="login"><label for="usuario">Correo electrónico o usuario</label><input id="usuario" class="form-control" name="usuario" required maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false"><label for="password" class="mt-4">Contraseña</label><div class="password-field"><input id="password" class="form-control" name="password" type="password" required maxlength="128" autocomplete="current-password"><button id="toggle-password" type="button" aria-label="Mostrar contraseña" aria-pressed="false">Mostrar</button></div>${button('Iniciar sesión', 'id="login-submit" type="submit"')}</form><p class="muted small mt-4">Si necesitas recuperar tu acceso, comunícate con la administración de tu academia.</p><a href="#practicas">Explorar prácticas públicas ${icon('arrow')}</a></section></main>`;
+  app.innerHTML = `<main class="access-page"><section class="access-visual"><a href="${esc(portadaUmbral)}" class="wordmark">${marca()} UMBRAL</a><img src="/images/estudio.webp" alt="Apuntes de estudio para la preparación universitaria" width="1280" height="740"><div class="umbral-arco" aria-hidden="true"><div class="umbral-arco-interior"><i></i></div><div class="umbral-arco-linea"></div></div><div class="access-copy"><p class="eyebrow">Tu camino a la universidad</p><h2>Tu esfuerzo de hoy.<br>Tu siguiente oportunidad.</h2><p>Retoma tus prácticas y sigue avanzando hacia tu meta.</p></div></section><section class="access-form"><a class="back-link" href="${esc(portadaUmbral)}">← Volver a la portada</a><p class="eyebrow">Campus académico</p><h1>Qué bueno verte.</h1><p class="muted">Acceso para alumnos y docentes.</p><div id="notice" aria-live="polite"></div><form id="login"><label for="usuario">Correo electrónico o usuario</label><input id="usuario" class="form-control" name="usuario" required maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false"><label for="password" class="mt-4">Contraseña</label><div class="password-field"><input id="password" class="form-control" name="password" type="password" required maxlength="128" autocomplete="current-password"><button id="toggle-password" type="button" aria-label="Mostrar contraseña" aria-pressed="false">Mostrar</button></div>${button('Iniciar sesión', 'id="login-submit" type="submit"')}</form><p class="muted small mt-4">Si necesitas recuperar tu acceso, comunícate con la administración de tu academia.</p><div class="access-links"><a href="#practicas">Prácticas públicas ${icon('arrow')}</a><a href="${esc(panelAdministrativo)}">Gestión y familias ${icon('arrow')}</a></div></section></main>`;
   document.querySelector('.access-form').insertAdjacentHTML('beforeend',
     `<dialog id="login-problem" class="login-problem" aria-labelledby="login-problem-title">
       <h2 id="login-problem-title">No pudimos iniciar sesión</h2><p></p>
@@ -90,7 +91,7 @@ function login() {
     if(!validar(event.target))return;
     perform(event.submitter, async () => {
       const values=Object.fromEntries(new FormData(event.target));
-      const access=await api('/auth/login',{method:'POST',body:values});
+      const access=await api('/auth/login',{method:'POST',body:{...values,canal:'CAMPUS'}});
       session.set(access.accessToken);
       // El rol se vuelve a obtener con /cuenta; no se confía en campos manipulados del navegador.
       try { await cargarCuenta(); } catch(error){session.clear();throw error;}
@@ -210,7 +211,12 @@ async function home() {
 async function cursos() {
   if (account.rol === 'ALUMNO') return catalogoCursos(await api('/alumno/tandas/cursos'), account.rol);
   if (account.rol === 'DOCENTE') {
-    const asignados = new Map(account.secciones.map(s => [s.curso_id, { id: s.curso_id, nombre: s.curso }]));
+    const asignados = new Map();
+    const nombre = [account.perfil.nombres, account.perfil.apellidos].filter(Boolean).join(' ') || account.email;
+    for (const s of account.secciones) {
+      if (!asignados.has(s.curso_id)) asignados.set(s.curso_id, { id: s.curso_id, nombre: s.curso, secciones: [] });
+      asignados.get(s.curso_id).secciones.push({ nombre: s.nombre, docentes: [nombre] });
+    }
     return catalogoCursos([...asignados.values()], account.rol);
   }
   return empty('Esta sección está disponible para alumnos y docentes.');
@@ -491,9 +497,10 @@ function eventosHtml(eventos) {
     fechas.get(evento.fecha).push(evento);
   }
   return [...fechas].map(([fecha, items]) => `<article class="simulation-card">
-    <div class="simulation-date"><time datetime="${esc(fecha)}">${esc(fechaSimulacro.format(new Date(fecha)))}</time></div>
-    <div><p class="eyebrow">${fecha >= fechaLima.format(new Date()) ? 'Próxima fecha' : 'Fecha pasada'}</p>
-    <h2>Simulacros de tus cursos</h2><ul>${items.map(e => `<li>${esc(e.nombre)}</li>`).join('')}</ul></div>
+    <div class="simulation-date">${icon('calendar')}<time datetime="${esc(fecha)}">${esc(fechaSimulacro.format(new Date(fecha)))}</time></div>
+    <div class="simulation-body"><p class="eyebrow">${fecha >= fechaLima.format(new Date()) ? 'Próxima fecha' : 'Fecha pasada'}</p>
+    <h2>${items.length} ${items.length === 1 ? 'simulacro programado' : 'simulacros programados'}</h2>
+    <ul>${items.map(e => `<li>${esc(e.nombre)}</li>`).join('')}</ul></div>
     </article>`).join('') || empty('Aún no hay simulacros programados para tus cursos en estas fechas.');
 }
 
@@ -502,35 +509,47 @@ function rutaCalendario(alumnoId, desde, hasta) {
   return `${ruta}?${query({ desde, hasta })}`;
 }
 
-function tarjetasAsistencia(registros) {
-  const cursos = new Map();
+function tarjetasAsistencia(matriculas, registros) {
+  const cursos = new Map(matriculas.map(c => [c.id, { nombre: c.nombre, clases: [] }]));
   for (const clase of registros) {
-    if (!cursos.has(clase.curso)) cursos.set(clase.curso, []);
-    cursos.get(clase.curso).push(clase);
+    if (!cursos.has(clase.cursoId)) cursos.set(clase.cursoId, { nombre: clase.curso, clases: [] });
+    cursos.get(clase.cursoId).clases.push(clase);
   }
-  if (!cursos.size) return empty('Todavía no hay clases cerradas con asistencia en los últimos 30 días.');
-  return [...cursos].map(([curso, clases]) => {
-    const presentes = clases.filter(c => c.presente).length;
-    const porcentaje = Math.round(100 * presentes / clases.length);
-    return `<article class="panel attendance-card"><h2>${esc(curso)}</h2>
-      <div class="attendance-percent"><strong>${porcentaje}% de asistencia</strong><strong>${100 - porcentaje}% de inasistencia</strong></div>
-      <div class="attendance-bar" role="img" aria-label="${porcentaje}% de asistencia, ${100 - porcentaje}% de inasistencia"><span style="width:${porcentaje}%"></span></div>
-      <p class="muted">${presentes} de ${clases.length} clases con asistencia registrada</p>
-      <ul class="attendance-list">${clases.map(c => `<li><div><strong>${esc(c.titulo)}</strong>
-        <small>${esc(date(c.fecha))}</small></div><span class="attendance-state ${c.presente ? 'attended' : 'missed'}">${c.presente ? 'Presente' : 'Ausente'}</span></li>`).join('')}</ul></article>`;
+  if (!cursos.size) return empty('Aún no hay cursos con matrícula activa.');
+  return [...cursos.values()].map(({ nombre, clases }) => {
+    return `<details class="panel attendance-card"><summary><h2>${esc(nombre)}</h2><span aria-hidden="true">+</span></summary>
+      <div class="attendance-content">${detalleAsistencia(clases)}</div></details>`;
   }).join('');
+}
+
+function detalleAsistencia(clases) {
+  if (!clases.length) return '<p class="attendance-empty">Sin clases cerradas en los últimos 30 días.</p>';
+  const presentes = clases.filter(c => c.presente).length;
+  const porcentaje = Math.round(100 * presentes / clases.length);
+  return `<div class="attendance-percent"><strong>${porcentaje}% de asistencia</strong><strong>${100 - porcentaje}% de inasistencia</strong></div>
+    <div class="attendance-bar" role="img" aria-label="${porcentaje}% de asistencia, ${100 - porcentaje}% de inasistencia"><span style="width:${porcentaje}%"></span></div>
+    <p class="muted">${presentes} presentes · ${clases.length - presentes} ausencias</p>
+    <ul class="attendance-list">${clases.map(c => `<li><time datetime="${esc(c.fecha)}">${esc(fechaSimulacro.format(new Date(c.fecha.slice(0, 10))))}</time>
+      <span class="attendance-state ${c.presente ? 'attended' : 'missed'}">${c.presente ? 'Presente' : 'Ausente'}</span></li>`).join('')}</ul>`;
+}
+
+async function cargarAsistencia(alumno) {
+  const ruta = alumno ? `/apoderado/hijos/${alumno}` : '/alumno';
+  const [cursos, registros] = await Promise.all([
+    api(alumno ? `${ruta}/cursos` : '/alumno/tandas/cursos'), api(`${ruta}/asistencia/clases`),
+  ]);
+  return tarjetasAsistencia(cursos, registros);
 }
 
 async function asistencia() {
   const esApoderado = account.rol === 'APODERADO';
   if (!esApoderado && account.rol !== 'ALUMNO') return empty('Esta sección está disponible para alumnos y apoderados.');
   if (esApoderado && !account.hijos.length) return empty('No tienes alumnos vinculados.');
-  const ruta = esApoderado ? `/apoderado/hijos/${account.hijos[0].id}/asistencia/clases` : '/alumno/asistencia/clases';
-  const registros = await api(ruta);
+  const tarjetas = await cargarAsistencia(esApoderado ? account.hijos[0].id : null);
   return `<header class="section-banner">${icon('calendar')}<div><h1>Asistencia</h1><p>Clases cerradas durante los últimos 30 días.</p></div></header>
     ${esApoderado ? `<label class="panel attendance-selector">Alumno<select class="form-select" id="attendance-child">
       ${account.hijos.map(h => `<option value="${h.id}">${esc(h.nombre || h.email)}</option>`).join('')}</select></label>` : ''}
-    <div class="attendance-grid" id="attendance-results" aria-live="polite">${tarjetasAsistencia(registros)}</div>`;
+    <div class="attendance-grid" id="attendance-results" aria-live="polite">${tarjetas}</div>`;
 }
 
 async function calendario() {
@@ -542,11 +561,12 @@ async function calendario() {
   const hasta = fechaLima.format(new Date(ahora.getTime() + 30 * 86400000));
   const hijos = esAlumno ? [] : account.hijos;
   const eventos = await api(rutaCalendario(hijos[0]?.id, desde, hasta));
-  return `<h1>Simulacros</h1><form id="calendar-search" class="panel filters">
+  return `<header class="section-banner">${icon('calendar')}<div><h1>Simulacros</h1>
+    <p>Explora las próximas fechas de tus cursos.</p></div></header><form id="calendar-search" class="panel filters">
     ${esAlumno ? '' : `<label>Alumno<select class="form-select" name="alumno">${hijos.map(h => `<option value="${h.id}">${esc(h.email)}</option>`).join('')}</select></label>`}
     ${field('Desde', 'desde', 'date', `required value="${desde}"`)}
     ${field('Hasta', 'hasta', 'date', `required value="${hasta}"`)}
-    ${button('Consultar calendario')}</form><div id="calendar-list" aria-live="polite">${eventosHtml(eventos)}</div>`;
+    ${button('Consultar calendario')}</form><div class="simulation-grid" id="calendar-list" aria-live="polite">${eventosHtml(eventos)}</div>`;
 }
 
 function enunciadoHtml(texto, tema) {
@@ -669,7 +689,7 @@ function bind(page) {
   const selectorAsistencia = document.querySelector('#attendance-child');
   if (selectorAsistencia) selectorAsistencia.onchange = () => perform(selectorAsistencia, async () => {
     const resultados = document.querySelector('#attendance-results');
-    resultados.innerHTML = tarjetasAsistencia(await api(`/apoderado/hijos/${selectorAsistencia.value}/asistencia/clases`));
+    resultados.innerHTML = await cargarAsistencia(selectorAsistencia.value);
   });
   const form = (selector, callback) => document.querySelectorAll(selector).forEach(f => { f.onsubmit = event => { event.preventDefault(); if (!validar(f)) return; const values = Object.fromEntries(new FormData(f)); perform(event.submitter, () => callback(values, f)); }; });
   const click = (selector, callback) => document.querySelectorAll(selector).forEach(b => { b.onclick = () => perform(b, () => callback(b)); });
@@ -851,7 +871,11 @@ function navigate(){
   else publicHome();
 }
 async function cargarCuenta() {
-  account = await api('/cuenta');
+  const perfil = await api('/cuenta');
+  if (!['ALUMNO', 'DOCENTE'].includes(perfil.rol)) {
+    throw new Error('Este acceso es para alumnos y docentes. Usa Gestión y familias.');
+  }
+  account = perfil;
   aplicarTema(account.perfil?.tema_campus);
   practicaActiva = null;
 }

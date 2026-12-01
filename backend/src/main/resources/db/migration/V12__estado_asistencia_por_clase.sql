@@ -1,0 +1,1 @@
+ALTER TABLE asistencias_web ADD COLUMN presente BOOLEAN DEFAULT TRUE NOT NULL;

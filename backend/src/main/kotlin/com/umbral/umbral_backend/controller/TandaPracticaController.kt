@@ -29,7 +29,7 @@ class TandaPracticaController(
     private val pdf: PlantillaPracticaPdf
 ) {
     @GetMapping("/cursos")
-    fun cursos(@AuthenticationPrincipal jwt: Jwt) = tandas.cursos(identidad.actor(jwt, "ALUMNO"))
+    fun cursos(@AuthenticationPrincipal jwt: Jwt) = tandas.cursos(identidad.actor(jwt, "ALUMNO").id)
 
     @GetMapping("/actual")
     fun actual(@AuthenticationPrincipal jwt: Jwt) = mapOf("practica" to tandas.actual(identidad.actor(jwt, "ALUMNO")))

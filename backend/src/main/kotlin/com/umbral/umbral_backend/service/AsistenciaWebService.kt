@@ -49,7 +49,7 @@ class AsistenciaWebService(private val jdbc: JdbcTemplate, private val identidad
     fun alumnos(actor: Actor, id: Long): List<Map<String, Any?>> {
         val c = clase(actor,id)
         return identidad.consulta {
-            filas("""SELECT p.id,u.email,u.first_name,u.last_name,CASE WHEN a.id IS NULL THEN false ELSE true END AS presente
+            filas("""SELECT p.id,u.email,u.first_name,u.last_name,COALESCE(a.presente, false) AS presente
                 FROM adm_matricula m JOIN adm_perfil p ON p.id=m.alumno_id JOIN auth_user u ON u.id=p.user_id
                 LEFT JOIN asistencias_web a ON a.alumno_id=p.id AND a.clase_id=?
                 WHERE m.seccion_id=? AND m.activa=true AND p.rol='ALUMNO' AND u.is_active=true ORDER BY p.id""",
@@ -63,7 +63,7 @@ class AsistenciaWebService(private val jdbc: JdbcTemplate, private val identidad
         val c = clase(actor,id)
         if (c["cerrada"] == true) throw ResponseStatusException(HttpStatus.CONFLICT,"La clase ya está cerrada")
         identidad.exigirMatricula(alumnoId,(c["seccion_id"] as Number).toLong())
-        jdbc.update("""INSERT INTO asistencias_web(clase_id,alumno_id) SELECT ?,?
+        jdbc.update("""INSERT INTO asistencias_web(clase_id,alumno_id,presente) SELECT ?,?,true
             WHERE NOT EXISTS(SELECT 1 FROM asistencias_web WHERE clase_id=? AND alumno_id=?)""", id,alumnoId,id,alumnoId)
     }
 
@@ -75,6 +75,13 @@ class AsistenciaWebService(private val jdbc: JdbcTemplate, private val identidad
         val fin = LocalDateTime.parse(c["fin"] as String)
         if (fin.isAfter(LocalDateTime.now(clock))) throw ResponseStatusException(HttpStatus.CONFLICT,"La clase todavía no ha finalizado")
         identidad.consulta {
+            jdbc.update("""INSERT INTO asistencias_web(clase_id,alumno_id,presente)
+                SELECT DISTINCT ?,m.alumno_id,false FROM adm_matricula m
+                JOIN adm_perfil p ON p.id=m.alumno_id JOIN auth_user u ON u.id=p.user_id
+                WHERE m.seccion_id=? AND m.activa=true AND m.creado_en<=?
+                    AND p.rol='ALUMNO' AND u.is_active=true
+                    AND NOT EXISTS(SELECT 1 FROM asistencias_web a WHERE a.clase_id=? AND a.alumno_id=m.alumno_id)""",
+                id,c["seccion_id"],fin,id)
             jdbc.update("""INSERT INTO notificaciones_academicas(clase_id,alumno_id,apoderado_id,descripcion,fecha)
                 SELECT DISTINCT ?,m.alumno_id,ap.perfil_id,?,? FROM adm_matricula m
                 JOIN adm_perfil p ON p.id=m.alumno_id JOIN auth_user u ON u.id=p.user_id
@@ -82,7 +89,7 @@ class AsistenciaWebService(private val jdbc: JdbcTemplate, private val identidad
                 JOIN adm_perfil pp ON pp.id=ap.perfil_id JOIN auth_user pu ON pu.id=pp.user_id
                 WHERE m.seccion_id=? AND m.activa=true AND p.rol='ALUMNO' AND u.is_active=true
                 AND pp.rol='APODERADO' AND pu.is_active=true
-                AND NOT EXISTS(SELECT 1 FROM asistencias_web a WHERE a.clase_id=? AND a.alumno_id=m.alumno_id)""",
+                AND EXISTS(SELECT 1 FROM asistencias_web a WHERE a.clase_id=? AND a.alumno_id=m.alumno_id AND a.presente=false)""",
                 id,"No se registró asistencia a la clase: ${c["titulo"]}",LocalDateTime.now(clock),c["seccion_id"],id)
         }
         jdbc.update("UPDATE clases_web SET cerrada=true WHERE id=?",id)
