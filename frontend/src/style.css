@@ -608,7 +608,7 @@ caption{caption-side:top;padding:0 0 12px}
 .doubt-entry[data-estado="RESPONDIDA"] { border-inline-start-color:#4365a9; }
 .doubt-entry[data-estado="RESUELTA"] { border-inline-start-color:#218469; }
 .week-scroll { border-radius:1rem; box-shadow:0 8px 22px #101b3b12; }
-.week-day { background:#eef3fc; }
+.week-day { background:#eef3fc; color:var(--tinta); }
 .week-day[aria-current] { background:#ffe8aa; }
 .week-class { box-shadow:0 2px 5px #101b3b18; }
 
@@ -660,9 +660,6 @@ caption{caption-side:top;padding:0 0 12px}
 [data-tema="oscuro"] .workspace :is(.profile-contact-data > div,.class-fields > div,.practice-option,.practice-reading) {
   background:#14203a; color:var(--texto); border-color:var(--linea-fuerte);
 }
-[data-tema="oscuro"] .week-day-items { background:repeating-linear-gradient(to bottom,#1b2944 0 calc(var(--paso) - 1px),var(--linea) calc(var(--paso) - 1px) var(--paso)); }
-[data-tema="oscuro"] .week-day { background:#2a3b5b; color:#edf1fa; }
-[data-tema="oscuro"] .week-day[aria-current] { background:#ffe8aa; color:#101b3b; }
 
 /* Superficies y acentos compartidos entre el acceso, la portada y las vistas de cada rol. */
 :root { --display-ink:var(--tinta); --action-ink:#a83316; --tile-icon:#e9effa; --tile-icon-ink:#243e79; }
@@ -713,10 +710,26 @@ caption{caption-side:top;padding:0 0 12px}
 .week-tone-7 { --class-bg:#f8e3f1; --class-accent:#a45587; }
 .week-tone-8 { --class-bg:#efe6d8; --class-accent:#8b693e; }
 .week-tone-9 { --class-bg:#e3e8f4; --class-accent:#626f9e; }
-[data-tema="oscuro"] :is(.week-class,.schedule-legend li) { --class-ink:#f5f7ff;
-  background:color-mix(in srgb,var(--class-accent) 32%,var(--blanco)); }
-[data-tema="oscuro"] .week-class .week-class-time { background:color-mix(in srgb,var(--class-accent) 45%,var(--hueso)); }
-[data-tema="oscuro"] .class-preview { color:var(--texto); background:var(--blanco); }
+[data-tema="oscuro"] .week-clock { background:var(--hueso); }
+[data-tema="oscuro"] .week-day-items {
+  background:repeating-linear-gradient(to bottom,var(--blanco) 0 calc(var(--paso) - 1px),var(--linea) calc(var(--paso) - 1px) var(--paso));
+}
+[data-tema="oscuro"] .schedule .week-day { background:#273957; color:var(--texto); }
+[data-tema="oscuro"] .schedule .week-day[aria-current] {
+  background:#44371e; color:var(--luz-suave); box-shadow:inset 0 -2px var(--luz);
+}
+[data-tema="oscuro"] :is(.week-class,.schedule-legend li) {
+  --class-ink:var(--texto);
+  --class-highlight:color-mix(in srgb,var(--class-accent) 45%,var(--class-bg));
+  background:color-mix(in srgb,var(--class-accent) 30%,var(--hueso));
+  border-color:var(--class-highlight);
+}
+[data-tema="oscuro"] .week-class-time {
+  background:color-mix(in srgb,var(--class-accent) 16%,var(--hueso));
+  color:var(--class-bg);
+}
+[data-tema="oscuro"] :is(.week-class,.week-scroll):focus-visible { outline-color:var(--luz-suave); }
+[data-tema="oscuro"] .week-preview { color:var(--texto); }
 .attendance-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr)); gap:1rem; margin-top:1.3rem; align-items:start; }
 .attendance-card { margin:0; }
 .attendance-selector { display:block; max-width:24rem; }
