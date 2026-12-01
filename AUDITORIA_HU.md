@@ -111,14 +111,14 @@ Antes de estos cambios el resultado era: docente 9/4/6 y móvil 9/5/9 (Hecho/Par
 
 ## Perfil Administrador (Lucas, Django)
 
-Sin cambios: este perfil lo lleva otro chat y no se tocó `admin/`.
+Revisado contra el código real de `admin/backend` (283 tests en verde antes de los cambios, 286 después). Se corrigió un hueco de seguridad en HU 1/2: sedes, aulas, ciclos y cursos no exigían sesión (ahora lectura admin/coordinador, escritura solo admin).
 
 | HU | Tema | Estado | Evidencia y observaciones |
 |---|---|---|---|
-| 1 | Infraestructura (sedes, aulas, ciclos, cursos) | Hecho | CRUD + panel + pruebas |
+| 1 | Infraestructura (sedes, aulas, ciclos, cursos) | Hecho | CRUD + panel + pruebas; permisos por rol y tests 401/403 agregados |
 | 2 | Usuarios y roles | Hecho | Login JWT, permisos por rol |
 | 3 | Horarios con conflictos | Hecho | Detección de aula, docente y sección |
-| 4 | Matrícula | Hecho | Valida cupo y duplicados; las credenciales salen por consola sin SMTP |
+| 4 | Matrícula | Hecho | Valida cupo y duplicados; las credenciales salen por consola hasta configurar `EMAIL_*` en `.env` (ver `.env.example`) |
 | 5 | Rendimiento por salón | Hecho | `rendimiento.py` |
 | 6 | Temas con más errores | Hecho | Gemini con `GEMINI_API_KEY`; sin clave, resumen básico |
 | 7 | Comparar simulacros | Hecho | `comparacion.py` |
@@ -131,7 +131,7 @@ Sin cambios: este perfil lo lleva otro chat y no se tocó `admin/`.
 | 14 | Restablecer contraseña | Hecho | Contraseña temporal y cambio obligatorio |
 | 15 | Carga masiva Excel | Hecho | `importar_alumnos.py` |
 | 16 | Auditoría | Hecho | Middleware + consulta con filtros |
-| 17 | IA: activar y límite | Hecho | Contador mensual por docente (Spring aún no lo consulta) |
+| 17 | IA: activar y límite | Parcial | Contador mensual por docente (Spring aún no lo consulta) |
 
 ## Perfil Usuario: docente (Sheila)
 
