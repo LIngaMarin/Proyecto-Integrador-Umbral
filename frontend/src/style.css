@@ -696,9 +696,6 @@ caption{caption-side:top;padding:0 0 12px}
 .course-copy { padding:1.15rem; }
 .course-copy h2 { font-size:1.18rem; color:var(--display-ink); margin:0 0 .8rem; }
 .course-copy a { color:var(--action-ink); font-weight:700; }
-.schedule-legend { display:flex; flex-wrap:wrap; gap:.4rem; list-style:none; padding:0; margin:0 0 1rem; }
-.schedule-legend li { padding:.28rem .65rem; border-radius:2rem; border:1px solid var(--class-accent);
-  background:var(--class-bg); color:var(--class-ink,var(--tinta)); font-size:.82rem; font-weight:650; }
 .week-class { color:var(--class-ink,var(--tinta)); }
 .week-tone-0 { --class-bg:#dce8ff; --class-accent:#5276ac; }
 .week-tone-1 { --class-bg:#daf2e9; --class-accent:#2d8371; }
@@ -718,7 +715,7 @@ caption{caption-side:top;padding:0 0 12px}
 [data-tema="oscuro"] .schedule .week-day[aria-current] {
   background:#44371e; color:var(--luz-suave); box-shadow:inset 0 -2px var(--luz);
 }
-[data-tema="oscuro"] :is(.week-class,.schedule-legend li) {
+[data-tema="oscuro"] .week-class {
   --class-ink:var(--texto);
   --class-highlight:color-mix(in srgb,var(--class-accent) 45%,var(--class-bg));
   background:color-mix(in srgb,var(--class-accent) 30%,var(--hueso));

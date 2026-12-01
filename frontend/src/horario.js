@@ -53,8 +53,6 @@ export function semana(clases) {
   const tonos = new Map([...new Set(clases.map(clase => clase.curso))].sort()
     .map((curso, indice) => [curso, indice % 10]));
   return `${clases.length ? '' : '<p class="empty">Aún no hay clases programadas.</p>'}
-    ${tonos.size ? `<ul class="schedule-legend" aria-label="Colores de los cursos">${[...tonos].map(([curso, tono]) =>
-      `<li class="week-tone-${tono}">${esc(curso)}</li>`).join('')}</ul>` : ''}
     <div class="week-scroll" role="region" aria-label="Horario semanal de lunes a domingo" tabindex="0">
       <div class="week-grid" style="--filas:${filas}">
         <div class="week-clock"><div class="week-day">Hora</div>
