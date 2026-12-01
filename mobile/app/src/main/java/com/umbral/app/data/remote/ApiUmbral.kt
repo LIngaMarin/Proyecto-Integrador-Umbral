@@ -23,8 +23,8 @@ object ApiUmbral {
         val cliente = OkHttpClient.Builder()
             .addInterceptor(TokenInterceptor(tokenActual))
             .addInterceptor(registro)
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(20, TimeUnit.SECONDS)
+            .connectTimeout(90, TimeUnit.SECONDS)
+            .readTimeout(90, TimeUnit.SECONDS)
             .build()
 
         return Retrofit.Builder()
