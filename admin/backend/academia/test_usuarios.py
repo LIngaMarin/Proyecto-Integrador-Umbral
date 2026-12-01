@@ -117,6 +117,18 @@ class RestablecerClaveTests(APITestCase):
         self.assertEqual(respuesta.status_code, status.HTTP_200_OK)
         self.assertTrue(respuesta.data['debe_cambiar_clave'])
 
+    def test_restablecimiento_manual_entrega_sin_correo(self):
+        self.autenticar('admin@test.pe')
+        respuesta = self.client.post(
+            f'/api/usuarios/{self.docente.perfil.id}/restablecer-clave/',
+            {'entrega': 'manual'}, format='json',
+        )
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertFalse(respuesta.data['correo_enviado'])
+        self.assertEqual(len(self.mail.outbox), 0)
+        self.docente.refresh_from_db()
+        self.assertTrue(self.docente.check_password(respuesta.data['clave_generada']))
+
     def test_docente_no_puede_restablecer_claves(self):
         self.autenticar('docente@test.pe')
         respuesta = self.client.post(f'/api/usuarios/{self.docente.perfil.id}/restablecer-clave/')

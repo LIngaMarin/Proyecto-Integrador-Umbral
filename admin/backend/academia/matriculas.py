@@ -1,14 +1,22 @@
 from django.contrib.auth.models import User
-from django.core.mail import send_mail
-from django.db import transaction
-from django.utils.crypto import get_random_string
+from django.db import IntegrityError, transaction
 from rest_framework import serializers, status, viewsets
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .auth import EsAdminOCoordinador
-from .models import Matricula, Perfil, Seccion
+from .apoderados import ApoderadoSerializer
+from .models import Apoderado, Matricula, Perfil, Seccion
 from .usuarios import UsuarioSerializer
+
+
+class ApoderadoDeMatriculaSerializer(ApoderadoSerializer):
+    class Meta(ApoderadoSerializer.Meta):
+        fields = ['first_name', 'last_name', 'email', 'telefono', 'password']
+
+    password = serializers.CharField(
+        write_only=True, min_length=8, max_length=128, trim_whitespace=False,
+    )
 
 
 class SeccionSerializer(serializers.ModelSerializer):
@@ -103,8 +111,19 @@ class AlumnoViewSet(viewsets.ReadOnlyModelViewSet):
 class NuevoAlumnoSerializer(serializers.Serializer):
     first_name = serializers.CharField(max_length=150)
     last_name = serializers.CharField(max_length=150)
-    email = serializers.EmailField()
+    email = serializers.EmailField(max_length=150)
     seccion = serializers.PrimaryKeyRelatedField(queryset=Seccion.objects.all())
+
+    apoderado = serializers.PrimaryKeyRelatedField(queryset=Apoderado.objects.filter(
+        perfil__rol=Perfil.Rol.APODERADO, perfil__user__is_active=True), required=False)
+    nuevo_apoderado = ApoderadoDeMatriculaSerializer(required=False)
+    password = serializers.CharField(write_only=True, min_length=8, max_length=128,
+                                     trim_whitespace=False)
+
+    def validate_password(self, password):
+        if not password.strip():
+            raise serializers.ValidationError('Escribe una contraseña con al menos un carácter visible.')
+        return password
 
     def validate_email(self, email):
         existe = User.objects.filter(email__iexact=email) | User.objects.filter(
@@ -114,49 +133,56 @@ class NuevoAlumnoSerializer(serializers.Serializer):
             raise serializers.ValidationError('Ya existe un usuario con ese correo.')
         return email
 
+    def validate(self, datos):
+        if ('apoderado' in datos) == ('nuevo_apoderado' in datos):
+            raise serializers.ValidationError({'apoderado': 'Registra un apoderado o vincula uno existente.'})
+        nuevo = datos.get('nuevo_apoderado')
+        if nuevo and nuevo['perfil']['user']['email'].casefold() == datos['email'].casefold():
+            raise serializers.ValidationError({
+                'nuevo_apoderado': {'email': 'Usa un correo distinto al del alumno.'},
+            })
+        return datos
+
 
 class MatricularNuevoAlumnoView(APIView):
     permission_classes = [EsAdminOCoordinador]
+
+    def get(self, request):
+        opciones = Apoderado.objects.filter(
+            perfil__rol=Perfil.Rol.APODERADO, perfil__user__is_active=True
+        ).select_related('perfil__user').order_by('perfil__user__last_name', 'id')
+        return Response([
+            {'id': a.id, 'nombre': a.perfil.user.get_full_name(), 'email': a.perfil.user.email}
+            for a in opciones
+        ])
 
     def post(self, request):
         entrada = NuevoAlumnoSerializer(data=request.data)
         entrada.is_valid(raise_exception=True)
         datos = entrada.validated_data
-        clave = get_random_string(10)
-
-        with transaction.atomic():
-            user = User.objects.create_user(
-                username=datos['email'],
-                email=datos['email'],
-                password=clave,
-                first_name=datos['first_name'],
-                last_name=datos['last_name'],
-            )
-            perfil = Perfil.objects.create(user=user, rol=Perfil.Rol.ALUMNO)
-            matricula = MatriculaSerializer(
-                data={'alumno': perfil.id, 'seccion': datos['seccion'].id}
-            )
-            matricula.is_valid(raise_exception=True)
-            matricula.save()
-
         try:
-            send_mail(
-                'Tu matrícula en Umbral',
-                f"Hola {user.first_name}, ya estás matriculado en {datos['seccion']}.\n\n"
-                f'Usuario: {user.email}\n'
-                f'Contraseña temporal: {clave}\n',
-                None,
-                [user.email],
-            )
-            correo_enviado = True
-        except Exception:
-            correo_enviado = False
+            with transaction.atomic():
+                seccion = Seccion.objects.select_for_update().get(pk=datos['seccion'].id)
+                user = User.objects.create_user(
+                    username=datos['email'],
+                    email=datos['email'],
+                    password=datos['password'],
+                    first_name=datos['first_name'],
+                    last_name=datos['last_name'],
+                )
+                perfil = Perfil.objects.create(user=user, rol=Perfil.Rol.ALUMNO)
+                matricula = MatriculaSerializer(data={'alumno': perfil.id, 'seccion': seccion.id})
+                matricula.is_valid(raise_exception=True)
+                matricula.save()
+                responsable = datos.get('apoderado')
+                if responsable is None:
+                    responsable = ApoderadoDeMatriculaSerializer().create(datos['nuevo_apoderado'])
+                responsable.hijos.add(perfil)
+        except IntegrityError:
+            raise serializers.ValidationError({'email': 'Revisa si el correo del alumno o del apoderado ya está registrado.'})
 
-        return Response(
-            {
-                'alumno': perfil.id,
-                'matricula': matricula.data['id'],
-                'correo_enviado': correo_enviado,
-            },
-            status=status.HTTP_201_CREATED,
-        )
+        return Response({
+            'alumno': perfil.id, 'matricula': matricula.data['id'],
+            'email': user.email, 'clave_generada': None,
+            'correo_enviado': False,
+        }, status=status.HTTP_201_CREATED, headers={'Cache-Control': 'no-store'})

@@ -158,6 +158,9 @@ export default function GestionRecurso({ titulo, endpoint, campos }) {
             ) : (
               <input
                 type={c.tipo}
+                autoComplete={c.tipo === 'password' ? 'new-password' : undefined}
+                minLength={c.tipo === 'password' ? 8 : undefined}
+                maxLength={c.tipo === 'password' ? 128 : undefined}
                 step={c.paso}
                 value={form[c.nombre]}
                 onChange={(e) => cambiar(c, e)}

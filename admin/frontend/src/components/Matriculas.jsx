@@ -1,10 +1,21 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api'
+import EntregaCredencial from './EntregaCredencial'
 
-const NUEVO_VACIO = { first_name: '', last_name: '', email: '' }
+const NUEVO_VACIO = { first_name: '', last_name: '', email: '', password: '' }
+const APODERADO_VACIO = { first_name: '', last_name: '', email: '', telefono: '', password: '' }
+
+function mensajesError(datos) {
+  if (Array.isArray(datos)) return datos.flatMap(mensajesError)
+  if (datos && typeof datos === 'object') return Object.values(datos).flatMap(mensajesError)
+  return [String(datos)]
+}
 
 export default function Matriculas() {
   const [secciones, setSecciones] = useState([])
+  const [apoderados, setApoderados] = useState([])
+  const [acceso, setAcceso] = useState(null)
+  const [guardando, setGuardando] = useState(false)
   const [cursos, setCursos] = useState([])
   const [alumnos, setAlumnos] = useState([])
   const [matriculas, setMatriculas] = useState([])
@@ -12,19 +23,24 @@ export default function Matriculas() {
   const [modo, setModo] = useState('existente')
   const [alumnoId, setAlumnoId] = useState('')
   const [nuevo, setNuevo] = useState(NUEVO_VACIO)
+  const [registroApoderado, setRegistroApoderado] = useState(APODERADO_VACIO)
+  const [vincularExistente, setVincularExistente] = useState(false)
+  const [apoderadoId, setApoderadoId] = useState('')
   const [errores, setErrores] = useState(null)
   const [mensaje, setMensaje] = useState('')
 
   const cargarBase = useCallback(async () => {
     try {
-      const [s, c, a] = await Promise.all([
+      const [s, c, a, responsables] = await Promise.all([
         api.get('/secciones/'),
         api.get('/cursos/'),
         api.get('/alumnos/'),
+        api.get('/matricular-nuevo/'),
       ])
       setSecciones(s.data.filter((x) => x.activa))
       setCursos(c.data)
       setAlumnos(a.data)
+      setApoderados(responsables.data)
     } catch {
       setErrores({ error: 'No se pudo cargar la información del servidor' })
     }
@@ -71,6 +87,8 @@ export default function Matriculas() {
 
   const matricular = async (e) => {
     e.preventDefault()
+    if (guardando) return
+    setGuardando(true)
     setErrores(null)
     setMensaje('')
     try {
@@ -83,19 +101,24 @@ export default function Matriculas() {
       } else {
         const { data } = await api.post('/matricular-nuevo/', {
           ...nuevo,
+          ...(vincularExistente
+            ? { apoderado: Number(apoderadoId) }
+            : { nuevo_apoderado: registroApoderado }),
           seccion: Number(seccionId),
         })
-        setMensaje(
-          data.correo_enviado
-            ? 'Alumno creado y matriculado. Se envió un correo con sus credenciales.'
-            : 'Alumno creado y matriculado, pero no se pudo enviar el correo.',
-        )
+        setMensaje('Alumno creado, vinculado y matriculado.')
+        setAcceso({ email: data.email })
         setNuevo(NUEVO_VACIO)
+        setRegistroApoderado(APODERADO_VACIO)
+        setVincularExistente(false)
+        setApoderadoId('')
       }
       setAlumnoId('')
       await Promise.all([cargarBase(), cargarMatriculas()])
     } catch (err) {
       mostrarError(err)
+    } finally {
+      setGuardando(false)
     }
   }
 
@@ -116,6 +139,7 @@ export default function Matriculas() {
   return (
     <section className="panel">
       <h2>Matrículas</h2>
+      <EntregaCredencial acceso={acceso} cerrar={() => setAcceso(null)} />
 
       <div className="formulario">
         <label>
@@ -189,15 +213,60 @@ export default function Matriculas() {
                   <span>Correo</span>
                   <input
                     type="email"
+                    maxLength={150}
                     value={nuevo.email}
                     onChange={(e) => cambiarNuevo('email', e)}
                     required
                   />
                 </label>
+                <label>
+                  <span>Contraseña del alumno</span>
+                  <input type="password" autoComplete="new-password" minLength={8} maxLength={128}
+                    value={nuevo.password} onChange={(e) => cambiarNuevo('password', e)}
+                    required aria-describedby="matricula-clave-ayuda" />
+                  <small id="matricula-clave-ayuda">Mínimo 8 caracteres. Úsala para ingresar al Campus y a la app.</small>
+                </label>
+                <fieldset className="matricula-responsable">
+                  <legend>Apoderado responsable</legend>
+                  <label><span>Cuenta del apoderado</span>
+                    <select value={vincularExistente ? 'existente' : 'nuevo'}
+                      onChange={(e) => setVincularExistente(e.target.value === 'existente')}>
+                      <option value="nuevo">Registrar al apoderado de este alumno</option>
+                      <option value="existente">Vincular un apoderado ya registrado</option>
+                    </select>
+                  </label>
+                  {vincularExistente ? <label><span>Apoderado registrado</span>
+                    <select value={apoderadoId} onChange={(e) => setApoderadoId(e.target.value)} required>
+                      <option value="">Elige por nombre y correo</option>
+                      {apoderados.map((a) => <option key={a.id} value={a.id}>
+                        {a.nombre ? a.nombre + ' · ' : ''}{a.email}
+                      </option>)}
+                    </select>
+                  </label> : <div className="formulario">
+                    {[
+                      ['first_name', 'Nombres', 'text', true],
+                      ['last_name', 'Apellidos', 'text', true],
+                      ['email', 'Correo', 'email', true],
+                      ['telefono', 'Teléfono', 'tel', false],
+                      ['password', 'Contraseña del apoderado', 'password', true],
+                    ].map(([campo, etiqueta, tipo, requerido]) => (
+                      <label key={campo}>
+                        <span>{etiqueta}</span>
+                        <input type={tipo} value={registroApoderado[campo]} required={requerido}
+                          autoComplete={tipo === 'password' ? 'new-password' : undefined}
+                          minLength={tipo === 'password' ? 8 : undefined}
+                          maxLength={{ text: 150, email: 150, tel: 20, password: 128 }[tipo]}
+                          onChange={(e) => setRegistroApoderado({
+                            ...registroApoderado, [campo]: e.target.value,
+                          })} />
+                      </label>
+                    ))}
+                  </div>}
+                </fieldset>
               </>
             )}
             <div className="acciones">
-              <button type="submit">Matricular</button>
+              <button type="submit" disabled={guardando}>Matricular</button>
             </div>
           </form>
         </>
@@ -208,7 +277,7 @@ export default function Matriculas() {
         <ul className="errores">
           {Object.entries(errores).map(([campo, msgs]) => (
             <li key={campo}>
-              {campo}: {[].concat(msgs).join(' ')}
+              {campo === 'nuevo_apoderado' ? 'Apoderado' : campo}: {mensajesError(msgs).join(' ')}
             </li>
           ))}
         </ul>

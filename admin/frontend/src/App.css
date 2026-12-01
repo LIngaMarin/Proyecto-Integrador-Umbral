@@ -971,3 +971,27 @@ p.vacio {
   border-radius: var(--radio);
   background: #FBFCFE;
 }
+
+.credencial-dialogo {
+  width: min(30rem, calc(100% - 2rem));
+  border: 1px solid #dce3e3;
+  border-radius: 1rem;
+  padding: 1.5rem;
+}
+.credencial-dialogo::backdrop { background: rgb(10 25 31 / .65); }
+.credenciales-tabla { overflow-x: auto; }
+
+.matricula-responsable {
+  grid-column: 1 / -1;
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--borde-campo);
+  border-radius: var(--radio);
+  background: #f5f8fd;
+}
+.matricula-responsable legend { padding: 0 .4rem; font-weight: 700; }
+.matricula-responsable > label + label { margin-top: .75rem; }
+.matricula-responsable .formulario {
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  margin-bottom: 0;
+}

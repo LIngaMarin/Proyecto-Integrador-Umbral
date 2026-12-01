@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 from django.db import transaction
+from django.utils import timezone
 
 from academia.models import (
     Academia, Apoderado, Asistencia, Aula, Ciclo, ConfiguracionIA, Curso, ErrorTema, Festivo,
@@ -168,8 +169,18 @@ class Command(BaseCommand):
                 )
                 matriculas[(i, nombre_curso)] = m
 
+        # Los simulacros semanales se asocian al curso y cubren ambas secciones.
+        hoy = timezone.localdate()
+        sabado = hoy + timedelta(days=(5 - hoy.weekday()) % 7)
+        fechas_semanales = [sabado + timedelta(weeks=semana) for semana in range(9)]
+
         for indice_curso, (nombre_curso, _, _) in enumerate(CURSOS):
             curso = Curso.objects.get(ciclo=ciclo, nombre=nombre_curso)
+            for fecha in fechas_semanales:
+                Simulacro.objects.get_or_create(
+                    curso=curso, nombre=f'Simulacro semanal · {curso.nombre} · {fecha:%d/%m/%Y}',
+                    defaults={'fecha': fecha, 'activa': True},
+                )
             for indice_sim, (nombre_sim, fecha) in enumerate(SIMULACROS):
                 simulacro, _ = Simulacro.objects.get_or_create(
                     curso=curso, nombre=nombre_sim, defaults={'fecha': fecha}

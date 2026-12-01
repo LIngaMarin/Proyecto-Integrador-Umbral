@@ -29,7 +29,12 @@ class CargarDemoTests(TestCase):
         self.assertEqual(Perfil.objects.filter(rol='DOCENTE').count(), 4)
         self.assertEqual(Apoderado.objects.count(), 3)
         self.assertEqual(Matricula.objects.count(), 48)
-        self.assertEqual(Simulacro.objects.count(), 8)
+        self.assertEqual(Simulacro.objects.count(), 44)
+        semanales = Simulacro.objects.filter(activa=True, nombre__startswith='Simulacro semanal')
+        for curso in Curso.objects.all():
+            fechas = sorted(semanales.filter(curso=curso).values_list('fecha', flat=True))
+            self.assertEqual(len(fechas), 9)
+            self.assertTrue(all((b - a).days == 7 for a, b in zip(fechas, fechas[1:])))
         self.assertEqual(Resultado.objects.count(), 96)
         self.assertEqual(Tema.objects.count(), 13)
         self.assertEqual(ErrorTema.objects.count(), 24 * 13)
@@ -45,12 +50,12 @@ class CargarDemoTests(TestCase):
         cargar()
         antes = (
             Perfil.objects.count(), Matricula.objects.count(), Horario.objects.count(),
-            Resultado.objects.count(), ErrorTema.objects.count(), Asistencia.objects.count(),
+            Resultado.objects.count(), Simulacro.objects.count(), ErrorTema.objects.count(), Asistencia.objects.count(),
         )
         cargar()
         despues = (
             Perfil.objects.count(), Matricula.objects.count(), Horario.objects.count(),
-            Resultado.objects.count(), ErrorTema.objects.count(), Asistencia.objects.count(),
+            Resultado.objects.count(), Simulacro.objects.count(), ErrorTema.objects.count(), Asistencia.objects.count(),
         )
         self.assertEqual(antes, despues)
 
