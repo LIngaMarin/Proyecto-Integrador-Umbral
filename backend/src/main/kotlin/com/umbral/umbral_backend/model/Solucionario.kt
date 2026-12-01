@@ -10,6 +10,8 @@ import jakarta.persistence.Id
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.OneToOne
 import jakarta.persistence.Table
+import org.hibernate.annotations.JdbcTypeCode
+import org.hibernate.type.SqlTypes
 
 /** Estados definidos para el ciclo de revisión del solucionario. */
 enum class EstadoSolucionario {
@@ -40,5 +42,7 @@ class Solucionario(
 
     /** BORRADOR es el valor inicial; APROBADO es el estado al que lo cambia el servicio. */
     @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(length = 32, nullable = false)
     var estado: EstadoSolucionario = EstadoSolucionario.BORRADOR
 )

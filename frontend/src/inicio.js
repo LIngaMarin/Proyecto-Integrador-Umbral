@@ -1,6 +1,15 @@
 import { icon } from './icons.js';
 
+const panelesGestion = [
+  { titulo: 'Organiza tu academia', texto: 'Abre el panel para gestionar matrículas y horarios.',
+    accion: 'Ir a gestión académica', ruta: 'gestion', imagen: 'aula.webp' },
+  { titulo: 'Mantén tu perfil al día', texto: 'Actualiza tus datos de contacto desde el Campus.',
+    accion: 'Abrir mi cuenta', ruta: 'cuenta', imagen: 'estudio.webp' },
+];
+
 const panelesPorRol = {
+  ADMIN: panelesGestion,
+  COORDINADOR: panelesGestion,
   ALUMNO: [
     { titulo: 'Pon a prueba lo que sabes', texto: 'Elige un curso y practica a tu ritmo.',
       accion: 'Ir a prácticas', ruta: 'practicas', imagen: 'estudio.webp' },
@@ -30,33 +39,33 @@ const panelesPorRol = {
 export function inicioDestacado(rol) {
   const paneles = panelesPorRol[rol];
   if (!paneles) return '';
-  const accionHorario = paneles.find(panel => panel.ruta === 'horario').accion;
+  const accionHorario = paneles.find(panel => panel.ruta === 'horario')?.accion;
   return `<section id="home-spotlight" class="home-spotlight" aria-label="Accesos destacados">
     ${paneles.map(({ titulo, texto, accion, ruta, imagen }, i) => `<article class="spotlight-slide" ${i ? 'hidden' : ''}>
       <img src="/images/${imagen}" alt="" width="1280" height="740" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}>
       <div class="spotlight-copy"><h2>${titulo}</h2><p>${texto}</p>
         <div class="actions"><a class="btn btn-primary" href="#${ruta}">${accion} ${icon('arrow')}</a>
-          ${i === 0 ? `<a class="btn btn-outline-light" href="#horario">${accionHorario}</a>` : ''}
+          ${i === 0 && accionHorario ? `<a class="btn btn-outline-light" href="#horario">${accionHorario}</a>` : ''}
         </div></div>
     </article>`).join('')}
-    <div class="spotlight-controls">
-      <button type="button" data-slide="-1" aria-label="Panel anterior">‹</button>
-      <output aria-live="polite">1 de ${paneles.length}</output>
-      <button type="button" data-slide="1" aria-label="Panel siguiente">›</button>
+    <div class="spotlight-indicators" aria-hidden="true">
+      ${paneles.map((_, i) => `<span ${i === 0 ? 'class="active"' : ''}></span>`).join('')}
     </div>
   </section>`;
 }
 
 export function bindInicioDestacado(panel) {
   const slides = [...panel.querySelectorAll('.spotlight-slide')];
-  const estado = panel.querySelector('output');
+  const indicadores = [...panel.querySelectorAll('.spotlight-indicators span')];
+  const movimientoReducido = matchMedia('(prefers-reduced-motion: reduce)');
   let actual = 0;
-  panel.querySelectorAll('[data-slide]').forEach(boton => {
-    boton.onclick = () => {
-      slides[actual].hidden = true;
-      actual = (actual + Number(boton.dataset.slide) + slides.length) % slides.length;
-      slides[actual].hidden = false;
-      estado.textContent = `${actual + 1} de ${slides.length}`;
-    };
-  });
+  const intervalo = setInterval(() => {
+    if (!panel.isConnected) { clearInterval(intervalo); return; }
+    if (movimientoReducido.matches || document.hidden || panel.matches(':hover, :focus-within')) return;
+    slides[actual].hidden = true;
+    indicadores[actual].classList.remove('active');
+    actual = (actual + 1) % slides.length;
+    slides[actual].hidden = false;
+    indicadores[actual].classList.add('active');
+  }, 5900);
 }

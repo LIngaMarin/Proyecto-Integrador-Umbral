@@ -10,6 +10,8 @@ import org.springframework.dao.DataAccessException
 /** Identidad académica verificada; id corresponde al perfil de Django. */
 data class Actor(val id: Long, val rol: String, val email: String)
 
+val rolesCampus = setOf("ALUMNO", "DOCENTE", "APODERADO", "ADMIN", "COORDINADOR")
+
 /** Lecturas del esquema Django; Flyway de Kotlin no administra ni modifica estas tablas. */
 @Service
 class IdentidadAcademica(private val jdbc: JdbcTemplate) {

@@ -8,15 +8,29 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.RestController
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.ZoneId
 
 data class AsistenciaDiariaDto(val fecha: LocalDate, val estado: String)
+data class AsistenciaClaseDto(
+    val id: Long, val curso: String, val titulo: String, val fecha: LocalDateTime, val presente: Boolean,
+)
 
 @RestController
 class AsistenciaAlumnoController(private val jdbc: JdbcTemplate, private val identidad: IdentidadAcademica) {
     @GetMapping("/api/alumno/asistencia")
     fun consultar(@AuthenticationPrincipal jwt: Jwt): List<AsistenciaDiariaDto> =
         registros(identidad.actor(jwt, "ALUMNO").id)
+
+    @GetMapping("/api/alumno/asistencia/clases")
+    fun consultarClases(@AuthenticationPrincipal jwt: Jwt): List<AsistenciaClaseDto> =
+        clases(identidad.actor(jwt, "ALUMNO").id)
+
+    @GetMapping("/api/apoderado/hijos/{alumnoId}/asistencia/clases")
+    fun consultarClasesHijo(@AuthenticationPrincipal jwt: Jwt, @PathVariable alumnoId: Long): List<AsistenciaClaseDto> {
+        identidad.exigirHijo(identidad.actor(jwt, "APODERADO").id, alumnoId)
+        return clases(alumnoId)
+    }
 
     @GetMapping("/api/apoderado/hijos/{alumnoId}/asistencia")
     fun consultarHijo(@AuthenticationPrincipal jwt: Jwt, @PathVariable alumnoId: Long): List<AsistenciaDiariaDto> {
@@ -38,5 +52,28 @@ class AsistenciaAlumnoController(private val jdbc: JdbcTemplate, private val ide
                 alumnoId, hoy.minusDays(29), hoy
             )
         }
+    }
+
+    private fun clases(alumnoId: Long): List<AsistenciaClaseDto> = identidad.consulta {
+        jdbc.query(
+            """
+            SELECT cl.id, cl.titulo, cl.fin, c.nombre AS curso, a.id AS registro
+            FROM clases_web cl
+            JOIN adm_seccion s ON s.id = cl.seccion_id
+            JOIN adm_curso c ON c.id = s.curso_id
+            LEFT JOIN asistencias_web a ON a.clase_id = cl.id AND a.alumno_id = ?
+            WHERE cl.cerrada = true AND cl.fin >= ? AND (
+                a.id IS NOT NULL
+                OR EXISTS (SELECT 1 FROM notificaciones_academicas n
+                           WHERE n.clase_id = cl.id AND n.alumno_id = ?)
+                OR EXISTS (SELECT 1 FROM adm_matricula m WHERE m.seccion_id = cl.seccion_id
+                           AND m.alumno_id = ? AND m.activa = true AND m.creado_en <= cl.fin)
+            )
+            ORDER BY cl.fin DESC, cl.id DESC
+            """.trimIndent(),
+            { rs, _ -> AsistenciaClaseDto(rs.getLong("id"), rs.getString("curso"), rs.getString("titulo"),
+                rs.getObject("fin", LocalDateTime::class.java), rs.getObject("registro") != null) },
+            alumnoId, LocalDate.now(ZoneId.of("America/Lima")).minusDays(29).atStartOfDay(), alumnoId, alumnoId,
+        )
     }
 }

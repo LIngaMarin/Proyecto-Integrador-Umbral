@@ -1,0 +1,1 @@
+ALTER TABLE adm_perfil ADD COLUMN IF NOT EXISTS tema_campus VARCHAR(6) NOT NULL DEFAULT 'claro';

@@ -58,10 +58,9 @@ class PlantillaRendimientoPdf {
     private fun numero(n:Double?)=n?.let{String.format(Locale.ROOT,"%.2f",it)} ?: "Sin datos"
 
     /** Lleva el cursor vertical y repite encabezados cuando una tabla continúa en otra página. */
-    private class Dibujo(private val doc:PDDocument) {
+    internal class Dibujo(private val doc:PDDocument, private val verde:Color=Color(21,63,53)) {
         val normal=PDType1Font(Standard14Fonts.FontName.HELVETICA)
         private val negrita=PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD)
-        private val verde=Color(21,63,53)
         private var out:PDPageContentStream?=null
         private var y=0f
         private val ancho=515f
@@ -72,8 +71,13 @@ class PlantillaRendimientoPdf {
             val page=PDPage(PDRectangle.A4);doc.addPage(page)
             out=PDPageContentStream(doc,page)
             out!!.setNonStrokingColor(verde);out!!.addRect(0f,760f,page.mediaBox.width,82f);out!!.fill()
-            escribir("UMBRAL",40f,797f,23f,true,Color.WHITE)
-            escribir("PREPARACIÓN PREUNIVERSITARIA",40f,778f,8f,false,Color(222,233,214))
+            val marca = out!!
+            marca.setStrokingColor(Color.WHITE); marca.setLineWidth(2f); marca.setLineCapStyle(1)
+            marca.moveTo(43f,781f); marca.lineTo(43f,793f)
+            marca.curveTo(43f,805f,61f,805f,61f,793f); marca.lineTo(61f,781f); marca.stroke()
+            marca.setStrokingColor(Color(255,200,61)); marca.moveTo(40f,778f); marca.lineTo(64f,778f); marca.stroke()
+            escribir("UMBRAL",76f,797f,23f,true,Color.WHITE)
+            escribir("PREPARACIÓN PREUNIVERSITARIA",76f,778f,8f,false,Color(222,233,214))
             y=730f
         }
         private fun asegurar(alto:Float):Boolean {if(y-alto<55f){pagina();return true};return false}
@@ -82,7 +86,15 @@ class PlantillaRendimientoPdf {
         private fun seguro(texto:String)=buildString {
             texto.codePoints().forEach{cp ->
                 val char=String(Character.toChars(cp))
-                append(when{cp==10->"\n";Character.isISOControl(cp)->" ";else->try{normal.encode(char);char}catch(_:IllegalArgumentException){"?"}})
+                append(when {
+                    cp == 10 -> "\n"
+                    cp in 8320..8329 -> (cp - 8320).toString()
+                    cp == 8722 -> "-"
+                    cp == 8594 -> " -> "
+                    cp == 937 -> " ohm"
+                    Character.isISOControl(cp) -> " "
+                    else -> try { normal.encode(char); char } catch (_: IllegalArgumentException) { "?" }
+                })
             }
         }
         private fun lineas(texto:String,maximo:Float,tamano:Float,bold:Boolean=false):List<String> = buildList {
@@ -90,7 +102,11 @@ class PlantillaRendimientoPdf {
             seguro(texto).split('\n').forEach{parte ->
                 var actual=""
                 parte.forEach{c->
-                    if(actual.isNotEmpty() && font.getStringWidth(actual+c)/1000f*tamano>maximo){add(actual);actual=""}
+                    if(actual.isNotEmpty() && font.getStringWidth(actual+c)/1000f*tamano>maximo){
+                        val espacio=actual.lastIndexOf(' ')
+                        if(espacio>0){add(actual.substring(0,espacio));actual=actual.substring(espacio+1)}
+                        else {add(actual);actual=""}
+                    }
                     actual+=c
                 }
                 add(actual)
@@ -105,6 +121,88 @@ class PlantillaRendimientoPdf {
             y-=4f
         }
         fun titulo(texto:String){asegurar(60f);y-=14f;this.texto(texto,13f,true)}
+
+        fun pregunta(numero: Int, item: RevisionTanda) {
+            val explicacion = item.explicacion ?: "El docente aún no ha publicado una explicación."
+            val resaltado = if (item.correcta) Color(18,111,83) else Color(158,48,42)
+            val contenido = ancho - 32f
+            val enunciado = lineas(item.enunciado, contenido, 11f)
+            val marcada = lineas(item.respuesta, contenido - 24f, 10f, true)
+            val correcta = lineas(item.respuestaCorrecta, contenido - 24f, 10f, true)
+            val desarrollo = lineas(explicacion, contenido, 10f)
+            val fondo = Color(248,250,255)
+            val borde = Color(215,226,243)
+            val altura = 134f + enunciado.size * 16f + (marcada.size + correcta.size) * 14f + desarrollo.size * 15f
+            if (altura <= 663f) {
+                asegurar(altura + 12f)
+                redondeado(40f, y-altura, ancho, altura, 13f, borde)
+                redondeado(41f, y-altura+1f, ancho-2f, altura-2f, 12f, fondo)
+            }
+            y -= 14f
+            asegurar(45f)
+            redondeado(56f, y-24f, 92f, 24f, 9f, Color(229,237,255))
+            escribir("Pregunta $numero",68f,y-15f,11f,true)
+            escribir(if (item.correcta) "Correcta" else "Incorrecta",160f,y-15f,9f,true,resaltado)
+            y -= 42f
+            for (linea in enunciado) {
+                asegurar(20f)
+                escribir(linea,56f,y,11f,true)
+                y -= 16f
+            }
+            respuesta("RESPUESTA QUE MARCASTE", marcada, contenido,
+                if (item.correcta) Color(232,240,255) else Color(255,236,232),
+                if (item.correcta) Color(38,71,134) else resaltado)
+            respuesta("RESPUESTA CORRECTA", correcta, contenido, Color(223,246,235), Color(18,111,83))
+            asegurar(29f)
+            escribir("EXPLICACIÓN",56f,y-3f,8f,true,Color(75,92,128))
+            y -= 17f
+            for (linea in desarrollo) {
+                asegurar(15f)
+                escribir(linea,56f,y,10f)
+                y -= 15f
+            }
+            y -= 23f
+        }
+
+        private fun respuesta(etiqueta: String, partes: List<String>, ancho: Float, fondo: Color, acento: Color) {
+            val alto = 26f + partes.size * 14f
+            asegurar(alto+7f)
+            redondeado(56f, y-alto, ancho, alto, 8f, fondo)
+            escribir(etiqueta,68f,y-13f,8f,true,acento)
+            partes.forEachIndexed { i, parte -> escribir(parte,68f,y-28f-i*14f,10f,true) }
+            y -= alto+7f
+        }
+
+        private fun redondeado(x: Float, base: Float, ancho: Float, alto: Float, radio: Float, color: Color) {
+            val dibujo = out!!
+            val fin = x + ancho
+            val tope = base + alto
+            val curva = radio * .5523f
+            dibujo.setNonStrokingColor(color)
+            dibujo.moveTo(x+radio, base); dibujo.lineTo(fin-radio, base)
+            dibujo.curveTo(fin-radio+curva,base,fin,base+radio-curva,fin,base+radio)
+            dibujo.lineTo(fin,tope-radio)
+            dibujo.curveTo(fin,tope-radio+curva,fin-radio+curva,tope,fin-radio,tope)
+            dibujo.lineTo(x+radio,tope)
+            dibujo.curveTo(x+radio-curva,tope,x,tope-radio+curva,x,tope-radio)
+            dibujo.lineTo(x,base+radio)
+            dibujo.curveTo(x,base+radio-curva,x+radio-curva,base,x+radio,base)
+            dibujo.closePath(); dibujo.fill()
+        }
+
+        fun distribucion(correctas: Int, incorrectas: Int) {
+            asegurar(52f)
+            val correcto = ancho * correctas / (correctas + incorrectas).coerceAtLeast(1)
+            val marca = out!!
+            if (correcto > 0) {
+                marca.setNonStrokingColor(Color(18,111,83)); marca.addRect(40f,y-13f,correcto,13f); marca.fill()
+            }
+            if (correcto < ancho) {
+                marca.setNonStrokingColor(Color(192,62,46)); marca.addRect(40f+correcto,y-13f,ancho-correcto,13f); marca.fill()
+            }
+            y-=31f
+            texto("Aciertos: $correctas     /     Errores: $incorrectas",11f,true)
+        }
 
         fun tabla(cabeceras:List<String>,anchos:List<Float>,filas:List<List<String>>){
             fun encabezado(){

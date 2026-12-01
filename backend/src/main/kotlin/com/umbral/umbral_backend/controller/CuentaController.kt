@@ -1,6 +1,7 @@
 package com.umbral.umbral_backend.controller
 
 import com.umbral.umbral_backend.security.IdentidadAcademica
+import com.umbral.umbral_backend.security.rolesCampus
 import jakarta.validation.Valid
 import jakarta.validation.constraints.Size
 import org.springframework.http.HttpStatus
@@ -15,16 +16,19 @@ data class ContactoCampusDto(
     @field:Size(max = 250) val intereses: String
 )
 
+data class TemaCampusDto(@field:jakarta.validation.constraints.Pattern(regexp = "claro|oscuro") val tema: String)
+
 @RestController
 class CuentaController(private val identidad: IdentidadAcademica, private val jdbc: JdbcTemplate) {
     @GetMapping("/api/cuenta")
     fun cuenta(@AuthenticationPrincipal jwt: Jwt): Map<String, Any> {
-        val actor = identidad.actor(jwt, "DOCENTE", "ALUMNO", "APODERADO")
+        val actor = identidad.actor(jwt, *rolesCampus.toTypedArray())
         return identidad.consulta {
             val perfil = jdbc.queryForMap("""
                 SELECT u.first_name AS nombres, u.last_name AS apellidos,
                        COALESCE(cc.telefono, a.telefono, '') AS telefono,
-                       COALESCE(cc.intereses, '') AS intereses
+                       COALESCE(cc.intereses, '') AS intereses,
+                       p.tema_campus
                 FROM adm_perfil p JOIN auth_user u ON u.id = p.user_id
                 LEFT JOIN contacto_campus cc ON cc.perfil_id = p.id
                 LEFT JOIN adm_apoderado a ON a.perfil_id = p.id
@@ -40,7 +44,9 @@ class CuentaController(private val identidad: IdentidadAcademica, private val jd
                 """.trimIndent(), actor.id)
                 "ALUMNO" -> jdbc.queryForList("""
                     SELECT DISTINCT s.id, s.nombre, c.id AS curso_id, c.nombre AS curso,
-                           d.id AS docente_id, COALESCE(NULLIF(TRIM(u.first_name || ' ' || u.last_name), ''), u.email) AS docente
+                           d.id AS docente_id, CASE WHEN u.id IS NOT NULL
+                               THEN COALESCE(NULLIF(TRIM(CONCAT(u.first_name, ' ', u.last_name)), ''), u.email)
+                           END AS docente
                     FROM adm_matricula m JOIN adm_seccion s ON s.id = m.seccion_id
                     JOIN adm_curso c ON c.id = s.curso_id AND c.activo = true
                     LEFT JOIN adm_horario h ON h.seccion_id = s.id AND h.activa = true
@@ -52,14 +58,16 @@ class CuentaController(private val identidad: IdentidadAcademica, private val jd
                 else -> emptyList()
             }
             val hijos = if (actor.rol == "APODERADO") jdbc.queryForList("""
-                SELECT p.id, u.email, TRIM(u.first_name || ' ' || u.last_name) AS nombre
+                SELECT p.id, u.email, COALESCE(NULLIF(TRIM(CONCAT(u.first_name, ' ', u.last_name)), ''), u.email) AS nombre,
+                    COALESCE((SELECT MIN(s.nombre) FROM adm_matricula m JOIN adm_seccion s ON s.id = m.seccion_id
+                        WHERE m.alumno_id = p.id AND m.activa = true AND s.activa = true), '') AS seccion
                 FROM adm_apoderado a JOIN adm_apoderado_hijos h ON h.apoderado_id = a.id
                 JOIN adm_perfil p ON p.id = h.perfil_id JOIN auth_user u ON u.id = p.user_id
                 WHERE a.perfil_id = ? AND p.rol = 'ALUMNO' AND u.is_active = true
                 ORDER BY nombre, p.id
             """.trimIndent(), actor.id) else emptyList()
             val responsables = if (actor.rol == "ALUMNO") jdbc.queryForList("""
-                SELECT TRIM(u.first_name || ' ' || u.last_name) AS nombre,
+                SELECT TRIM(CONCAT(u.first_name, ' ', u.last_name)) AS nombre,
                        COALESCE(cc.telefono, a.telefono, '') AS telefono
                 FROM adm_apoderado_hijos h JOIN adm_apoderado a ON a.id = h.apoderado_id
                 JOIN adm_perfil p ON p.id = a.perfil_id JOIN auth_user u ON u.id = p.user_id
@@ -74,11 +82,18 @@ class CuentaController(private val identidad: IdentidadAcademica, private val jd
         }
     }
 
+    @PutMapping("/api/cuenta/tema")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun actualizarTema(@AuthenticationPrincipal jwt: Jwt, @Valid @RequestBody datos: TemaCampusDto) {
+        val actor = identidad.actor(jwt, *rolesCampus.toTypedArray())
+        jdbc.update("UPDATE adm_perfil SET tema_campus = ? WHERE id = ?", datos.tema, actor.id)
+    }
+
     @PutMapping("/api/cuenta/contacto")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Transactional
     fun actualizar(@AuthenticationPrincipal jwt: Jwt, @Valid @RequestBody datos: ContactoCampusDto) {
-        val actor = identidad.actor(jwt, "DOCENTE", "ALUMNO", "APODERADO")
+        val actor = identidad.actor(jwt, *rolesCampus.toTypedArray())
         // Serializa la primera escritura para el mismo perfil.
         jdbc.queryForObject("SELECT id FROM adm_perfil WHERE id = ? FOR UPDATE", Long::class.java, actor.id)
         val telefono = datos.telefono.trim()

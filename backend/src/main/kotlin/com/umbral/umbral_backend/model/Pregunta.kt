@@ -2,6 +2,8 @@ package com.umbral.umbral_backend.model
 
 import jakarta.persistence.*
 import java.time.LocalDateTime
+import org.hibernate.annotations.JdbcTypeCode
+import org.hibernate.type.SqlTypes
 
 /** Estados usados para registrar la revisión de una pregunta. */
 enum class EstadoPregunta { PENDIENTE, APROBADA, RECHAZADA }
@@ -24,6 +26,7 @@ class Pregunta(
 
     /** Se almacena el nombre del valor de dificultad. */
     @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
     var dificultad: Dificultad,
 
     /** Opciones persistidas como colección de elementos asociada a la entidad. */
@@ -34,6 +37,7 @@ class Pregunta(
 
     /** Estado de revisión persistido como texto. */
     @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
     var estado: EstadoPregunta = EstadoPregunta.PENDIENTE,
 
     var motivoRechazo: String? = null,

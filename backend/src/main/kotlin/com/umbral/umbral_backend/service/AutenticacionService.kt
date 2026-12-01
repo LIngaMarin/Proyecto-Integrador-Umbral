@@ -36,16 +36,26 @@ class AutenticacionService(private val jdbc: JdbcTemplate,private val identidad:
     fun iniciar(usuario: String,password: String,ip: String): Map<String,Any> {
         limitar(ip)
         val rows=identidad.consulta {
-            jdbc.queryForList("""SELECT u.id,u.password,u.is_active,u.first_name,u.last_name,u.email,u.username,
+            jdbc.query("""SELECT u.id,u.password,u.is_active,u.first_name,u.last_name,u.email,u.username,
                 p.id AS perfil_id,p.rol FROM auth_user u
                 JOIN adm_perfil p ON p.user_id=u.id WHERE LOWER(u.email)=? OR LOWER(u.username)=?""",
+                { rs, _ -> mapOf(
+                    "id" to rs.getLong("id"),
+                    "password" to rs.getString("password"),
+                    "is_active" to rs.getBoolean("is_active"),
+                    "first_name" to rs.getString("first_name"),
+                    "last_name" to rs.getString("last_name"),
+                    "email" to rs.getString("email"),
+                    "username" to rs.getString("username"),
+                    "perfil_id" to rs.getLong("perfil_id"),
+                    "rol" to rs.getString("rol")
+                ) },
                 usuario.trim().lowercase(Locale.ROOT),usuario.trim().lowercase(Locale.ROOT))
-                .map { row -> row.mapKeys { it.key.lowercase() } }
         }
         // Ambigüedad, usuario desactivado y contraseña errónea producen el mismo mensaje.
         val row=rows.singleOrNull()
         val valido=passwords.coincide(password,row?.get("password") as? String ?: dummy)
-        if(row==null || !valido || row["is_active"]!=true || row["rol"] !in listOf("DOCENTE","ALUMNO","APODERADO"))
+        if(row==null || !valido || row["is_active"]!=true || row["rol"] !in rolesCampus)
             throw ResponseStatusException(HttpStatus.UNAUTHORIZED,"Usuario o contraseña incorrectos")
         val now=Instant.now()
         val claims=JWTClaimsSet.Builder().subject(row["id"].toString()).claim("user_id",row["id"].toString())

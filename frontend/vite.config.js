@@ -14,4 +14,7 @@ const proxy = {
   },
 };
 
-export default defineConfig({ server: { proxy }, preview: { proxy } });
+export default defineConfig({
+  server: { port: 5175, strictPort: true, proxy },
+  preview: { proxy },
+});

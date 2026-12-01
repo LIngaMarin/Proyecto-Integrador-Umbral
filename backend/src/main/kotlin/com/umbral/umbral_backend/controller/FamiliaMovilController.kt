@@ -16,7 +16,7 @@ class FamiliaMovilController(private val identidad: IdentidadAcademica, private 
         val actor = identidad.actor(jwt, "APODERADO")
         return identidad.consulta {
             jdbc.query("""
-                SELECT p.id, COALESCE(NULLIF(TRIM(u.first_name || ' ' || u.last_name), ''), u.email) AS nombre,
+                SELECT p.id, COALESCE(NULLIF(TRIM(CONCAT(u.first_name, ' ', u.last_name)), ''), u.email) AS nombre,
                        (SELECT MIN(s.nombre) FROM adm_matricula m JOIN adm_seccion s ON s.id = m.seccion_id
                         WHERE m.alumno_id = p.id AND m.activa = true AND s.activa = true) AS seccion
                 FROM adm_apoderado a JOIN adm_apoderado_hijos h ON h.apoderado_id = a.id

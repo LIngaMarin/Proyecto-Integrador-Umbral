@@ -39,7 +39,14 @@ class RespuestaPracticaService(
 
     /** Valida el acceso a una pregunta aprobada y guarda la respuesta del alumno con su evaluación. */
     @Transactional
-    fun registrar(alumno: Actor, preguntaId: Long, respuesta: String): RespuestaPractica {
+    fun registrar(alumno: Actor, preguntaId: Long, respuesta: String): RespuestaPractica =
+        guardar(alumno, preguntaId, respuesta, conservarPrimerIntento = true)
+
+    @Transactional
+    fun registrarEnTanda(alumno: Actor, preguntaId: Long, respuesta: String): RespuestaPractica =
+        guardar(alumno, preguntaId, respuesta, conservarPrimerIntento = false)
+
+    private fun guardar(alumno: Actor, preguntaId: Long, respuesta: String, conservarPrimerIntento: Boolean): RespuestaPractica {
         if (respuesta.isBlank() || respuesta.length > 255 || preguntaId <= 0)
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Respuesta o pregunta inválida")
         // Usa el mismo mensaje si la pregunta no existe o todavía no está publicada.
@@ -50,7 +57,9 @@ class RespuestaPracticaService(
         if (respuesta !in pregunta.opciones) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Seleccione una opción válida")
         // El bloqueo de la pregunta serializa los envíos concurrentes. Un reenvío
         // recibe la evaluación original y no modifica la nota ni crea otro intento.
-        respuestas.findFirstByAlumnoIdAndPreguntaIdOrderByIdAsc(alumno.id, pregunta.id)?.let { return it }
+        if (conservarPrimerIntento) {
+            respuestas.findFirstByAlumnoIdAndPreguntaIdOrderByIdAsc(alumno.id, pregunta.id)?.let { return it }
+        }
         return respuestas.save(RespuestaPractica(preguntaId = pregunta.id, alumnoId = alumno.id,
             respuesta = respuesta, correcta = respuesta == pregunta.respuestaCorrecta))
     }
