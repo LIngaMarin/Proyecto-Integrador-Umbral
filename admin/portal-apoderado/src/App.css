@@ -639,3 +639,19 @@ input {
     padding: 10px 12px;
   }
 }
+/* Portada familiar vinculada a la identidad visual del Campus. */
+.acceso { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); padding:0; gap:clamp(24px,6vw,80px); background:var(--superficie); }
+.acceso-caja { width:min(calc(100% - 48px),420px); border:0; box-shadow:none; padding:0; margin:26px; }
+.acceso-caja h1 { color:#101b3b; font-weight:800; font-size:clamp(2rem,4vw,3.25rem); line-height:1.03; letter-spacing:-.045em; }
+.acceso-marca { color:#79491e; text-transform:uppercase; font-size:.8rem; letter-spacing:.14em; }
+.familia-portada { position:relative; isolation:isolate; overflow:hidden; background:#101b3b; color:#fff; align-self:stretch; width:100%; display:flex; align-items:end; padding:clamp(28px,6vw,85px); }
+.familia-portada img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:-2; animation:familia-foto 16s ease-in-out infinite alternate; }
+.familia-portada::after { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(110deg,#101b3bf5,#101b3b66); }
+.familia-portada strong { display:block; color:#ffd375; letter-spacing:.14em; margin-bottom:20px; }
+.familia-portada :is(h1,h2) { font-size:clamp(2rem,5vw,4rem); color:white; font-weight:800; line-height:1.05; letter-spacing:-.04em; max-width:15ch; margin:0 0 12px; }
+.familia-portada p { color:#e3eaf7; }
+.familia-portada-inicio { min-height:250px; border-radius:20px; padding:32px; }
+.contenedor { max-width:1050px; }
+@keyframes familia-foto { from { transform:scale(1.04); } to { transform:scale(1.21) translateX(3%); } }
+@media (max-width:730px) { .acceso { grid-template-columns:1fr; min-height:auto; gap:12px; } .familia-portada { min-height:230px; } }
+@media (prefers-reduced-motion:reduce) { .familia-portada img { animation:none; } }

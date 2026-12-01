@@ -18,5 +18,5 @@ y edita `VITE_API_URL`.
 ## Cuenta de prueba
 
 Después de `python manage.py cargar_demo` (ver el README de la raíz) puedes entrar con
-`rosa.mamani@demo.umbral.pe` y la contraseña `Umbral2026!`. Solo entran cuentas con rol
-Apoderado; las demás reciben un aviso.
+`rosa.mamani@demo.umbral.pe` y la clave que usaste en `UMBRAL_DEMO_PASSWORD` al crear esa cuenta.
+El portal requiere el rol Apoderado.

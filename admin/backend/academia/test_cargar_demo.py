@@ -1,5 +1,7 @@
 from datetime import date
 from io import StringIO
+from secrets import token_urlsafe
+from unittest.mock import patch
 
 from django.core.management import call_command
 from django.test import TestCase
@@ -10,17 +12,20 @@ from academia.models import (
     Seccion, Sede, Simulacro, Tema,
 )
 
+CLAVE_PRUEBA = token_urlsafe(20)
+
 
 def cargar():
     salida = StringIO()
-    call_command('cargar_demo', stdout=salida)
+    with patch.dict('os.environ', {'UMBRAL_DEMO_PASSWORD': CLAVE_PRUEBA}):
+        call_command('cargar_demo', stdout=salida)
     return salida.getvalue()
 
 
 class CargarDemoTests(TestCase):
     def test_crea_los_datos_esperados(self):
         texto = cargar()
-        self.assertIn('Umbral2026!', texto)
+        self.assertNotIn(CLAVE_PRUEBA, texto)
         self.assertEqual(Sede.objects.count(), 2)
         self.assertEqual(Aula.objects.count(), 5)
         self.assertEqual(Curso.objects.count(), 4)
@@ -85,7 +90,7 @@ class CargarDemoTests(TestCase):
         cargar()
         respuesta = self.client.post(
             '/api/auth/login/',
-            {'username': 'carlos.ramirez@demo.umbral.pe', 'password': 'Umbral2026!'},
+            {'username': 'carlos.ramirez@demo.umbral.pe', 'password': CLAVE_PRUEBA},
             content_type='application/json',
         )
         self.assertEqual(respuesta.status_code, 200)

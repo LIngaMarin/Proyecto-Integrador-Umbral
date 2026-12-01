@@ -34,6 +34,11 @@ export default function Login({ onLogin }) {
 
   return (
     <div className="acceso">
+      <section className="familia-portada" aria-label="UMBRAL">
+        <img src="/umbral-familias.webp" alt="" />
+        <div><strong>UMBRAL</strong><h2>Acompaña su camino a la universidad.</h2>
+          <p>Consulta horarios, asistencia y resultados desde tu cuenta.</p></div>
+      </section>
       <form className="tarjeta acceso-caja" onSubmit={entrar}>
         <strong className="acceso-marca">Umbral</strong>
         <h1>Portal del apoderado</h1>

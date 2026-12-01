@@ -42,3 +42,19 @@
   margin-top: 4px;
   padding: 11px;
 }
+/* Acceso e inicio con la misma dirección visual del Campus. */
+.login { grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); padding:0; gap:clamp(22px,5vw,90px); background:var(--superficie); }
+.login-caja { margin:24px; width:min(calc(100% - 48px), 420px); gap:18px; padding:0; border:0; box-shadow:none; }
+.login-marca strong { color:#7b4623; font-size:.8rem; letter-spacing:.14em; text-transform:uppercase; }
+.login-caja h1 { color:var(--tinta); font-size:clamp(2rem,4vw,3.35rem); font-weight:800; line-height:1.03; letter-spacing:-.045em; }
+.login-portada,.gestion-portada { position:relative; isolation:isolate; overflow:hidden; background:#101b3b; color:white; }
+.login-portada { align-self:stretch; width:100%; display:flex; align-items:end; padding:clamp(26px,6vw,85px); }
+.gestion-portada { display:flex; align-items:end; min-height:260px; border-radius:20px; padding:32px; margin-bottom:28px; }
+.login-portada img,.gestion-portada img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:-2; animation:gestion-foto 16s ease-in-out infinite alternate; }
+.login-portada::after,.gestion-portada::after { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(110deg,#101b3bf5,#101b3b66); }
+.login-portada strong { display:block; color:#ffd375; letter-spacing:.14em; margin-bottom:24px; }
+.login-portada h2,.gestion-portada h1 { color:#fff; font-size:clamp(2rem,5vw,4.2rem); line-height:1.04; letter-spacing:-.04em; max-width:14ch; margin:0 0 12px; }
+.login-portada p,.gestion-portada p { color:#e3eaf7; margin:0; }
+@keyframes gestion-foto { from { transform:scale(1.04); } to { transform:scale(1.22) translateX(3%); } }
+@media (max-width:730px) { .login { grid-template-columns:1fr; min-height:auto; gap:12px; } .login-portada { min-height:245px; } }
+@media (prefers-reduced-motion:reduce) { .login-portada img,.gestion-portada img { animation:none; } }

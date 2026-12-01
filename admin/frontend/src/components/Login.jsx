@@ -41,9 +41,14 @@ export default function Login({ onLogin }) {
 
   return (
     <div className="login">
+      <section className="login-portada" aria-label="UMBRAL">
+        <img src="/umbral-estudio.webp" alt="" />
+        <div><strong>UMBRAL</strong><h2>Gestiona tu academia desde un solo lugar.</h2>
+          <p>Matrículas, cursos y horarios en el mismo panel.</p></div>
+      </section>
       <form className="panel login-caja" onSubmit={entrar}>
         <div className="login-marca">
-          <strong>Umbral</strong>
+          <strong>Gestión académica</strong>
         </div>
         <h1>Ingresa a tu cuenta</h1>
         <p>Panel de administración de tu academia</p>
@@ -51,6 +56,7 @@ export default function Login({ onLogin }) {
           <span>Correo</span>
           <input
             type="email"
+            autoComplete="username"
             value={correo}
             onChange={(e) => setCorreo(e.target.value)}
             required
@@ -60,6 +66,7 @@ export default function Login({ onLogin }) {
           <span>Contraseña</span>
           <input
             type="password"
+            autoComplete="current-password"
             value={clave}
             onChange={(e) => setClave(e.target.value)}
             required

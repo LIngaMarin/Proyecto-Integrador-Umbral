@@ -25,6 +25,9 @@ export default function Dashboard() {
 
   return (
     <section>
+      <header className="gestion-portada"><img src="/umbral-estudio.webp" alt="" />
+        <div><h1>Tu academia, de un vistazo.</h1><p>Revisa la actividad de tus sedes, cursos y matrículas.</p></div>
+      </header>
       <h2>Panel de indicadores</h2>
       <div className="tarjetas">
         {INDICADORES.map((i) => (

@@ -94,6 +94,7 @@ class Perfil(models.Model):
         Sede, null=True, blank=True, on_delete=models.SET_NULL, related_name='perfiles'
     )
     debe_cambiar_clave = models.BooleanField(default=False)
+    tema_campus = models.CharField(max_length=6, default='claro', choices=(('claro', 'Claro'), ('oscuro', 'Oscuro')))
 
     class Meta:
         db_table = 'adm_perfil'
@@ -377,7 +378,6 @@ class Notificacion(models.Model):
         constraints = [
             models.UniqueConstraint(
                 fields=['apoderado', 'asistencia'],
-                condition=models.Q(asistencia__isnull=False),
                 name='notificacion_unica_por_asistencia',
             ),
         ]

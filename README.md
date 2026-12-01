@@ -54,14 +54,26 @@ El panel queda en `http://localhost:5173`.
 
 ### Datos de demostración
 
-```bash
-cd admin/backend
+```powershell
+Set-Location admin/backend
+$env:UMBRAL_DEMO_PASSWORD = Read-Host 'Clave para las cuentas de demostración' -MaskInput
 python manage.py cargar_demo
 ```
 
 Crea una academia de ejemplo con sedes, cursos, horarios, docentes, alumnos, apoderados y
-resultados de simulacros. Todas las cuentas usan el dominio `@demo.umbral.pe` y la
-contraseña `Umbral2026!`. El comando se puede ejecutar varias veces sin duplicar datos.
+resultados de simulacros. Las cuentas nuevas usan el dominio `@demo.umbral.pe` y la
+clave indicada mediante `UMBRAL_DEMO_PASSWORD`. El comando se puede ejecutar varias veces y conserva las claves existentes.
+
+Con `DB_ENGINE=mariadb` y las variables `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` y `DB_PASSWORD`
+configuradas, carga los cursos y las preguntas para el Campus y Android desde la misma carpeta.
+
+```powershell
+python manage.py migrate --noinput
+python manage.py cargar_practicas_admision
+```
+
+La carga complementaria deja diez cursos para la academia demo, doce preguntas por nivel
+en cada curso nuevo y las matrículas correspondientes para sus alumnos de prueba.
 
 ### Pruebas
 

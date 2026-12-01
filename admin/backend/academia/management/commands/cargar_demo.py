@@ -8,10 +8,11 @@ demostración usan el dominio @demo.umbral.pe.
 """
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
+from os import getenv
 from zoneinfo import ZoneInfo
 
 from django.contrib.auth import get_user_model
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
@@ -23,7 +24,6 @@ from academia.models import (
 
 User = get_user_model()
 
-CLAVE = 'Umbral2026!'
 DOMINIO = 'demo.umbral.pe'
 
 SEDES = [
@@ -105,6 +105,7 @@ class Command(BaseCommand):
     @transaction.atomic
     def handle(self, *args, **opciones):
         self.cuentas = []
+        self.clave = getenv('UMBRAL_DEMO_PASSWORD')
         academia = (
             Academia.objects.filter(activa=True).order_by('id').first()
             or Academia.objects.create(nombre='Academia Preuniversitaria Umbral')
@@ -124,6 +125,9 @@ class Command(BaseCommand):
                 )
                 aulas[aula] = obj
         sede_centro, sede_sm = sedes['Sede Lima Centro'], sedes['Sede San Miguel']
+
+        self._usuario('Administrador', 'Demo', Perfil.Rol.ADMIN, None)
+        self._usuario('Coordinador', 'Demo', Perfil.Rol.COORDINADOR, sede_centro)
 
         ciclo, _ = Ciclo.objects.get_or_create(
             academia=academia, nombre='Ciclo 2026-II',
@@ -266,7 +270,9 @@ class Command(BaseCommand):
             defaults={'email': email, 'first_name': nombre, 'last_name': apellido},
         )
         if creado:
-            user.set_password(CLAVE)
+            if not self.clave:
+                raise CommandError('Define UMBRAL_DEMO_PASSWORD para crear las cuentas de demostración.')
+            user.set_password(self.clave)
             user.save()
         perfil, _ = Perfil.objects.get_or_create(
             user=user, defaults={'rol': rol, 'sede': sede}
@@ -276,6 +282,5 @@ class Command(BaseCommand):
 
     def _resumen(self, academia):
         self.stdout.write(self.style.SUCCESS(f'Datos de demostración listos en "{academia.nombre}".'))
-        self.stdout.write(f'Contraseña de todas las cuentas demo: {CLAVE}\n')
         for rol, nombre, email in self.cuentas:
             self.stdout.write(f'  {rol:<22} {nombre:<24} {email}')

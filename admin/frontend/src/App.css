@@ -6,6 +6,24 @@
   min-height: 100vh;
 }
 
+.principal {
+  background: radial-gradient(ellipse at 90% 0%, var(--luz-fondo), transparent 26rem), var(--fondo);
+}
+
+.contenido .panel {
+  box-shadow: 0 7px 25px rgb(16 27 59 / 7%);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .contenido .tarjeta {
+    transition: transform .18s ease, box-shadow .18s ease;
+  }
+  .contenido .tarjeta:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 25px rgb(16 27 59 / 12%);
+  }
+}
+
 .lateral {
   position: sticky;
   top: 0;

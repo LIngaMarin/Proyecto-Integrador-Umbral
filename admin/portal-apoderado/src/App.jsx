@@ -98,8 +98,11 @@ export default function App() {
       </header>
 
       <main className="contenedor">
-        <h1>Hola, {primerNombre(sesion.nombre)}</h1>
-        <p className="suave">Aquí puedes seguir el avance de tus hijos en la academia.</p>
+        <section className="familia-portada familia-portada-inicio">
+          <img src="/umbral-familias.webp" alt="" />
+          <div><h1>Hola, {primerNombre(sesion.nombre)}.</h1>
+            <p>Sigue la asistencia y el avance académico de tus hijos.</p></div>
+        </section>
 
         <nav className="hijos" aria-label="Secciones">
           {SECCIONES.map((s) => (
