@@ -60,6 +60,10 @@ dependencies {
     implementation(libs.okhttp.core)
     implementation(libs.okhttp.logging.interceptor)
     implementation(libs.kotlinx.serialization.json)
+    // QR de asistencia: zxing dibuja el QR del docente; el escáner de Google Play services lo lee
+    // (no pide permiso de cámara ni agrega CameraX).
+    implementation(libs.zxing.core)
+    implementation(libs.play.services.code.scanner)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
