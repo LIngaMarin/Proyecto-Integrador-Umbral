@@ -1,9 +1,156 @@
 .login {
   display: grid;
-  place-items: center;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   min-height: 100vh;
-  padding: 24px 16px;
   background: var(--fondo);
+}
+
+/* ---------- Escena (lado oscuro) ---------- */
+
+.login-escena {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  overflow: hidden;
+  padding: 56px 56px 0;
+  background: var(--tinta);
+  color: #ffffff;
+  isolation: isolate;
+}
+
+.escena-fondo {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.escena-texto {
+  position: relative;
+  max-width: 460px;
+}
+
+.escena-marca {
+  display: block;
+  margin-bottom: 40px;
+  font-size: 1.35rem;
+  letter-spacing: -0.01em;
+}
+
+.escena-texto h2 {
+  margin: 0 0 16px;
+  font-size: clamp(2.2rem, 4vw, 3.4rem);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+}
+
+.escena-texto p {
+  margin: 0;
+  max-width: 38ch;
+  color: #c9d3ea;
+  font-size: 1.02rem;
+  line-height: 1.6;
+}
+
+/* Cuadrícula de aulas: se encienden celdas, una a una */
+.aulas {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  grid-auto-rows: 1fr;
+  gap: 10px;
+  padding: 24px;
+}
+
+.aula {
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 10px;
+}
+
+.aula-viva {
+  animation: aula-enciende 7s ease-in-out infinite;
+  animation-delay: var(--d, 0s);
+}
+
+@keyframes aula-enciende {
+  0%,
+  70%,
+  100% {
+    background: transparent;
+    border-color: rgba(255, 255, 255, 0.07);
+  }
+  15%,
+  45% {
+    background: rgba(255, 200, 61, 0.14);
+    border-color: rgba(255, 200, 61, 0.45);
+  }
+}
+
+/* Amanecer: la luz que sale por el umbral */
+.luz-amanecer {
+  position: absolute;
+  left: 50%;
+  bottom: -20%;
+  width: 150%;
+  height: 90%;
+  transform: translateX(-50%);
+  background: radial-gradient(
+    ellipse at 50% 100%,
+    rgba(255, 200, 61, 0.55) 0%,
+    rgba(207, 59, 24, 0.22) 38%,
+    rgba(16, 27, 59, 0) 68%
+  );
+  transform-origin: 50% 100%;
+  animation: respira 8s ease-in-out infinite;
+}
+
+@keyframes respira {
+  0%,
+  100% {
+    opacity: 0.75;
+    transform: translateX(-50%) scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: translateX(-50%) scale(1.1);
+  }
+}
+
+/* Arcos concéntricos: el umbral, latiendo hacia afuera */
+.arco {
+  --ancho: calc(150px + var(--i) * 130px);
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: var(--ancho);
+  height: calc(var(--ancho) * 1.35);
+  transform: translateX(-50%);
+  border: 1.5px solid rgba(255, 200, 61, 0.5);
+  border-bottom: 0;
+  border-radius: 999px 999px 0 0;
+  animation: arco-late 6s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 0.55s);
+}
+
+@keyframes arco-late {
+  0%,
+  100% {
+    opacity: 0.18;
+  }
+  35% {
+    opacity: 0.9;
+  }
+}
+
+/* ---------- Formulario ---------- */
+
+.login-formulario {
+  display: grid;
+  place-items: center;
+  padding: 32px 24px;
 }
 
 .login-caja {
@@ -11,25 +158,17 @@
   flex-direction: column;
   gap: 14px;
   width: 100%;
-  max-width: 400px;
-  padding: 32px 28px;
-  overflow: visible;
+  max-width: 380px;
 }
 
 .login-marca {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 8px;
-}
-
-.login-marca strong {
-  font-size: 1.25rem;
+  display: none;
 }
 
 .login-caja h1 {
   margin: 0;
-  font-size: 1.4rem;
+  font-size: 1.7rem;
+  letter-spacing: -0.02em;
 }
 
 .login-caja p {
@@ -37,8 +176,70 @@
   color: var(--texto-suave);
 }
 
+.login-caja p.errores-simple {
+  color: var(--error);
+}
+
 .login-caja button[type='submit'] {
   width: 100%;
-  margin-top: 4px;
-  padding: 11px;
+  margin-top: 6px;
+  padding: 12px;
+}
+
+/* ---------- Pantallas angostas ---------- */
+
+@media (max-width: 860px) {
+  .login {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+
+  .login-escena {
+    min-height: 240px;
+    padding: 28px 24px 0;
+  }
+
+  .escena-marca {
+    margin-bottom: 16px;
+  }
+
+  .escena-texto h2 {
+    font-size: 1.8rem;
+    margin-bottom: 0;
+  }
+
+  .escena-texto p {
+    display: none;
+  }
+
+  .arco:nth-of-type(n + 5) {
+    display: none;
+  }
+
+  .aulas {
+    grid-template-columns: repeat(6, 1fr);
+    padding: 12px;
+    gap: 6px;
+  }
+
+  .login-formulario {
+    align-items: start;
+    padding-top: 36px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aula-viva,
+  .luz-amanecer,
+  .arco {
+    animation: none;
+  }
+
+  .arco {
+    opacity: 0.45;
+  }
+
+  .aula-viva {
+    background: rgba(255, 200, 61, 0.1);
+  }
 }
