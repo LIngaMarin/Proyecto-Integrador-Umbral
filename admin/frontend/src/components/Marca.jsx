@@ -2,6 +2,9 @@ import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api'
 import { aplicarMarca } from '../marca'
 
+// Paleta por defecto de Umbral (Amanecer): coral y azul tinta.
+const PALETA_UMBRAL = { color_primario: '#CF3B18', color_secundario: '#101B3B' }
+
 export default function Marca() {
   const [form, setForm] = useState({
     color_primario: '#2563EB',
@@ -134,6 +137,9 @@ export default function Marca() {
         <div className="acciones">
           <button type="submit" className="secundario">
             Guardar borrador
+          </button>
+          <button type="button" className="secundario" onClick={() => setForm(PALETA_UMBRAL)}>
+            Usar colores de Umbral
           </button>
           <button type="button" onClick={publicar}>
             Publicar
