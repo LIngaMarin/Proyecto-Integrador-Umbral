@@ -268,7 +268,15 @@ async function cuenta() {
   account = datos;
   const perfil = account.perfil ?? {};
   const nombre = [perfil.nombres, perfil.apellidos].filter(Boolean).join(' ');
-  const secciones = [...new Map(account.secciones.map(s => [s.id, s])).values()];
+  const vinculos = account.rol === 'ALUMNO'
+    ? { titulo: 'Apoderados vinculados', filas: (account.responsables ?? []).map(r =>
+        [r.nombre || 'Apoderado', r.telefono || 'Teléfono sin registrar']), vacio: 'No tienes apoderados vinculados.' }
+    : account.rol === 'APODERADO'
+      ? { titulo: 'Alumnos vinculados', filas: account.hijos.map(h => [h.nombre || h.email, h.email]),
+          vacio: 'No tienes alumnos vinculados.' }
+      : { titulo: 'Cursos y secciones',
+          filas: [...new Map(account.secciones.map(s => [s.id, s])).values()].map(s => [s.curso, `Sección ${s.nombre}`]),
+          vacio: 'No tienes secciones asignadas.' };
   return `<h1>Mi cuenta</h1><section class="panel profile-heading"><div>
     <p class="eyebrow">${esc(roles[account.rol])}</p><h2>${esc(nombre || account.email)}</h2>
     <p class="muted mb-0">${esc(account.email)}</p></div></section>
@@ -294,14 +302,10 @@ async function cuenta() {
         </form>
       </dialog>
       <p id="profile-saved-status" class="profile-saved-status" role="status"></p>
-    </section><section class="panel"><h2>${account.rol === 'APODERADO' ? 'Alumnos vinculados' : 'Cursos y secciones'}</h2>
-    ${account.rol === 'APODERADO'
-      ? account.hijos.map(h => `<div class="profile-row"><strong>${esc(h.nombre || h.email)}</strong><span>${esc(h.email)}</span></div>`).join('') || empty('No tienes alumnos vinculados.')
-      : secciones.map(s => `<div class="profile-row"><strong>${esc(s.curso)}</strong><span>Sección ${esc(s.nombre)}</span></div>`).join('') || empty('No tienes secciones asignadas.')}
-    </section></div>
-    ${account.rol === 'ALUMNO' ? `<section class="panel"><h2>Apoderados vinculados</h2>
-      ${(account.responsables ?? []).map(r => `<div class="profile-row"><strong>${esc(r.nombre || 'Apoderado')}</strong>
-        <span>${esc(r.telefono || 'Teléfono sin registrar')}</span></div>`).join('') || empty('No tienes apoderados vinculados.')}</section>` : ''}`;
+    </section><section class="panel"><h2>${vinculos.titulo}</h2>
+    ${vinculos.filas.map(([primario, secundario]) => `<div class="profile-row"><strong>${esc(primario)}</strong>
+      <span>${esc(secundario)}</span></div>`).join('') || empty(vinculos.vacio)}
+    </section></div>`;
 }
 
 async function practicas() {
