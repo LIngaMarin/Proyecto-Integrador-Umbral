@@ -18,7 +18,7 @@
   // Con no-cors no se puede leer la respuesta, pero basta saber si el servidor contesta.
   async function responde(url) {
     const control = new AbortController()
-    const limite = setTimeout(() => control.abort(), 2500)
+    const limite = setTimeout(() => control.abort(), 8000)
     try {
       await fetch(url, { mode: 'no-cors', cache: 'no-store', signal: control.signal })
       return true
