@@ -9,3 +9,6 @@ __pycache__/
 .vscode/
 dist/
 media/
+frontend/test-results/
+.vite/
+.kotlin/

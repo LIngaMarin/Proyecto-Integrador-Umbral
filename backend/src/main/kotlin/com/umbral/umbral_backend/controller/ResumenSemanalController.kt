@@ -9,8 +9,12 @@ import java.time.LocalDate
 
 @RestController
 class ResumenSemanalController(private val service: EstadisticasSemanaService,private val identidad: IdentidadAcademica) {
-    /** GET: consulta las estadísticas del docente; sin semana indicada utiliza la anterior. */
+    /** La vista interactiva muestra la semana actual y permite consultar semanas previas. */
     @GetMapping("/api/docente/resumen-semanal")
     fun consultar(@AuthenticationPrincipal jwt: Jwt,@RequestParam(required=false) semana: LocalDate?) =
-        service.calcular(identidad.actor(jwt,"DOCENTE"),semana ?: service.semanaAnterior())
+        service.calcular(identidad.actor(jwt,"DOCENTE"), semana ?: service.semanaActual(), incluirEnCurso = true)
+
+    @GetMapping("/api/docente/actividad-practicas")
+    fun actividad(@AuthenticationPrincipal jwt: Jwt, @RequestParam(required = false) semana: LocalDate?) =
+        service.actividadAlumnos(identidad.actor(jwt, "DOCENTE"), semana ?: service.semanaActual())
 }

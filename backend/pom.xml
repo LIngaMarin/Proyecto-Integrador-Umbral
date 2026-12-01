@@ -29,6 +29,8 @@
 	<properties>
 		<java.version>25</java.version>
 		<kotlin.version>2.3.21</kotlin.version>
+		<!-- Permite verificar una versión nueva sin sobrescribir el JAR de un servidor en ejecución. -->
+		<umbral.build.directory>${project.basedir}/target</umbral.build.directory>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -134,8 +136,17 @@
 	</profiles>
 
 	<build>
+		<directory>${umbral.build.directory}</directory>
 		<sourceDirectory>${project.basedir}/src/main/kotlin</sourceDirectory>
 		<testSourceDirectory>${project.basedir}/src/test/kotlin</testSourceDirectory>
+		<resources>
+			<resource><directory>src/main/resources</directory></resource>
+			<resource>
+				<directory>scripts</directory>
+				<targetPath>demo</targetPath>
+				<includes><include>practicas-demo-postgresql.sql</include></includes>
+			</resource>
+		</resources>
 		<plugins>
 			<plugin>
 				<groupId>org.springframework.boot</groupId>

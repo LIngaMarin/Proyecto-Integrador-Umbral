@@ -27,10 +27,10 @@ class BancoPreguntasServiceHu22Tests {
     @Test
     fun `filtra por tema dentro del docente`() {
         val preguntas = listOf(pregunta())
-        `when`(repository.findByDocenteIdAndTema(3L, "Algebra")).thenReturn(preguntas)
+        `when`(repository.findByDocenteIdAndTemaIgnoreCase(3L, "Algebra")).thenReturn(preguntas)
 
         assertEquals(preguntas, service.obtenerPreguntas(3L, "Algebra", null))
-        Mockito.verify(repository).findByDocenteIdAndTema(3L, "Algebra")
+        Mockito.verify(repository).findByDocenteIdAndTemaIgnoreCase(3L, "Algebra")
         Mockito.verifyNoMoreInteractions(repository)
     }
 
@@ -49,11 +49,11 @@ class BancoPreguntasServiceHu22Tests {
     @Test
     fun `combina tema y dificultad manteniendo el docente`() {
         val preguntas = listOf(pregunta())
-        `when`(repository.findByDocenteIdAndTemaAndDificultad(3L, "Algebra", Dificultad.FACIL))
+        `when`(repository.findByDocenteIdAndTemaIgnoreCaseAndDificultad(3L, "Algebra", Dificultad.FACIL))
             .thenReturn(preguntas)
 
         assertEquals(preguntas, service.obtenerPreguntas(3L, "Algebra", Dificultad.FACIL))
-        Mockito.verify(repository).findByDocenteIdAndTemaAndDificultad(3L, "Algebra", Dificultad.FACIL)
+        Mockito.verify(repository).findByDocenteIdAndTemaIgnoreCaseAndDificultad(3L, "Algebra", Dificultad.FACIL)
         Mockito.verifyNoMoreInteractions(repository)
     }
 

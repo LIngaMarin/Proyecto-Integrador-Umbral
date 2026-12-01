@@ -37,6 +37,7 @@ class RespuestasHttpTests {
     @Autowired lateinit var estadisticas: EstadisticasSemanaService
     @Autowired lateinit var jdbc: org.springframework.jdbc.core.JdbcTemplate
     @Autowired lateinit var correo: CorreoResumen
+    @Autowired lateinit var cierreAsistencia: ProgramadorAsistencia
 
     companion object {
         val secret = ByteArray(48).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
@@ -60,9 +61,86 @@ class RespuestasHttpTests {
             ?: HttpRequest.BodyPublishers.noBody()).build(), HttpResponse.BodyHandlers.ofString())
     }
 
-    fun pregunta(estado: EstadoPregunta = EstadoPregunta.APROBADA, docenteId: Long = 1): Pregunta = preguntas.saveAndFlush(Pregunta(
-        enunciado = "2x + 6 = 14", tema = "HTTP", dificultad = Dificultad.FACIL,
+    fun pregunta(estado: EstadoPregunta = EstadoPregunta.APROBADA, docenteId: Long = 1, tema: String = "HTTP"): Pregunta = preguntas.saveAndFlush(Pregunta(
+        enunciado = "2x + 6 = 14", tema = tema, dificultad = Dificultad.FACIL,
         opciones = listOf("2","4"), respuestaCorrecta = "4", estado = estado, docenteId = docenteId))
+
+    /** El nuevo historial persiste entre solicitudes y nunca incluye intentos ni soluciones ajenos. */
+    @Test fun `historial de practicas devuelve solo intentos propios persistidos`() {
+        val propia=pregunta();propia.enunciado="Historial propio "+java.util.UUID.randomUUID();preguntas.saveAndFlush(propia)
+        val otra=pregunta(docenteId=5);otra.enunciado="Historial ajeno "+java.util.UUID.randomUUID();preguntas.saveAndFlush(otra)
+        assertEquals(201,request("POST","/api/practicas/respuestas",user=2,body="""{"preguntaId":${propia.id},"respuesta":"4"}""").statusCode())
+        assertEquals(201,request("POST","/api/practicas/respuestas",user=4,body="""{"preguntaId":${otra.id},"respuesta":"4"}""").statusCode())
+        val historial=request("GET","/api/practicas/respuestas",user=2)
+        assertEquals(200,historial.statusCode())
+        assertTrue(historial.body().contains(propia.enunciado))
+        assertFalse(historial.body().contains(otra.enunciado))
+        assertFalse(historial.body().contains("respuestaCorrecta"))
+        assertEquals(403,request("GET","/api/practicas/respuestas",user=1).statusCode())
+        assertEquals(401,request("GET","/api/practicas/respuestas",user=null).statusCode())
+    }
+
+    /** El calendario del alumno deriva de su propia identidad y de las matrículas activas. */
+    @Test fun `alumno consulta solo simulacros de sus cursos`() {
+        val r=request("GET","/api/alumno/simulacros?desde=2026-11-01&hasta=2026-11-30",user=2)
+        assertEquals(200,r.statusCode())
+        assertTrue(r.body().contains("Simulacro demo"))
+        assertFalse(r.body().contains("Otro curso"));assertFalse(r.body().contains("Cancelado"))
+        assertEquals(403,request("GET","/api/alumno/simulacros",user=3).statusCode())
+        assertEquals(400,request("GET","/api/alumno/simulacros?desde=2026-11-30&hasta=2026-11-01",user=2).statusCode())
+    }
+
+    /** Verifica identidad real y relaciones del portal, incluso cuando el JWT no trae un rol. */
+    @Test fun `cuenta exige autenticacion y devuelve relaciones autorizadas`() {
+        assertEquals(401,request("GET","/api/cuenta",user=null).statusCode())
+        val docente=request("GET","/api/cuenta",user=1)
+        assertEquals(200,docente.statusCode())
+        assertTrue(docente.body().contains("DOCENTE"))
+        assertTrue(docente.body().contains("Demo A"))
+        assertFalse(docente.body().contains("Demo B"))
+        val alumno=request("GET","/api/cuenta",user=2)
+        assertEquals(200,alumno.statusCode())
+        assertTrue(alumno.body().contains("docente_id"))
+        val apoderado=request("GET","/api/cuenta",user=3)
+        assertEquals(200,apoderado.statusCode())
+        assertTrue(apoderado.body().contains("alumno@example.invalid"))
+        assertFalse(apoderado.body().contains("otro-alumno"))
+    }
+
+    /** Cierre programado real: ausencias persistidas, presencia excluida y privacidad entre familias. */
+    @Test fun `cierre programado notifica ausentes una sola vez y respeta vinculos`() {
+        val titulo="Asistencia HTTP " + java.util.UUID.randomUUID()
+        val fin=java.time.LocalDateTime.now(java.time.ZoneId.of("America/Lima")).plusHours(1)
+        val body="""{"seccionId":1,"titulo":"$titulo","fin":"$fin"}"""
+        assertEquals(403,request("POST","/api/docente/clases",user=2,body=body).statusCode())
+        assertEquals(403,request("POST","/api/docente/clases",user=5,body=body).statusCode())
+        assertEquals(201,request("POST","/api/docente/clases",user=1,body=body).statusCode())
+        val id=jdbc.queryForObject("SELECT id FROM clases_web WHERE titulo=?",Long::class.java,titulo)!!
+        assertEquals(403,request("GET","/api/docente/clases/$id/alumnos",user=5).statusCode())
+        assertEquals(200,request("GET","/api/docente/clases/$id/alumnos",user=1).statusCode())
+        assertEquals(409,request("PUT","/api/docente/clases/$id/cerrar",user=1).statusCode())
+        // Adelanta solo la fecha de la clase de prueba; evita esperas y no modifica el reloj global.
+        jdbc.update("UPDATE clases_web SET fin=? WHERE id=?",fin.minusHours(2),id)
+        cierreAsistencia.ejecutar()
+        assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM notificaciones_academicas WHERE clase_id=?",Int::class.java,id))
+        cierreAsistencia.ejecutar()
+        assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM notificaciones_academicas WHERE clase_id=?",Int::class.java,id))
+        assertEquals(204,request("PUT","/api/docente/clases/$id/cerrar",user=1).statusCode())
+        assertEquals(409,request("PUT","/api/docente/clases/$id/presentes/2",user=1).statusCode())
+        val avisos=request("GET","/api/apoderado/alumnos/2/notificaciones",user=3)
+        assertEquals(200,avisos.statusCode()); assertTrue(avisos.body().contains(titulo))
+        assertEquals(403,request("GET","/api/apoderado/alumnos/4/notificaciones",user=3).statusCode())
+        assertEquals(403,request("GET","/api/apoderado/alumnos/2/notificaciones",user=2).statusCode())
+        val tituloPresente=titulo+" presente"
+        assertEquals(201,request("POST","/api/docente/clases",user=1,body=body.replace(titulo,tituloPresente)).statusCode())
+        val presenteId=jdbc.queryForObject("SELECT id FROM clases_web WHERE titulo=?",Long::class.java,tituloPresente)!!
+        assertEquals(403,request("PUT","/api/docente/clases/$presenteId/presentes/4",user=1).statusCode())
+        assertEquals(204,request("PUT","/api/docente/clases/$presenteId/presentes/2",user=1).statusCode())
+        assertEquals(204,request("PUT","/api/docente/clases/$presenteId/presentes/2",user=1).statusCode())
+        jdbc.update("UPDATE clases_web SET fin=? WHERE id=?",fin.minusHours(2),presenteId)
+        cierreAsistencia.ejecutar()
+        assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM notificaciones_academicas WHERE clase_id=?",Int::class.java,presenteId))
+    }
 
     @Test fun `resumen admite semana anterior y rechaza fecha extrema por HTTP`() {
         assertEquals(200,request("GET","/api/docente/resumen-semanal",user=1).statusCode())
@@ -145,6 +223,12 @@ class RespuestasHttpTests {
         val ok = request("POST", "/api/practicas/respuestas", body = body)
         assertEquals(201, ok.statusCode(), ok.body())
         assertTrue(respuestas.existsByAlumnoIdAndPreguntaId(2, p.id))
+        val reenvio = request("POST", "/api/practicas/respuestas", body = body.replace("\"4\"", "\"2\""))
+        assertEquals(201, reenvio.statusCode())
+        assertTrue(reenvio.body().contains("\"respuesta\":\"4\""))
+        assertTrue(reenvio.body().contains("\"correcta\":true"))
+        assertEquals(1, respuestas.findByAlumnoIdOrderByFechaDescIdDesc(2).count { it.preguntaId == p.id })
+
         assertTrue(ok.body().contains("\"correcta\":true"))
         assertEquals(401, request("POST", "/api/practicas/respuestas", user = null, body = body).statusCode())
         assertEquals(403, request("POST", "/api/practicas/respuestas", user = 1, body = body).statusCode())
@@ -159,6 +243,32 @@ class RespuestasHttpTests {
             assertEquals(401, request("POST","/api/practicas/respuestas",bearer=jwt,body="{}").statusCode())
     }
 
+
+    @Test fun `listado autenticado limita preguntas a docentes de matriculas activas`() {
+        val tema="Acceso-${java.util.UUID.randomUUID()}"
+        val propia=pregunta(docenteId=1,tema=tema)
+        val otraSeccion=pregunta(docenteId=5,tema=tema)
+        pregunta(EstadoPregunta.PENDIENTE,docenteId=1,tema=tema)
+        val filtros="tema=$tema&dificultad=FACIL"
+
+        val alumno=request("GET","/api/alumno/practicas/preguntas?$filtros",user=2)
+        assertEquals(200,alumno.statusCode(),alumno.body())
+        assertTrue(alumno.body().contains("\"id\":${propia.id}"))
+        assertFalse(alumno.body().contains("\"id\":${otraSeccion.id}"))
+        assertFalse(alumno.body().contains("respuestaCorrecta"))
+        assertEquals(401,request("GET","/api/alumno/practicas/preguntas?$filtros",user=null).statusCode())
+        assertEquals(403,request("GET","/api/alumno/practicas/preguntas?$filtros",user=1).statusCode())
+
+        val otroAlumno=request("GET","/api/alumno/practicas/preguntas?$filtros",user=4)
+        assertEquals(200,otroAlumno.statusCode(),otroAlumno.body())
+        assertFalse(otroAlumno.body().contains("\"id\":${propia.id}"))
+        assertTrue(otroAlumno.body().contains("\"id\":${otraSeccion.id}"))
+
+        val catalogo=request("GET","/api/practicas/preguntas?$filtros",user=null)
+        assertEquals(200,catalogo.statusCode(),catalogo.body())
+        assertTrue(catalogo.body().contains("\"id\":${propia.id}"))
+        assertTrue(catalogo.body().contains("\"id\":${otraSeccion.id}"))
+    }
     @Test fun `solucion aprobada exige intento propio y bloquea rutas docentes alternativas`() {
         val p = pregunta()
         val ruta = "/api/practicas/preguntas/${p.id}/solucionario"
@@ -230,6 +340,32 @@ class RespuestasHttpTests {
         assertEquals(200,request("GET",ruta,user=1).statusCode())
     }
 
+    /** HU32: dos alumnos distintos reciben la misma respuesta sin poder consultar la duda ajena. */
+    @Test fun `respuesta agrupada se propaga a varios alumnos sin duplicarse`() {
+        val p=pregunta()
+        // Matrícula adicional solo en H2 de pruebas; se retira incluso si falla una aserción.
+        jdbc.update("INSERT INTO adm_matricula(id,alumno_id,seccion_id,activa) VALUES(9032,4,1,true)")
+        try {
+            val body="""{"docenteId":1,"seccionId":1,"preguntaId":${p.id},"texto":"Consulta compartida entre alumnos"}"""
+            for(alumno in listOf(2L,4L))assertEquals(201,request("POST","/api/alumno/dudas",user=alumno,body=body).statusCode())
+            val grupo=grupos.findAll().single{it.preguntaId==p.id}
+            val ruta="/api/docente/dudas/grupos/${grupo.id}/respuestas"
+            assertEquals(201,request("POST",ruta,user=1,body="""{"texto":"Explicación para ambos alumnos"}""").statusCode())
+            val consultas=dudas.findByGrupoIdOrderByFechaAscIdAsc(grupo.id)
+            assertEquals(setOf(2L,4L),consultas.map{it.alumnoId}.toSet())
+            assertEquals(1,consultas.map{it.respuestaId}.distinct().size)
+            assertNotNull(consultas.first().respuestaId)
+            for(d in consultas){
+                val response=request("GET","/api/alumno/dudas/${d.id}/respuesta",user=d.alumnoId)
+                assertEquals(200,response.statusCode());assertTrue(response.body().contains("Explicación para ambos alumnos"))
+                val otro=if(d.alumnoId==2L)4L else 2L
+                assertEquals(403,request("GET","/api/alumno/dudas/${d.id}/respuesta",user=otro).statusCode())
+            }
+            assertEquals(409,request("POST",ruta,user=1,body="""{"texto":"Reenvío duplicado"}""").statusCode())
+            assertEquals(1,respuestasGrupo.findByGrupoIdOrderByFechaAscIdAsc(grupo.id).size)
+        } finally {jdbc.update("DELETE FROM adm_matricula WHERE id=9032")}
+    }
+
     @Test fun `resuelve dudas respondidas filtra estados y conserva historial sin duplicar eventos`() {
         val p=pregunta()
         val body="""{"docenteId":1,"seccionId":1,"preguntaId":${p.id},"texto":"Duda a resolver"}"""
@@ -291,6 +427,25 @@ class RespuestasHttpTests {
         }
         assertEquals(403,request("GET",ruta,user=1).statusCode())
         assertEquals(403,request("GET",ruta,user=2).statusCode())
+    }
+
+    @Test fun `actividad docente muestra la semana en curso y limita alumnos a sus secciones`() {
+        val propia = pregunta()
+        val fecha = estadisticas.semanaActual().atStartOfDay()
+        for (alumno in listOf(2L, 4L)) {
+            respuestas.saveAndFlush(RespuestaPractica(preguntaId = propia.id, alumnoId = alumno,
+                respuesta = "4", correcta = true, fecha = fecha))
+        }
+        val resumen = request("GET", "/api/docente/resumen-semanal", user = 1)
+        assertEquals(200, resumen.statusCode())
+        assertTrue(resumen.body().contains("\"inicio\":\"${estadisticas.semanaActual()}\""))
+        val actividad = request("GET", "/api/docente/actividad-practicas", user = 1)
+        assertEquals(200, actividad.statusCode(), actividad.body())
+        assertTrue(actividad.body().contains("\"id\":2"))
+        assertFalse(actividad.body().contains("\"id\":4"))
+        assertEquals(403, request("GET", "/api/docente/actividad-practicas", user = 2).statusCode())
+        assertEquals(200, request("GET", "/api/apoderado/alumnos/2/practicas", user = 3).statusCode())
+        assertEquals(403, request("GET", "/api/apoderado/alumnos/4/practicas", user = 3).statusCode())
     }
 
     @Test fun `resumen semanal usa intervalo real y programador simula envio una sola vez`() {

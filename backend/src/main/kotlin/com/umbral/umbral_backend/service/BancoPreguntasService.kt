@@ -19,58 +19,79 @@ class BancoPreguntasService(
     /** HU 42: consulta solo preguntas publicadas sin revelar su solución. */
     @Transactional(readOnly = true)
     fun obtenerPreguntasPractica(tema: String, dificultad: Dificultad): List<PreguntaPracticaDTO> {
-        if (tema.isBlank()) {
-            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "El tema es obligatorio")
-        }
-        return preguntaRepository.findByEstadoAndTemaAndDificultad(
-            EstadoPregunta.APROBADA, tema.trim(), dificultad
-        ).map {
-            PreguntaPracticaDTO(
-                it.id, it.enunciado, it.tema, it.dificultad, it.opciones.toList()
-            )
-        }
+        val temaNormalizado = normalizarTema(tema)
+        return preguntaRepository.findByEstadoAndTemaIgnoreCaseAndDificultad(
+            EstadoPregunta.APROBADA, temaNormalizado, dificultad
+        ).map(::aPreguntaPracticaDTO)
     }
+
+    /** Lista solo preguntas de docentes que atienden secciones activas del alumno. */
+    @Transactional(readOnly = true)
+    fun obtenerPreguntasPracticaDeAlumno(
+        tema: String,
+        dificultad: Dificultad,
+        docentesPermitidos: Collection<Long>
+    ): List<PreguntaPracticaDTO> {
+        val temaNormalizado = normalizarTema(tema)
+        if (docentesPermitidos.isEmpty()) return emptyList()
+        return preguntaRepository.findByEstadoAndDocenteIdInAndTemaIgnoreCaseAndDificultad(
+            EstadoPregunta.APROBADA, docentesPermitidos, temaNormalizado, dificultad
+        ).map(::aPreguntaPracticaDTO)
+    }
+
+    private fun normalizarTema(tema: String): String {
+        if (tema.isBlank()) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "El tema es obligatorio")
+        return tema.trim()
+    }
+
+    private fun aPreguntaPracticaDTO(pregunta: Pregunta) = PreguntaPracticaDTO(
+        pregunta.id, pregunta.enunciado, pregunta.tema, pregunta.dificultad, pregunta.opciones.toList()
+    )
 
     // HU 22: Consultar las preguntas de un docente con filtros opcionales.
     /** Mantiene el filtro docente y combina los filtros opcionales presentes. */
     fun obtenerPreguntas(docenteId: Long, tema: String?, dificultad: Dificultad?): List<Pregunta> =
         when {
             tema != null && dificultad != null ->
-                preguntaRepository.findByDocenteIdAndTemaAndDificultad(docenteId, tema, dificultad)
-            tema != null -> preguntaRepository.findByDocenteIdAndTema(docenteId, tema)
+                preguntaRepository.findByDocenteIdAndTemaIgnoreCaseAndDificultad(docenteId, tema.trim(), dificultad)
+            tema != null -> preguntaRepository.findByDocenteIdAndTemaIgnoreCase(docenteId, tema.trim())
             dificultad != null -> preguntaRepository.findByDocenteIdAndDificultad(docenteId, dificultad)
             else -> preguntaRepository.findByDocenteId(docenteId)
         }
 
     // HU 18: Extraer preguntas desde boletín (PDF/Imagen)
-    /** Construye preguntas a partir del archivo recibido y persiste la lista para el docente. */
+    /** Importa únicamente el contenido validado del PDF; toda la operación se confirma o revierte junta. */
+    @Transactional
     fun extraerPreguntasDeBoletin(file: MultipartFile, docenteId: Long): List<Pregunta> {
-        val preguntasExtraidas = listOf(
-            Pregunta(
-                enunciado = "Extraído de ${file.originalFilename}: ¿Cuál es el valor de X si 2x + 6 = 14?",
-                tema = "Álgebra",
-                dificultad = Dificultad.FACIL,
-                opciones = listOf("2", "4", "6", "8"),
-                respuestaCorrecta = "4",
-                estado = EstadoPregunta.PENDIENTE,
-                docenteId = docenteId
-            )
-        )
-        return preguntaRepository.saveAll(preguntasExtraidas)
+        return preguntaRepository.saveAll(ImportadorBoletin.leer(file,docenteId))
     }
 
-    // HU 19: Generar variante con IA
-    /** Busca la pregunta base y guarda una variante pendiente; falla con RuntimeException si falta. */
+    // Genera variantes mediante reglas matemáticas verificables, sin atribuirlas a IA.
+    /** Variante matemática de una ecuación lineal verificada; no se presenta como una integración IA. */
+    @Transactional
     fun generarVariante(preguntaId: Long, docenteId: Long): Pregunta {
         val original = preguntaRepository.findById(preguntaId).orElseThrow {
-            RuntimeException("Pregunta no encontrada")
+            ResponseStatusException(HttpStatus.NOT_FOUND,"Pregunta no encontrada")
         }
+        if(original.docenteId!=docenteId)throw ResponseStatusException(HttpStatus.FORBIDDEN)
+        val match=Regex("([+-]?\\d+)\\s*[xX]\\s*([+-])\\s*(\\d+)\\s*=\\s*([+-]?\\d+)").find(original.enunciado)
+            ?: throw ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,"Solo se admiten variantes de ecuaciones lineales ax ± b = c")
+        val a=match.groupValues[1].toBigDecimal()
+        val b=match.groupValues[3].toBigDecimal().let{if(match.groupValues[2]=="-")it.negate()else it}
+        val c=match.groupValues[4].toBigDecimal()
+        val x=original.respuestaCorrecta.toBigDecimalOrNull()
+            ?: throw ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,"La respuesta debe ser numérica")
+        if(a.signum()==0 || (a*x+b).compareTo(c)!=0 || x.stripTrailingZeros().scale()>0)
+            throw ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,"La ecuación debe tener una respuesta entera verificada")
+        val nuevoA=if(a+java.math.BigDecimal.ONE==java.math.BigDecimal.ZERO)a+java.math.BigDecimal.TWO else a+java.math.BigDecimal.ONE
+        val nuevoX=x+java.math.BigDecimal.ONE
+        fun texto(n:java.math.BigDecimal)=n.stripTrailingZeros().toPlainString()
         val variante = Pregunta(
-            enunciado = "Variante IA de (${original.enunciado}): Si 3x + 9 = 21, halle X.",
+            enunciado = "Resuelve ${texto(nuevoA)}x ${if(b.signum()<0)"-" else "+"} ${texto(b.abs())} = ${texto(nuevoA*nuevoX+b)}",
             tema = original.tema,
             dificultad = original.dificultad,
-            opciones = listOf("3", "4", "5", "6"),
-            respuestaCorrecta = "4",
+            opciones = listOf(-1,0,1,2).map{texto(nuevoX+it.toBigDecimal())},
+            respuestaCorrecta = texto(nuevoX),
             estado = EstadoPregunta.PENDIENTE,
             docenteId = docenteId
         )

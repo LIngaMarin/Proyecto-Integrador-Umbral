@@ -44,6 +44,19 @@ class DudaService(private val grupos: GrupoDudasRepository, private val dudas: D
     fun propias(alumno: Actor,estado: EstadoDuda? = null): List<Duda> = dudas.findByAlumnoIdOrderByFechaDescIdDesc(alumno.id)
         .filter { estado==null || it.estado==estado.name }
 
+    @Transactional(readOnly = true)
+    fun historialAlumno(alumno: Actor, estado: EstadoDuda?): List<Map<String, Any?>> {
+        val registros = propias(alumno, estado)
+        val contexto = grupos.findAllById(registros.map { it.grupoId }.distinct()).associateBy { it.id }
+        return registros.map { duda ->
+            val grupo = contexto[duda.grupoId]
+            mapOf("id" to duda.id, "alumnoId" to duda.alumnoId, "grupoId" to duda.grupoId,
+                "texto" to duda.texto, "estado" to duda.estado, "respuestaId" to duda.respuestaId,
+                "fecha" to duda.fecha, "tema" to grupo?.tema,
+                "seccionId" to grupo?.seccionId, "docenteId" to grupo?.docenteId)
+        }
+    }
+
     /** Lista las agrupaciones de las secciones a las que el docente mantiene acceso. */
     @Transactional(readOnly=true)
     fun agrupaciones(docente: Actor): List<GrupoDudas> = grupos.findByDocenteIdOrderByIdDesc(docente.id)
