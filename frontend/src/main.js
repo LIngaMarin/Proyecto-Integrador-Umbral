@@ -8,6 +8,7 @@ import { icon, marca } from './icons.js';
 import { reportes, bindReportes } from './reportes.js';
 import { semana, bindHorario } from './horario.js';
 import { inicioDestacado, bindInicioDestacado } from './inicio.js';
+import { gestion, bindGestion } from './gestion.js';
 
 // La cuenta confirmada por el backend decide las vistas; ocultar enlaces no sustituye sus permisos.
 const app = document.querySelector('#app');
@@ -104,7 +105,7 @@ function publicHome(){
 
 function shell(page) {
   clearLanding();
-  const links = [['inicio', 'Inicio'], ...(account.rol === 'ALUMNO' ? [['practicas', 'Prácticas'], ['consultas', 'Mis consultas'], ['resultados', 'Resultados'], ['calendario', 'Simulacros'], ['asistencia', 'Asistencia']] : account.rol === 'DOCENTE' ? [['consultas', 'Consultas académicas'], ['clases', 'Clases y asistencia'], ['banco', 'Banco de preguntas'], ['resultados', 'Resultados'], ['reportes', 'Reportes académicos']] : account.rol === 'VISITANTE' ? [['practicas', 'Prácticas'], ['acceso', 'Ingresar']] : [['resultados', 'Prácticas'], ['calendario', 'Calendario'], ['notificaciones', 'Notificaciones']]), ...(account.rol === 'VISITANTE' ? [] : [['horario', 'Horario'], ['cuenta', 'Mi cuenta']])];
+  const links = [['inicio', 'Inicio'], ...(account.rol === 'ALUMNO' ? [['practicas', 'Prácticas'], ['consultas', 'Mis consultas'], ['resultados', 'Resultados'], ['calendario', 'Simulacros'], ['asistencia', 'Asistencia']] : account.rol === 'DOCENTE' ? [['consultas', 'Consultas académicas'], ['clases', 'Clases y asistencia'], ['banco', 'Banco de preguntas'], ['resultados', 'Resultados'], ['reportes', 'Reportes académicos'], ['gestion', 'Gestión académica']] : account.rol === 'VISITANTE' ? [['practicas', 'Prácticas'], ['acceso', 'Ingresar']] : [['resultados', 'Prácticas'], ['calendario', 'Calendario'], ['notificaciones', 'Notificaciones']]), ...(account.rol === 'VISITANTE' ? [] : [['horario', 'Horario'], ['cuenta', 'Mi cuenta']])];
   app.innerHTML = `<div class="shell"><aside class="sidebar"><div><div class="brand">${marca()} UMBRAL</div><div class="eyebrow mt-2">Campus académico</div></div><nav aria-label="Navegación principal">${links.map(([id, label]) => `<a href="#${id}" class="${page === id ? 'active' : ''}" ${page === id ? 'aria-current="page"' : ''}>${label}</a>`).join('')}</nav><footer>Tu siguiente paso,<br>cada día más cerca.</footer></aside><div class="workspace"><header class="topbar"><div>${esc(roles[account.rol])}<br><small>${esc(account.email)}</small></div><button id="logout" class="btn btn-outline-secondary">Cerrar sesión</button></header><main><div id="notice" aria-live="polite"></div><section id="content" aria-live="polite"></section></main></div></div>`;
   document.querySelector('#logout').textContent=account.rol==='VISITANTE'?'Iniciar sesión':'Cerrar sesión';
   document.querySelector('#logout').onclick = () => { session.clear(); limpiarResultados(); history.replaceState(null,'',account.rol==='VISITANTE'?'#acceso':'#portada'); if(account.rol==='VISITANTE')login();else publicHome(); };
@@ -124,13 +125,15 @@ async function render() {
   const content = document.querySelector('#content');
   content.innerHTML = '<p role="status">Cargando información académica…</p>';
   try {
-    const html = await ({ inicio: home, practicas, consultas, banco, resultados, calendario, asistencia, horario, cuenta, clases, notificaciones, reportes:()=>reportes(account) }[page] || home)();
+    const html = await ({ inicio: home, practicas, consultas, banco, resultados, calendario, asistencia, horario, cuenta, clases, notificaciones, reportes:()=>reportes(account), gestion:()=>gestion(account) }[page] || home)();
     if (current !== generation) return;
     content.innerHTML = html;
     // Las respuestas se consultan de nuevo al navegar para reflejar su persistencia real.
     bind(page);
     // HU41: la descarga nueva convive con los reportes anteriores y conserva su ruta PDF.
     if(page==='reportes')bindReportes(account);
+    // HU 23, 24, 26, 29, 39 y 42.
+    if(page==='gestion')bindGestion(account);
     content.tabIndex = -1;
     content.focus({ preventScroll: true });
     window.scrollTo({ top: 0, behavior: 'instant' });
