@@ -27,6 +27,7 @@ import com.umbral.app.ui.common.AsistenciaPorCurso
 import com.umbral.app.ui.theme.UmbralTheme
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
@@ -117,9 +118,14 @@ class PantallasAcademicasEnVivoTest {
     }
 
     @Test
-    fun horarioMuestraLosCatorceBloquesYElDetalleDeClase() {
+    fun horarioDistingueLasSeccionesYAbreElDetalleDeClase() {
         val clases = runBlocking { autenticar().horario() }.map { it.aDominio() }
-        assertEquals(14, clases.size)
+        val seccionB = runBlocking { autenticar("renzo.gutierrez").horario() }.map { it.aDominio() }
+        assertEquals(setOf("A"), clases.map { it.seccion }.toSet())
+        assertEquals(setOf("B"), seccionB.map { it.seccion }.toSet())
+        assertTrue(clases.any { it.curso == "Física" && it.dia == 2 && it.horaInicio == "16:20" })
+        assertTrue(seccionB.any { it.curso == "Física" && it.dia == 1 && it.horaInicio == "17:15" })
+        assertTrue(clases.map { it.id }.toSet().intersect(seccionB.map { it.id }.toSet()).isEmpty())
         compose.setContent {
             UmbralTheme(darkTheme = true) { HorarioContenido(clases, false, null, {}) }
         }
