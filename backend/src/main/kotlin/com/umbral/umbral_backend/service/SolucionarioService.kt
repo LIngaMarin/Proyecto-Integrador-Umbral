@@ -5,16 +5,23 @@ import com.umbral.umbral_backend.model.Pregunta
 import com.umbral.umbral_backend.model.Solucionario
 import com.umbral.umbral_backend.repository.PreguntaRepository
 import com.umbral.umbral_backend.repository.SolucionarioRepository
+import com.umbral.umbral_backend.service.ia.AsistenteIA
+import com.umbral.umbral_backend.service.ia.SinIA
+import com.umbral.umbral_backend.service.ia.limpiarJsonIA
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.web.server.ResponseStatusException
+import tools.jackson.databind.ObjectMapper
 import java.math.BigDecimal
 
 @Service
 /** Genera solucionarios mediante reglas programadas y administra su estado de revisión. */
 class SolucionarioService(
     private val preguntaRepository: PreguntaRepository,
-    private val solucionarioRepository: SolucionarioRepository
+    private val solucionarioRepository: SolucionarioRepository,
+    /** HU 28: Gemini cuando hay clave; si no, solo se resuelven ecuaciones lineales verificables. */
+    private val ia: AsistenteIA = SinIA,
+    private val mapper: ObjectMapper = ObjectMapper()
 ) {
     /** Consulta para revisión docente; el interceptor comprueba la propiedad de la pregunta. */
     fun consultarParaRevision(preguntaId: Long): Solucionario =
@@ -39,10 +46,12 @@ class SolucionarioService(
             )
         }
 
-        val pasos = resolverEcuacionLineal(pregunta)
+        // HU 28: primero la IA; la regla matemática queda como respaldo sin clave.
+        val conIA = solucionarioConIA(pregunta)
         val solucionario = Solucionario(
             pregunta = pregunta,
-            pasoAPaso = pasos,
+            pasoAPaso = conIA?.first ?: resolverEcuacionLineal(pregunta),
+            explicacionErroresComunes = conIA?.second,
             estado = EstadoSolucionario.BORRADOR
         )
         return solucionarioRepository.save(solucionario)
@@ -111,6 +120,38 @@ class SolucionarioService(
             "3. Dividimos ambos lados entre ${formatear(coeficiente)}: x = ${formatear(valorVariable)}.",
             "4. Comprobamos el resultado: al sustituir x = ${formatear(valorVariable)}, la ecuación se cumple."
         ).joinToString("\n")
+    }
+
+    /**
+     * HU 28 y 30: pide los pasos a Gemini y los verifica antes de guardarlos como borrador:
+     * debe haber al menos dos pasos y el último debe llegar a la respuesta correcta registrada.
+     * Devuelve (pasos numerados, errores comunes) o null para usar el respaldo.
+     */
+    private fun solucionarioConIA(pregunta: Pregunta): Pair<String, String?>? {
+        if (!ia.disponible) return null
+        val prompt = """
+            Eres docente de una academia preuniversitaria del Perú. Escribe el solucionario paso a paso
+            de la pregunta para un alumno. Usa frases cortas y claras.
+            Responde solo con JSON: {"pasos": ["...", "..."], "erroresComunes": "..."}
+            El último paso debe indicar la respuesta final exactamente como: ${pregunta.respuestaCorrecta}
+            Pregunta: ${pregunta.enunciado}
+            Opciones: ${pregunta.opciones.joinToString(" | ")}
+            Respuesta correcta: ${pregunta.respuestaCorrecta}
+        """.trimIndent()
+        val texto = ia.generar(prompt, json = true) ?: return null
+        return try {
+            val nodo = mapper.readTree(limpiarJsonIA(texto))
+            val lista = nodo.get("pasos")
+            val pasos = if (lista != null && lista.isArray)
+                lista.mapNotNull { p -> if (p.isString) p.asString().trim().ifBlank { null } else null } else emptyList()
+            val errores = nodo.get("erroresComunes")?.takeIf { it.isString }?.asString()?.trim()?.ifBlank { null }
+            // Verificación automática: el desarrollo debe terminar en la respuesta registrada.
+            if (pasos.size < 2 || !pasos.last().contains(pregunta.respuestaCorrecta.trim(), ignoreCase = true)) null
+            else Pair(pasos.mapIndexed { i, paso -> "${i + 1}. ${paso.removePrefix("${i + 1}.").trim()}" }.joinToString("\n"),
+                errores?.take(4000))
+        } catch (e: Exception) {
+            null
+        }
     }
 
     /** Evita notación científica y ceros decimales finales en los pasos generados. */

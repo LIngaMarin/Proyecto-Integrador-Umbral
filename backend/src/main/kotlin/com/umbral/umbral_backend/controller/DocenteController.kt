@@ -2,17 +2,22 @@ package com.umbral.umbral_backend.controller
 
 import com.umbral.umbral_backend.dto.ActualizarPreguntaDTO
 import com.umbral.umbral_backend.dto.AprobarRechazarDTO
+import com.umbral.umbral_backend.dto.HistorialPreguntaDTO
 import com.umbral.umbral_backend.dto.TemaDebilDTO
 import com.umbral.umbral_backend.model.Dificultad
+import com.umbral.umbral_backend.model.EstadoPregunta
 import com.umbral.umbral_backend.model.Pregunta
 import com.umbral.umbral_backend.model.Solucionario
 import com.umbral.umbral_backend.service.BancoPreguntasService
+import com.umbral.umbral_backend.service.ErroresComunesDTO
+import com.umbral.umbral_backend.service.ErroresComunesService
 import com.umbral.umbral_backend.service.SolucionarioService
 import com.umbral.umbral_backend.service.SimulacroService
 import jakarta.validation.Valid
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
 import org.springframework.web.multipart.MultipartFile
+import java.time.LocalDate
 
 /**
  * Recibe las solicitudes de la API docente y delega el trabajo a los servicios.
@@ -25,7 +30,8 @@ import org.springframework.web.multipart.MultipartFile
 class DocenteController(
     private val bancoService: BancoPreguntasService,
     private val solucionarioService: SolucionarioService,
-    private val simulacroService: SimulacroService
+    private val simulacroService: SimulacroService,
+    private val erroresComunesService: ErroresComunesService
 ) {
     /** GET /preguntas: docenteId es obligatorio; tema y dificultad son filtros opcionales delegados al servicio. */
     @GetMapping("/preguntas")
@@ -35,6 +41,22 @@ class DocenteController(
         @RequestParam(required = false) dificultad: Dificultad?
     ): ResponseEntity<List<Pregunta>> =
         ResponseEntity.ok(bancoService.obtenerPreguntas(docenteId, tema, dificultad))
+
+    /** HU 23 · GET /preguntas/historial: aprobadas y rechazadas del docente, con filtros opcionales. */
+    @GetMapping("/preguntas/historial")
+    fun historialPreguntas(
+        @RequestParam docenteId: Long,
+        @RequestParam(required = false) decision: EstadoPregunta?,
+        @RequestParam(required = false) tema: String?,
+        @RequestParam(required = false) desde: LocalDate?,
+        @RequestParam(required = false) hasta: LocalDate?
+    ): ResponseEntity<List<HistorialPreguntaDTO>> =
+        ResponseEntity.ok(bancoService.historial(docenteId, decision, tema, desde, hasta))
+
+    /** HU 29 · GET /preguntas/{id}/errores-comunes: respuestas erróneas frecuentes y su explicación. */
+    @GetMapping("/preguntas/{id}/errores-comunes")
+    fun erroresComunes(@PathVariable id: Long): ResponseEntity<ErroresComunesDTO> =
+        ResponseEntity.ok(erroresComunesService.explicar(id))
 
     /** POST /boletin/extraer: recibe file y docenteId como parámetros y delega la operación al servicio. */
     @PostMapping("/boletin/extraer")
