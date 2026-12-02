@@ -4,18 +4,20 @@ App Android de **Umbral**, el sistema de gestión para academias preuniversitari
 
 | Parte | Tecnología | Quién la usa |
 |---|---|---|
-| **Móvil** (este módulo) | Kotlin + Jetpack Compose + Material 3 | Alumno, docente y apoderado |
+| **Móvil** (este módulo) | Kotlin + Jetpack Compose + Material 3 | Alumnos y docentes |
 | **Web / API REST** | Java + Spring Boot | Campus web y la API que consume el móvil |
-| **Administración** | Python + Django (admin) | Personal de la academia |
-| **Base de datos** | PostgreSQL | La comparten Spring Boot y Django |
+| **Administración** | Python + Django | Administración y portal de familias |
+| **Base de datos** | MariaDB 11.4, esquema `umbral` | La comparten Spring Boot y Django |
 
-> El celular **no se conecta directo a PostgreSQL**. Pide los datos a la API de Spring Boot con Retrofit, y Spring Boot es quien lee y escribe en PostgreSQL. En el celular, Room solo guarda una **copia** (caché) para usar la app sin internet.
+El celular consulta Spring Boot mediante Retrofit. Spring Boot lee y escribe en MariaDB. Room conserva una copia local para los usos sin conexión.
+
+Para integrar el proyecto, recoge los cambios de las ramas `feature/bd-compartida-mariadb-android` (móvil), `feature/bd-compartida-mariadb-web` (Campus y Spring Boot) y `feature/bd-compartida-mariadb` (portada y Django). La base de cada instalación se configura por separado. Consulta [el acceso móvil en el emulador](docs/acceso-android.png).
 
 ## Perfiles y pantallas
 
 - **Alumno:** inicio con avance semanal, próxima clase y temas débiles. Práctica de la semana y por tema, con solucionario, dificultad y favoritas. Progreso por curso, comparativo anónimo con su sección y horario semanal.
 - **Docente:** clases de hoy, alumnos de su sección con búsqueda, y dudas (filtro de pendientes y respuesta).
-- **Apoderado:** selector de hijo, asistencia y simulacros con tendencia, avisos de inasistencia y agenda de simulacros.
+- El apoderado accede desde el portal web de gestión y familias.
 
 ## Arquitectura
 
@@ -25,7 +27,7 @@ MVVM + Repository, con inyección de dependencias manual.
 View (Compose)  ──eventos──▶  ViewModel  ──▶  UmbralRepository (interfaz, devuelve Result)
      ▲                            │                  │
      └── collectAsStateWithLifecycle ◀── StateFlow<UiState>   ├─ UmbralRepositoryOffline (Room: copia local)
-                                                       │      └─▶ UmbralRepositoryRemote (Retrofit ─▶ Spring Boot ─▶ PostgreSQL)
+                                                       │      └─▶ UmbralRepositoryRemote (Retrofit ─▶ Spring Boot ─▶ MariaDB)
                                                        │          o DemoRepository (datos en memoria)
 AppContainer (UmbralApplication) crea UNA vez: Retrofit, Room, DataStore y el repositorio.
 ```
@@ -60,7 +62,7 @@ com.umbral.app/
 
 ## Navegación y sesión
 
-- **Navigation Compose:** hay una ruta por rol (`alumno`, `docente`, `apoderado`) y cada una tiene su propio `NavHost` de pestañas.
+- **Navigation Compose:** los perfiles con acceso móvil son alumno y docente. Cada uno tiene sus propias pestañas.
 - **La sesión se guarda en DataStore** (token, rol y nombre). Por eso sobrevive a rotar la pantalla y a cerrar la app. Si hay sesión guardada, la app entra directo al rol.
 - **Al cerrar sesión**, o si el backend responde **401**, se borran la sesión y la caché, y se navega al login con `popUpTo(...) { inclusive = true }`. Los ViewModels del usuario anterior se destruyen.
 

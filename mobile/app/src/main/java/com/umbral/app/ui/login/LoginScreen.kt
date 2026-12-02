@@ -23,6 +23,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -31,12 +32,16 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.sp
 import com.umbral.app.R
@@ -45,6 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -81,6 +87,7 @@ fun LoginContenido(
     onCuentaDemo: (CuentaDemo) -> Unit,
     onCerrarError: () -> Unit = {},
 ) {
+    var mostrarClave by remember { mutableStateOf(false) }
     estado.error?.let { error ->
         AlertDialog(onDismissRequest = onCerrarError,
             title = { Text("No pudimos iniciar sesión") }, text = { Text(error) },
@@ -89,16 +96,12 @@ fun LoginContenido(
     Box(
         Modifier
             .fillMaxSize()
-            .background(Tinta)
+            .background(Brush.verticalGradient(listOf(Tinta, Color(0xFF243957), Tinta)))
             .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding(),
         contentAlignment = Alignment.Center,
     ) {
-      ImagenCampus(Modifier.matchParentSize())
-      Box(Modifier.matchParentSize().background(Brush.verticalGradient(
-          listOf(Tinta.copy(alpha = .72f), Tinta.copy(alpha = .96f))
-      )))
       Column(
           Modifier.widthIn(max = 460.dp).fillMaxWidth()
               .verticalScroll(rememberScrollState()).padding(22.dp),
@@ -109,21 +112,24 @@ fun LoginContenido(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
         ) {
-          Column(
-              Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Tinta, Color(0xFF283E63)))).padding(22.dp),
-              horizontalAlignment = Alignment.CenterHorizontally,
-          ) {
-              Box(Modifier.size(68.dp).background(Tinta, CircleShape), contentAlignment = Alignment.Center) {
-                  Image(painterResource(R.drawable.umbral_portal), contentDescription = null)
+          Box(Modifier.fillMaxWidth().heightIn(min = 194.dp).clipToBounds(), contentAlignment = Alignment.BottomCenter) {
+              ImagenCampus(Modifier.matchParentSize(), foto = R.drawable.curso_estudiantes, intensidad = .28f)
+              Box(Modifier.matchParentSize().background(Brush.verticalGradient(
+                  listOf(Color.Transparent, Tinta.copy(alpha = .45f), Tinta.copy(alpha = .96f))
+              )))
+              Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                  Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                      Image(painterResource(R.drawable.umbral_portal), contentDescription = null, modifier = Modifier.size(32.dp))
+                      Text("UMBRAL", fontWeight = FontWeight.Bold, letterSpacing = 1.sp,
+                          style = MaterialTheme.typography.headlineMedium, color = Color.White)
+                  }
+                  Text("Campus académico", style = MaterialTheme.typography.labelLarge, color = Luz)
               }
-              Spacer(Modifier.height(8.dp))
-              Text("UMBRAL", fontWeight = FontWeight.ExtraBold, letterSpacing = 3.sp,
-                  style = MaterialTheme.typography.headlineMedium, color = Color.White)
-              Text("Campus académico", style = MaterialTheme.typography.labelLarge, color = Luz)
           }
-          Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Ingresa a tu cuenta", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            Text("Acceso para alumnos y docentes.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+          Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 26.dp),
+              verticalArrangement = Arrangement.spacedBy(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("Ingresa a tu cuenta", style = MaterialTheme.typography.headlineSmall,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center, fontWeight = FontWeight.Bold)
             OutlinedTextField(
                 value = estado.correo,
                 onValueChange = onCorreo,
@@ -141,7 +147,12 @@ fun LoginContenido(
                 shape = RoundedCornerShape(16.dp),
                 singleLine = true,
                 enabled = !estado.cargando,
-                visualTransformation = PasswordVisualTransformation(),
+                visualTransformation = if (mostrarClave) VisualTransformation.None else PasswordVisualTransformation(),
+                trailingIcon = {
+                    TextButton(onClick = { mostrarClave = !mostrarClave }) {
+                        Text(if (mostrarClave) "Ocultar" else "Mostrar", style = MaterialTheme.typography.labelMedium)
+                    }
+                },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { if (estado.puedeIngresar) onIngresar() }),
                 modifier = Modifier.fillMaxWidth().testTag("campoClave"),
@@ -149,6 +160,9 @@ fun LoginContenido(
             Button(
                 onClick = onIngresar,
                 enabled = estado.puedeIngresar,
+                colors = ButtonDefaults.buttonColors(containerColor = Luz, contentColor = Tinta,
+                    disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("botonIngresar"),
             ) {
                 if (estado.cargando) {
