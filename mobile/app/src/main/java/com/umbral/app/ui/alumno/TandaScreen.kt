@@ -1,5 +1,11 @@
 package com.umbral.app.ui.alumno
 
+import com.umbral.app.ui.theme.Tinta
+import com.umbral.app.ui.theme.Luz
+import androidx.compose.material3.Surface
+import java.util.Locale
+import kotlinx.coroutines.delay
+import android.os.SystemClock
 import com.umbral.app.ui.theme.Fondo
 import com.umbral.app.ui.common.Encabezado
 import androidx.compose.foundation.layout.fillMaxSize
@@ -37,7 +43,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 private val niveles = listOf("FACIL" to "Fácil", "INTERMEDIO" to "Intermedio", "DIFICIL" to "Difícil")
 
 @Composable
-fun TandaScreen(vm: TandaViewModel) {
+fun TandaScreen(vm: TandaViewModel, cursoInicial: Long? = null) {
     // También actualiza el estado si una práctica se abrió en el Campus mientras
     // el alumno estaba en otra pestaña de Android.
     LaunchedEffect(vm) { vm.cargar() }
@@ -46,7 +52,7 @@ fun TandaScreen(vm: TandaViewModel) {
     val pregunta = tanda?.pregunta
     var enExamen by remember { mutableStateOf(false) }
     var confirmarCierre by remember { mutableStateOf(false) }
-    var cursoId by remember { mutableStateOf<Long?>(null) }
+    var cursoId by remember { mutableStateOf<Long?>(cursoInicial) }
     var nivel by remember { mutableStateOf(niveles.first()) }
     var respuesta by remember(pregunta?.id) { mutableStateOf<String?>(null) }
 
@@ -89,11 +95,18 @@ fun TandaScreen(vm: TandaViewModel) {
                 )
             }
             pregunta != null -> {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
-                    Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                        Text("Práctica de admisión", style = MaterialTheme.typography.labelLarge)
-                        Text(tanda.curso, style = MaterialTheme.typography.titleLarge)
-                        Text("Pregunta ${tanda.respondidas + 1} de 10")
+                Card(colors = CardDefaults.cardColors(containerColor = Tinta, contentColor = Color.White)) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Práctica de admisión", style = MaterialTheme.typography.labelLarge, color = Luz)
+                            Text(tanda.curso, style = MaterialTheme.typography.titleLarge)
+                            Text("Pregunta ${tanda.respondidas + 1} de 10")
+                        }
+                        Cronometro(tanda.id)
                     }
                 }
                 val bloques = pregunta.enunciado.split("\n\n")
@@ -164,6 +177,29 @@ private fun Selector(etiqueta: String, opciones: List<String>, habilitado: Boole
             opciones.forEachIndexed { i, opcion ->
                 DropdownMenuItem(text = { Text(opcion) }, onClick = { abierto = false; seleccionar(i) })
             }
+        }
+    }
+}
+
+/** Tiempo sugerido de la práctica: 20 minutos que bajan hasta cero. No bloquea la práctica. */
+@Composable
+private fun Cronometro(id: Long) {
+    var segundos by remember(id) { mutableStateOf(1200L) }
+    LaunchedEffect(id) {
+        val inicio = SystemClock.elapsedRealtime()
+        while (segundos > 0) {
+            delay(1000)
+            segundos = (1200L - (SystemClock.elapsedRealtime() - inicio) / 1000).coerceAtLeast(0L)
+        }
+    }
+    Surface(color = Color(0xFF263957), contentColor = Color.White, shape = MaterialTheme.shapes.medium) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+            Text("Tiempo sugerido", style = MaterialTheme.typography.labelSmall)
+            Text(
+                String.format(Locale.ROOT, "%02d:%02d", segundos / 60, segundos % 60),
+                color = Luz,
+                style = MaterialTheme.typography.titleLarge,
+            )
         }
     }
 }

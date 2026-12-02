@@ -1,5 +1,9 @@
 package com.umbral.app.ui.alumno
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.umbral.app.BuildConfig
@@ -23,6 +27,7 @@ private val PESTANAS_ALUMNO = listOf(
 @Composable
 fun AlumnoRoot(usuario: Usuario, onSalir: () -> Unit) {
     val nav = rememberNavController()
+    var cursoElegido by remember { mutableStateOf<Long?>(null) }
     val practica: TandaViewModel? = if (BuildConfig.USAR_DEMO) null else viewModel(factory = TandaViewModel.Factory)
     // La agenda (solo con Spring) vive dentro de "Más" para no pasar de 5 pestañas.
     val pestanas = PESTANAS_ALUMNO
@@ -38,18 +43,22 @@ fun AlumnoRoot(usuario: Usuario, onSalir: () -> Unit) {
                 )
             }
             composable("practica") {
-                if (practica == null) PracticaScreen() else TandaScreen(practica)
+                if (practica == null) PracticaScreen() else TandaScreen(practica, cursoElegido)
             }
             composable("progreso") { ProgresoScreen() }
             composable("horario") { HorarioScreen() }
             if (!BuildConfig.USAR_DEMO) composable("cuenta") { CuentaScreen { nav.popBackStack() } }
             if (!BuildConfig.USAR_DEMO) composable("agenda") { AgendaAlumnoScreen() }
+            if (!BuildConfig.USAR_DEMO) composable("cursos") {
+                CursosAlumnoScreen(practicar = { id -> cursoElegido = id; nav.irAPestana("practica") })
+            }
             composable("mas") {
                 MasAlumnoScreen(
                     onAsistencia = { nav.navigate("asistencia-qr") },
                     onSimulacro = { nav.navigate("simulacro") },
                     onDudas = { nav.navigate("mis-dudas") },
                     onAgenda = if (BuildConfig.USAR_DEMO) null else ({ nav.navigate("agenda") }),
+                    onCursos = if (BuildConfig.USAR_DEMO) null else ({ nav.navigate("cursos") }),
                 )
             }
             composable("asistencia-qr") { MarcarAsistenciaScreen(onVolver = { nav.popBackStack() }) }

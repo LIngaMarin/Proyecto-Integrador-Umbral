@@ -29,11 +29,13 @@ fun MasAlumnoScreen(
     onSimulacro: () -> Unit,
     onDudas: () -> Unit,
     onAgenda: (() -> Unit)?,
+    onCursos: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxSize().background(Fondo).verticalScroll(rememberScrollState())) {
         Encabezado("Más", "Herramientas para tu preparación")
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            onCursos?.let { Opcion("📚", "Cursos", "Tus cursos y sus prácticas", it) }
             Opcion("📲", "Marcar asistencia", "Escanea el QR de tu clase", onAsistencia)
             Opcion("⏱", "Simulacro con cronómetro", "Practica con tiempo y recibe tu nota", onSimulacro)
             Opcion("💬", "Mis dudas", "Envía una duda con foto y mira la respuesta", onDudas)
