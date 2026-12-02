@@ -2,10 +2,10 @@ package com.umbral.app.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Paleta "Amanecer": la misma que usan la landing, el panel admin y el campus web.
-val Primario = Color(0xFFCF3B18)
-val PrimarioContenedor = Color(0xFFFFE1D8)
-val SobrePrimarioContenedor = Color(0xFF5A1400)
+// Paleta predeterminada de Umbral: azul marino y amarillo.
+val Primario = Color(0xFF101B3B)
+val PrimarioContenedor = Color(0xFFDDE5F7)
+val SobrePrimarioContenedor = Color(0xFF101B3B)
 val Tinta = Color(0xFF101B3B)
 val TintaSuave = Color(0xFFE3E9F5)
 val Acento = Color(0xFF19C3A6)
@@ -22,7 +22,7 @@ val TextoSuave = Color(0xFF5B6784)
 val ErrorRojo = Color(0xFFB42318)
 
 // Versión oscura
-val PrimarioClaro = Color(0xFFFF8A6B)
+val PrimarioClaro = Color(0xFFFFC83D)
 val FondoOscuro = Color(0xFF0B1230)
 val SuperficieOscura = Color(0xFF16224A)
 val TextoOscuro = Color(0xFFE6EBF8)

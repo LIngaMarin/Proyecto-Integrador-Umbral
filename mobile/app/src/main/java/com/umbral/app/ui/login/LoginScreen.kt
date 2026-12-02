@@ -178,7 +178,7 @@ private fun TarjetaPerfil(cuenta: CuentaDemo, habilitada: Boolean, onClick: () -
 }
 
 private fun colorDe(rol: Rol): Color = when (rol) {
-    Rol.ALUMNO -> Color(0xFFCF3B18)
+    Rol.ALUMNO -> Color(0xFF2F4AA0)
     Rol.DOCENTE -> Color(0xFF0E8F7A)
     Rol.APODERADO -> Color(0xFF101B3B)
 }
