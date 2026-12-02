@@ -524,7 +524,7 @@ function mostrarPractica(panel, estado) {
       </form>
     </article></section>`;
   const form = panel.querySelector('form');
-  iniciarCronometro(panel.querySelector('[role="timer"]'), estado.segundosTranscurridos);
+  iniciarCronometro(panel.querySelector('[role="timer"]'), estado.id);
   form.onsubmit = event => {
     event.preventDefault();
     const enviar = form.querySelector('button[type="submit"]');
@@ -540,11 +540,18 @@ function mostrarPractica(panel, estado) {
   };
 }
 
-function iniciarCronometro(reloj, segundosTranscurridos) {
+function iniciarCronometro(reloj, practicaId) {
   const limite = minutosPractica * 60;
-  const inicio = performance.now() - 1000 * Math.max(0, segundosTranscurridos || 0);
+  // El inicio se recuerda por práctica: pausar o recargar no reinicia el reloj.
+  const clave = `umbral-reloj-${practicaId}`;
+  let inicio = 0;
+  try { inicio = Number(localStorage.getItem(clave)) || 0; } catch { inicio = 0; }
+  if (!inicio) {
+    inicio = Date.now();
+    try { localStorage.setItem(clave, String(inicio)); } catch { /* sin almacenamiento: el reloj cuenta desde ahora */ }
+  }
   const actualizar = () => {
-    const segundos = Math.max(0, Math.ceil(limite - (performance.now() - inicio) / 1000));
+    const segundos = Math.max(0, Math.ceil(limite - (Date.now() - inicio) / 1000));
     const minutos = Math.floor(segundos / 60);
     const resto = segundos % 60;
     reloj.textContent = `${String(minutos).padStart(2, '0')}:${String(resto).padStart(2, '0')}`;

@@ -5,7 +5,10 @@ import com.umbral.app.ui.theme.Luz
 import androidx.compose.material3.Surface
 import java.util.Locale
 import kotlinx.coroutines.delay
-import android.os.SystemClock
+import android.content.Context
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import com.umbral.app.ui.theme.Fondo
 import com.umbral.app.ui.common.Encabezado
 import androidx.compose.foundation.layout.fillMaxSize
@@ -155,12 +158,12 @@ fun TandaScreen(vm: TandaViewModel, cursoInicial: Long? = null) {
                                 onClick = { vm.solucion(item.preguntaId) },
                                 enabled = !estado.cargando,
                             ) { Text("Ver solucionario") }
-                            estado.soluciones[item.preguntaId]?.let { Text(it) }
+                            estado.soluciones[item.preguntaId]?.let { SolucionCaja(it, "✓ Respuesta correcta y solución") }
                             Button(
                                 onClick = { vm.explicar(item.preguntaId) },
                                 enabled = !estado.cargando,
                             ) { Text("Explícame con IA") }
-                            estado.explicaciones[item.preguntaId]?.let { Text(it) }
+                            estado.explicaciones[item.preguntaId]?.let { SolucionCaja(it, "✨ Explicación con IA") }
                         }
                     }
                 }
@@ -189,12 +192,21 @@ private fun Selector(etiqueta: String, opciones: List<String>, habilitado: Boole
 /** Tiempo sugerido de la práctica: 20 minutos que bajan hasta cero. No bloquea la práctica. */
 @Composable
 private fun Cronometro(id: Long) {
-    var segundos by remember(id) { mutableStateOf(1200L) }
+    // El inicio se guarda por práctica: al pausar y volver, el reloj sigue donde iba.
+    val contexto = LocalContext.current
+    val inicio = remember(id) {
+        val prefs = contexto.getSharedPreferences("reloj_practica", Context.MODE_PRIVATE)
+        val guardado = prefs.getLong("inicio_$id", 0L)
+        if (guardado > 0L) guardado
+        else System.currentTimeMillis().also { prefs.edit().putLong("inicio_$id", it).apply() }
+    }
+    var segundos by remember(id) {
+        mutableStateOf((1200L - (System.currentTimeMillis() - inicio) / 1000).coerceAtLeast(0L))
+    }
     LaunchedEffect(id) {
-        val inicio = SystemClock.elapsedRealtime()
         while (segundos > 0) {
             delay(1000)
-            segundos = (1200L - (SystemClock.elapsedRealtime() - inicio) / 1000).coerceAtLeast(0L)
+            segundos = (1200L - (System.currentTimeMillis() - inicio) / 1000).coerceAtLeast(0L)
         }
     }
     Surface(color = Color(0xFF263957), contentColor = Color.White, shape = MaterialTheme.shapes.medium) {
@@ -205,6 +217,23 @@ private fun Cronometro(id: Long) {
                 color = Luz,
                 style = MaterialTheme.typography.titleLarge,
             )
+        }
+    }
+}
+
+/** Caja clara para la solución: se distingue del rojo de la respuesta incorrecta. */
+@Composable
+private fun SolucionCaja(texto: String, titulo: String) {
+    Surface(
+        color = Color.White,
+        contentColor = Tinta,
+        shape = MaterialTheme.shapes.medium,
+        border = BorderStroke(1.dp, Color(0xFFD9DEEA)),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(titulo, color = Color(0xFF16603C), fontWeight = FontWeight.Bold)
+            Text(texto)
         }
     }
 }
