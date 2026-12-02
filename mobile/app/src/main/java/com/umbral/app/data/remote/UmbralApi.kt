@@ -48,6 +48,9 @@ interface UmbralApi {
     @GET("api/practicas/preguntas/{id}/solucionario")
     suspend fun solucionTanda(@Path("id") id: Long): SolucionTandaDto
 
+    @POST("api/practicas/preguntas/{id}/explicacion")
+    suspend fun explicarTanda(@Path("id") id: Long): ExplicacionTandaDto
+
     @GET("api/alumno/simulacros")
     suspend fun simulacrosAlumno(@Query("hasta") hasta: String): List<SimulacroAlumnoDto>
 

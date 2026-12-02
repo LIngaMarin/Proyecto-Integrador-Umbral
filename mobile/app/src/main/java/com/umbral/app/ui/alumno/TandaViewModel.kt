@@ -27,6 +27,7 @@ data class TandaUiState(
     val tanda: EstadoTandaDto? = null,
     val error: String? = null,
     val soluciones: Map<Long, String> = emptyMap(),
+    val explicaciones: Map<Long, String> = emptyMap(),
 )
 
 class TandaViewModel(
@@ -72,6 +73,12 @@ class TandaViewModel(
             solucion.explicacionErroresComunes,
         ).joinToString("\n")
         _estado.update { it.copy(soluciones = it.soluciones + (preguntaId to texto)) }
+    }
+
+    /** HU 53: pide a la IA una explicación guiada de la pregunta. */
+    fun explicar(preguntaId: Long) = ejecutar {
+        val explicacion = api.explicarTanda(preguntaId)
+        _estado.update { it.copy(explicaciones = it.explicaciones + (preguntaId to explicacion.explicacion)) }
     }
 
     private fun ejecutar(operacion: suspend () -> Unit) {

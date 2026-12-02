@@ -23,3 +23,9 @@ import kotlinx.serialization.Serializable
     val pasoAPaso: String,
     val explicacionErroresComunes: String? = null,
 )
+
+@Serializable data class ExplicacionTandaDto(
+    val preguntaId: Long,
+    val explicacion: String,
+    val generadaPorIA: Boolean = false,
+)

@@ -13,4 +13,9 @@ class ConsultaSolucionarioController(private val service: ConsultaSolucionarioSe
     @GetMapping("/{id}/solucionario")
     fun consultar(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: Long) =
         service.consultar(identidad.actor(jwt,"ALUMNO"),id)
+
+    /** POST /{id}/explicacion: HU 53, explicación con IA para el alumno que ya respondió. */
+    @PostMapping("/{id}/explicacion")
+    fun explicar(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: Long) =
+        service.explicar(identidad.actor(jwt,"ALUMNO"),id)
 }

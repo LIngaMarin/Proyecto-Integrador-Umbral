@@ -156,6 +156,11 @@ fun TandaScreen(vm: TandaViewModel, cursoInicial: Long? = null) {
                                 enabled = !estado.cargando,
                             ) { Text("Ver solucionario") }
                             estado.soluciones[item.preguntaId]?.let { Text(it) }
+                            Button(
+                                onClick = { vm.explicar(item.preguntaId) },
+                                enabled = !estado.cargando,
+                            ) { Text("Explícame con IA") }
+                            estado.explicaciones[item.preguntaId]?.let { Text(it) }
                         }
                     }
                 }
