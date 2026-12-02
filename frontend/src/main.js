@@ -638,18 +638,19 @@ function mostrarPractica(panel, estado) {
 }
 
 function iniciarCronometro(reloj, segundosTranscurridos) {
-  const inicio = performance.now() - 1000 * (segundosTranscurridos || 0);
+  const limite = minutosPractica * 60;
+  const inicio = performance.now() - 1000 * Math.max(0, segundosTranscurridos || 0);
   const actualizar = () => {
-    const segundos = Math.ceil(minutosPractica * 60 - (performance.now() - inicio) / 1000);
-    const minutos = Math.floor(Math.abs(segundos) / 60);
-    const resto = Math.abs(segundos) % 60;
-    reloj.textContent = `${segundos < 0 ? '+' : ''}${String(minutos).padStart(2, '0')}:${String(resto).padStart(2, '0')}`;
-    reloj.classList.toggle('over-time', segundos < 0);
+    const segundos = Math.max(0, Math.ceil(limite - (performance.now() - inicio) / 1000));
+    const minutos = Math.floor(segundos / 60);
+    const resto = segundos % 60;
+    reloj.textContent = `${String(minutos).padStart(2, '0')}:${String(resto).padStart(2, '0')}`;
+    reloj.classList.toggle('over-time', segundos === 0);
+    return segundos;
   };
-  actualizar();
+  if (actualizar() === 0) return;
   const intervalo = setInterval(() => {
-    if (reloj.isConnected) actualizar();
-    else clearInterval(intervalo);
+    if (!reloj.isConnected || actualizar() === 0) clearInterval(intervalo);
   }, 250);
 }
 
