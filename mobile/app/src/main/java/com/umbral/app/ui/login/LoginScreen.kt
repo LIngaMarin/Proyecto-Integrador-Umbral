@@ -76,69 +76,71 @@ fun LoginContenido(
             title = { Text("No pudimos iniciar sesión") }, text = { Text(error) },
             confirmButton = { TextButton(onClick = onCerrarError) { Text("Entendido") } })
     }
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(Tinta)
-            .statusBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp),
-    ) {
-        Spacer(Modifier.height(32.dp))
-        Box(Modifier.size(14.dp).background(Luz, CircleShape))
-        Spacer(Modifier.height(16.dp))
-        Text("Umbral", style = MaterialTheme.typography.displaySmall, color = Color.White, fontWeight = FontWeight.Bold)
-        Text(
-            "Tu academia en el bolsillo. Ingresa con tu cuenta.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = Color(0xFFB4BDD6),
-        )
-        Spacer(Modifier.height(24.dp))
+    Box(Modifier.fillMaxSize().background(Tinta)) {
+        FondoUmbral(Modifier.fillMaxSize())
+        Column(
+            Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(24.dp),
+        ) {
+            Spacer(Modifier.height(32.dp))
+            Box(Modifier.size(14.dp).background(Luz, CircleShape))
+            Spacer(Modifier.height(16.dp))
+            Text("Umbral", style = MaterialTheme.typography.displaySmall, color = Color.White, fontWeight = FontWeight.Bold)
+            Text(
+                "Tu academia en el bolsillo. Ingresa con tu cuenta.",
+                style = MaterialTheme.typography.bodyLarge,
+                color = Color(0xFFB4BDD6),
+            )
+            Spacer(Modifier.height(24.dp))
 
-        Tarjeta {
-            OutlinedTextField(
-                value = estado.correo,
-                onValueChange = onCorreo,
-                label = { Text("Correo") },
-                singleLine = true,
-                enabled = !estado.cargando,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
-                modifier = Modifier.fillMaxWidth().testTag("campoCorreo"),
-            )
-            OutlinedTextField(
-                value = estado.clave,
-                onValueChange = onClave,
-                label = { Text("Contraseña") },
-                singleLine = true,
-                enabled = !estado.cargando,
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-                modifier = Modifier.fillMaxWidth().testTag("campoClave"),
-            )
-            Button(
-                onClick = onIngresar,
-                enabled = estado.puedeIngresar,
-                modifier = Modifier.fillMaxWidth().testTag("botonIngresar"),
-            ) {
-                if (estado.cargando) {
-                    CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp)
-                } else {
-                    Text("Ingresar")
+            Tarjeta {
+                OutlinedTextField(
+                    value = estado.correo,
+                    onValueChange = onCorreo,
+                    label = { Text("Correo") },
+                    singleLine = true,
+                    enabled = !estado.cargando,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+                    modifier = Modifier.fillMaxWidth().testTag("campoCorreo"),
+                )
+                OutlinedTextField(
+                    value = estado.clave,
+                    onValueChange = onClave,
+                    label = { Text("Contraseña") },
+                    singleLine = true,
+                    enabled = !estado.cargando,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                    modifier = Modifier.fillMaxWidth().testTag("campoClave"),
+                )
+                Button(
+                    onClick = onIngresar,
+                    enabled = estado.puedeIngresar,
+                    modifier = Modifier.fillMaxWidth().testTag("botonIngresar"),
+                ) {
+                    if (estado.cargando) {
+                        CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp)
+                    } else {
+                        Text("Ingresar")
+                    }
                 }
             }
-        }
 
-        if (cuentasDemo.isNotEmpty()) {
-            Spacer(Modifier.height(24.dp))
-            Text(
-                "Modo demostración · entra rápido",
-                style = MaterialTheme.typography.titleSmall,
-                color = Color.White,
-                fontWeight = FontWeight.Bold,
-            )
-            Spacer(Modifier.height(12.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                cuentasDemo.forEach { c -> TarjetaPerfil(c, habilitada = !estado.cargando) { onCuentaDemo(c) } }
+            if (cuentasDemo.isNotEmpty()) {
+                Spacer(Modifier.height(24.dp))
+                Text(
+                    "Modo demostración · entra rápido",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                )
+                Spacer(Modifier.height(12.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    cuentasDemo.forEach { c -> TarjetaPerfil(c, habilitada = !estado.cargando) { onCuentaDemo(c) } }
+                }
             }
         }
     }
