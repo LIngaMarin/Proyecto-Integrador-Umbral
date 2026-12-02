@@ -3,6 +3,9 @@ package com.umbral.app.ui.alumno
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.Canvas
@@ -122,13 +125,25 @@ fun TandaScreen(vm: TandaViewModel, cursoInicial: Long? = null) {
             }
             pregunta != null -> {
                 Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF101B3B), contentColor = Color.White)) {
-                    Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Column(Modifier.weight(1f)) {
+                    BoxWithConstraints(Modifier.fillMaxWidth().padding(16.dp)) {
+                        val resumen = @Composable {
+                          Column {
                             Text("Práctica de admisión", style = MaterialTheme.typography.labelLarge)
                             Text(tanda.curso, style = MaterialTheme.typography.titleLarge)
                             Text("Pregunta ${tanda.respondidas + 1} de 10")
+                          }
                         }
-                        Cronometro(tanda.id, tanda.segundosTranscurridos)
+                        if (maxWidth < 300.dp || androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f) {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                resumen()
+                                Cronometro(tanda.id, tanda.segundosTranscurridos)
+                            }
+                        } else {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Box(Modifier.weight(1f)) { resumen() }
+                                Cronometro(tanda.id, tanda.segundosTranscurridos)
+                            }
+                        }
                     }
                 }
                 val bloques = pregunta.enunciado.split("\n\n")
@@ -141,13 +156,15 @@ fun TandaScreen(vm: TandaViewModel, cursoInicial: Long? = null) {
                     }
                 }
                 Text(bloques.last(), style = MaterialTheme.typography.titleLarge)
+                val avance by animateFloatAsState(tanda.respondidas / 10f, label = "Avance de práctica")
                 LinearProgressIndicator(
-                    progress = { tanda.respondidas / 10f },
+                    progress = { avance },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 pregunta.opciones.forEachIndexed { indice, opcion ->
                     val elegida = respuesta == opcion
                     Surface(shape = MaterialTheme.shapes.medium,
+                        border = BorderStroke(1.dp, if (elegida) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
                         color = if (elegida) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant,
                         contentColor = if (elegida) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant) {
                         Row(Modifier.fillMaxWidth().testTag("tanda-opcion-$indice")
@@ -160,6 +177,7 @@ fun TandaScreen(vm: TandaViewModel, cursoInicial: Long? = null) {
                     }
                 }
                 Button(
+                    modifier = Modifier.fillMaxWidth(),
                     onClick = { respuesta?.let(vm::responder) },
                     enabled = respuesta != null && !estado.cargando,
                 ) { Text(if (tanda.respondidas == 9) "Terminar práctica" else "Guardar y avanzar") }
@@ -181,19 +199,21 @@ fun TandaScreen(vm: TandaViewModel, cursoInicial: Long? = null) {
 
 @Composable
 private fun Cronometro(id: Long, segundosIniciales: Long) {
-    var segundos by remember(id, segundosIniciales) { mutableStateOf(1200L - segundosIniciales) }
+    val disponibles = 1200L - segundosIniciales.coerceIn(0L, 1200L)
+    var segundos by remember(id, segundosIniciales) { mutableStateOf(disponibles) }
     LaunchedEffect(id, segundosIniciales) {
         val inicio = SystemClock.elapsedRealtime()
-        while (true) {
-            segundos = 1200L - segundosIniciales - (SystemClock.elapsedRealtime() - inicio) / 1000
-            delay(250)
+        while (segundos > 0) {
+            delay(1000)
+            segundos = (disponibles - (SystemClock.elapsedRealtime() - inicio) / 1000).coerceAtLeast(0L)
         }
     }
-    val magnitud = kotlin.math.abs(segundos)
-    Column {
+    Surface(color = Color(0xFF263957), contentColor = Color.White, shape = MaterialTheme.shapes.medium) {
+      Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
         Text("Tiempo sugerido", style = MaterialTheme.typography.labelSmall)
-        Text((if (segundos < 0) "+" else "") + String.format(Locale.ROOT, "%02d:%02d", magnitud / 60, magnitud % 60),
-            style = MaterialTheme.typography.titleLarge)
+        Text(String.format(Locale.ROOT, "%02d:%02d", segundos / 60, segundos % 60),
+            color = Color(0xFFFFDA83), style = MaterialTheme.typography.titleLarge)
+      }
     }
 }
 

@@ -27,7 +27,10 @@ fun Encabezado(titulo: String, subtitulo: String? = null, modifier: Modifier = M
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(Tinta, RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
+            .background(
+                androidx.compose.ui.graphics.Brush.linearGradient(listOf(Tinta, Color(0xFF294771))),
+                RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp),
+            )
             .padding(start = 20.dp, end = 20.dp, top = 28.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
