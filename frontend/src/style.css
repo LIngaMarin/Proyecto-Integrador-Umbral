@@ -4,7 +4,7 @@
 
 :root{
   --tinta:#101b3b;--tinta-2:#182650;--tinta-3:#243458;
-  --primario:#cf3b18;--primario-hover:#b0300f;
+  --primario:#101b3b;--primario-hover:#243458;
   --luz:#ffc83d;--luz-suave:#fff0c2;--menta:#19c3a6;
   --hueso:#f3f6fb;--blanco:#fff;--linea:#dce3ef;--linea-fuerte:#c3ccdd;
   --texto:#1b2540;--suave:#5b6784;--suave-oscuro:#b4bdd6;
@@ -13,8 +13,8 @@
   --radio:20px;--radio-sm:12px;
   /* Bootstrap hereda la identidad para que sus componentes no reintroduzcan otra tipografía. */
   --bs-body-font-family:var(--cuerpo);--bs-body-color:var(--texto);--bs-body-bg:var(--hueso);
-  --bs-border-color:var(--linea);--bs-link-color:var(--tinta);--bs-link-hover-color:var(--primario);
-  --bs-link-color-rgb:16,27,59;--bs-link-hover-color-rgb:207,59,24;--bs-emphasis-color:var(--tinta);
+  --bs-border-color:var(--linea);--bs-link-color:var(--tinta);--bs-link-hover-color:var(--tinta-3);
+  --bs-link-color-rgb:16,27,59;--bs-link-hover-color-rgb:36,52,88;--bs-emphasis-color:var(--tinta);
   --bs-secondary-color:var(--suave);--bs-border-radius:var(--radio-sm);
   color:var(--texto);background:var(--hueso)
 }
@@ -41,12 +41,12 @@ h3{font-size:1.15rem;letter-spacing:-.015em}
 /* ---------- Controles: píldoras, áreas táctiles amplias y foco de 3px ---------- */
 .btn{border-radius:999px;padding:.72em 1.45em;font:600 .95rem/1.2 var(--cuerpo);display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;border-width:2px}
 .btn .ui-icon{width:18px;height:18px}
-.btn-primary{--bs-btn-color:#fff;--bs-btn-bg:var(--primario);--bs-btn-border-color:var(--primario);--bs-btn-hover-color:#fff;--bs-btn-hover-bg:var(--primario-hover);--bs-btn-hover-border-color:var(--primario-hover);--bs-btn-active-color:#fff;--bs-btn-active-bg:#962a0e;--bs-btn-active-border-color:#962a0e;--bs-btn-disabled-color:#fff;--bs-btn-disabled-bg:#8a93ab;--bs-btn-disabled-border-color:#8a93ab}
+.btn-primary{--bs-btn-color:var(--tinta);--bs-btn-bg:var(--luz);--bs-btn-border-color:var(--luz);--bs-btn-hover-color:var(--tinta);--bs-btn-hover-bg:#f2b51f;--bs-btn-hover-border-color:#f2b51f;--bs-btn-active-color:var(--tinta);--bs-btn-active-bg:#e0a413;--bs-btn-active-border-color:#e0a413;--bs-btn-disabled-color:#fff;--bs-btn-disabled-bg:#8a93ab;--bs-btn-disabled-border-color:#8a93ab;font-weight:700}
 .btn-outline-secondary,.btn-outline-dark{--bs-btn-color:var(--tinta);--bs-btn-border-color:var(--tinta);--bs-btn-bg:transparent;--bs-btn-hover-color:#fff;--bs-btn-hover-bg:var(--tinta);--bs-btn-hover-border-color:var(--tinta);--bs-btn-active-color:#fff;--bs-btn-active-bg:var(--tinta-2);--bs-btn-active-border-color:var(--tinta-2);--bs-btn-disabled-color:var(--suave);--bs-btn-disabled-border-color:var(--linea-fuerte)}
 .btn-outline-danger{--bs-btn-color:#a8290c;--bs-btn-border-color:#e3a593;--bs-btn-hover-color:#fff;--bs-btn-hover-bg:#a8290c;--bs-btn-hover-border-color:#a8290c}
 .btn-light{--bs-btn-color:var(--tinta);--bs-btn-bg:var(--luz);--bs-btn-border-color:var(--luz);--bs-btn-hover-color:var(--tinta);--bs-btn-hover-bg:var(--luz-suave);--bs-btn-hover-border-color:var(--luz-suave);--bs-btn-active-bg:var(--luz-suave);--bs-btn-active-color:var(--tinta)}
 button:disabled,.btn:disabled{opacity:.62;cursor:wait;transform:none!important;box-shadow:none!important}
-:focus-visible,button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--primario);outline-offset:3px;box-shadow:none}
+:focus-visible,button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--luz);outline-offset:3px;box-shadow:none}
 .sidebar :focus-visible,.access-visual :focus-visible,#academic-carousel :focus-visible,.study-banner :focus-visible,.hero :focus-visible{outline-color:var(--luz)}
 main:focus,#content:focus,#content:focus-visible{outline:none}
 
@@ -63,7 +63,7 @@ input[type=radio]{accent-color:var(--primario);width:18px;height:18px;vertical-a
 .notice{min-height:1px}
 pre{background:var(--hueso);border:1px solid var(--linea);border-radius:var(--radio-sm);padding:16px 18px;font-size:.85rem;color:var(--texto)}
 summary{padding:10px 0;cursor:pointer;font-size:.92rem;font-weight:600;color:var(--tinta)}
-summary::marker{color:var(--primario)}
+summary::marker{color:var(--tinta-3)}
 
 /* ---------- Portada pública ---------- */
 .public-header{max-width:1300px;margin:auto;min-height:84px;display:flex;align-items:center;justify-content:space-between;padding:18px 40px;gap:30px}

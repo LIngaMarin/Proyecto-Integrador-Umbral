@@ -7,8 +7,8 @@ const PALETA_UMBRAL = { color_primario: '#101B3B', color_secundario: '#FFC83D' }
 
 export default function Marca() {
   const [form, setForm] = useState({
-    color_primario: '#2563EB',
-    color_secundario: '#1F2937',
+    color_primario: '#101B3B',
+    color_secundario: '#FFC83D',
   })
   const [publicado, setPublicado] = useState(null)
   const [hayBorrador, setHayBorrador] = useState(false)

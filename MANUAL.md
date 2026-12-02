@@ -239,19 +239,18 @@ servidor se escribe otra implementación y se cambia en `MainActivity`; las pant
 No usa Firebase: las notificaciones push (HU 31, 44, 45, 55, 57, 61) quedan para cuando exista
 un servidor que las envíe, y entonces conviene Firebase Cloud Messaging.
 
-## 6.1 Identidad visual: paleta «Amanecer»
+## 6.1 Identidad visual: azul tinta y amarillo luz
 
 Landing, panel admin, portal del apoderado, campus web y app móvil usan la misma paleta.
 
 | Color | Valor | Uso |
 |---|---|---|
-| Coral | `#CF3B18` | Botones y acciones principales |
-| Tinta | `#101B3B` | Menús laterales, encabezados y fondos oscuros |
+| Tinta (azul) | `#101B3B` | Color principal: botones, menús laterales, encabezados y fondos oscuros |
+| Luz (amarillo) | `#FFC83D` | Acento: botones destacados, selección activa y avisos |
 | Turquesa | `#19C3A6` | Éxito, avance y marca activa |
-| Luz | `#FFC83D` | Avisos y destacados |
 | Fondo | `#F3F6FB` | Fondo de páginas (superficies en blanco) |
 
-En el panel, la academia puede cambiar el color principal desde «Marca»; el valor de arriba es el predeterminado.
+En el panel, la academia puede cambiar los colores desde «Marca»; los valores de arriba son los predeterminados.
 
 ## 7. API: endpoints del portal del apoderado
 
@@ -333,7 +332,7 @@ puede entrar al portal, sin sesión no se entra).
 - Panel de administración y API de la academia (sprints anteriores).
 - Portal del apoderado: HU 34, 35, 37 y 40, con pruebas.
 - Avisos de inasistencia (HU 36) y reporte periódico por hijo (HU 38), con pruebas (279 en total).
-- Paleta «Amanecer» aplicada a landing, admin, portal, campus web y app móvil.
+- Paleta azul tinta y amarillo luz aplicada a landing, admin, portal, campus web y app móvil.
 - Landing con las cuatro puertas de entrada; la puerta «App móvil» abre `landing/movil.html`.
 - Campus web y API del perfil Usuario (Sheila, rama `web`).
 

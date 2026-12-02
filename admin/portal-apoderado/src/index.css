@@ -4,7 +4,7 @@
   --fuente: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   /* El color de marca lo reemplaza la configuración de la academia (marca.js). */
-  --color-primario: #CF3B18;
+  --color-primario: #101B3B;
   --primario-suave: color-mix(in srgb, var(--color-primario) 10%, white);
   --primario-oscuro: color-mix(in srgb, var(--color-primario) 80%, black);
 

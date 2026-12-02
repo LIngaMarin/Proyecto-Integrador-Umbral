@@ -5,9 +5,9 @@
 
   /* Colores de marca: los reemplaza la configuración de la academia (marca.js).
      El hover se deriva del primario para que siga a la marca en runtime. */
-  --color-primario: #CF3B18;
+  --color-primario: #101B3B;
   --color-primario-hover: color-mix(in srgb, var(--color-primario) 85%, black);
-  --color-secundario: #101B3B;
+  --color-secundario: #FFC83D;
   --primario-suave: color-mix(in srgb, var(--color-primario) 10%, white);
 
   /* Paleta Amanecer */
