@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api'
 import { aplicarMarca } from '../marca'
 
-// Paleta por defecto «Amanecer» (la del manual): coral y azul tinta.
-const PALETA_UMBRAL = { color_primario: '#CF3B18', color_secundario: '#101B3B' }
+// Paleta por defecto de Umbral: azul tinta y amarillo luz.
+const PALETA_UMBRAL = { color_primario: '#101B3B', color_secundario: '#FFC83D' }
 
 export default function Marca() {
   const [form, setForm] = useState({
