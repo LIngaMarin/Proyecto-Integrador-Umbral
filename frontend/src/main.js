@@ -542,16 +542,20 @@ function mostrarPractica(panel, estado) {
 
 function iniciarCronometro(reloj, practicaId) {
   const limite = minutosPractica * 60;
-  // El inicio se recuerda por práctica: pausar o recargar no reinicia el reloj.
+  // Se guarda el tiempo que queda: al pausar o recargar, el reloj sigue desde ahí.
   const clave = `umbral-reloj-${practicaId}`;
-  let inicio = 0;
-  try { inicio = Number(localStorage.getItem(clave)) || 0; } catch { inicio = 0; }
-  if (!inicio) {
-    inicio = Date.now();
-    try { localStorage.setItem(clave, String(inicio)); } catch { /* sin almacenamiento: el reloj cuenta desde ahora */ }
-  }
+  let restanteMs = limite * 1000;
+  try {
+    const guardado = localStorage.getItem(clave);
+    if (guardado !== null) restanteMs = Math.max(0, Number(guardado) || 0);
+  } catch { /* sin almacenamiento: el reloj cuenta desde el inicio */ }
+  let ultimo = performance.now();
   const actualizar = () => {
-    const segundos = Math.max(0, Math.ceil(limite - (Date.now() - inicio) / 1000));
+    const ahora = performance.now();
+    restanteMs = Math.max(0, restanteMs - (ahora - ultimo));
+    ultimo = ahora;
+    try { localStorage.setItem(clave, String(Math.round(restanteMs))); } catch { /* sin almacenamiento */ }
+    const segundos = Math.ceil(restanteMs / 1000);
     const minutos = Math.floor(segundos / 60);
     const resto = segundos % 60;
     reloj.textContent = `${String(minutos).padStart(2, '0')}:${String(resto).padStart(2, '0')}`;

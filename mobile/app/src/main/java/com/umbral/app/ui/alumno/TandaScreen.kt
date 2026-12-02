@@ -6,6 +6,7 @@ import androidx.compose.material3.Surface
 import java.util.Locale
 import kotlinx.coroutines.delay
 import android.content.Context
+import android.os.SystemClock
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -192,23 +193,21 @@ private fun Selector(etiqueta: String, opciones: List<String>, habilitado: Boole
 /** Tiempo sugerido de la práctica: 20 minutos que bajan hasta cero. No bloquea la práctica. */
 @Composable
 private fun Cronometro(id: Long) {
-    // El inicio se guarda por práctica: al pausar y volver, el reloj sigue donde iba.
+    // Se guarda el tiempo que queda: al pausar el reloj se congela y al volver sigue desde ahí.
     val contexto = LocalContext.current
-    val inicio = remember(id) {
-        val prefs = contexto.getSharedPreferences("reloj_practica", Context.MODE_PRIVATE)
-        val guardado = prefs.getLong("inicio_$id", 0L)
-        if (guardado > 0L) guardado
-        else System.currentTimeMillis().also { prefs.edit().putLong("inicio_$id", it).apply() }
-    }
-    var segundos by remember(id) {
-        mutableStateOf((1200L - (System.currentTimeMillis() - inicio) / 1000).coerceAtLeast(0L))
-    }
+    val prefs = remember { contexto.getSharedPreferences("reloj_practica", Context.MODE_PRIVATE) }
+    var restanteMs by remember(id) { mutableStateOf(prefs.getLong("restante_$id", 1_200_000L)) }
     LaunchedEffect(id) {
-        while (segundos > 0) {
-            delay(1000)
-            segundos = (1200L - (System.currentTimeMillis() - inicio) / 1000).coerceAtLeast(0L)
+        var ultimo = SystemClock.elapsedRealtime()
+        while (restanteMs > 0) {
+            delay(250)
+            val ahora = SystemClock.elapsedRealtime()
+            restanteMs = (restanteMs - (ahora - ultimo)).coerceAtLeast(0L)
+            ultimo = ahora
+            prefs.edit().putLong("restante_$id", restanteMs).apply()
         }
     }
+    val segundos = (restanteMs + 999) / 1000
     Surface(color = Color(0xFF263957), contentColor = Color.White, shape = MaterialTheme.shapes.medium) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
             Text("Tiempo sugerido", style = MaterialTheme.typography.labelSmall)
