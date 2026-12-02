@@ -48,6 +48,6 @@ fun HorarioHijoScreen(hijos: List<Hijo>, hijoId: Int, elegir: (Int) -> Unit) {
     Column(Modifier.fillMaxSize().background(Fondo)) {
         Encabezado("Horario", hijo?.let { "Clases de ${it.nombre}" } ?: "Elige un hijo")
         SelectorHijos(hijos, hijoId, elegir, Modifier.padding(vertical = 12.dp))
-        HorarioContenido(clases, cargando, error, { recarga++ }, Modifier.weight(1f))
+        HorarioContenido(clases, cargando, error, { recarga++ }, Modifier.weight(1f), conEncabezado = false)
     }
 }

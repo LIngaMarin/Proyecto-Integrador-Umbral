@@ -33,7 +33,7 @@ private const val ARCOS = 5
  * se dibuja una imagen fija.
  */
 @Composable
-fun FondoUmbral(modifier: Modifier = Modifier) {
+fun FondoUmbral(modifier: Modifier = Modifier, intensidad: Float = 1f) {
     val contexto = LocalContext.current
     val conMovimiento = remember {
         Settings.Global.getFloat(contexto.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
@@ -62,8 +62,8 @@ fun FondoUmbral(modifier: Modifier = Modifier) {
         drawRect(
             brush = Brush.radialGradient(
                 colors = listOf(
-                    Luz.copy(alpha = 0.45f * respiro),
-                    Primario.copy(alpha = 0.2f * respiro),
+                    Luz.copy(alpha = 0.45f * respiro * intensidad),
+                    Primario.copy(alpha = 0.2f * respiro * intensidad),
                     Color.Transparent,
                 ),
                 center = Offset(ancho / 2f, alto),
@@ -72,7 +72,7 @@ fun FondoUmbral(modifier: Modifier = Modifier) {
         )
 
         // Arcos concéntricos; cada uno late un poco después que el anterior.
-        val trazo = Stroke(width = 1.5.dp.toPx())
+        val trazo = Stroke(width = (if (intensidad < 1f) 1.dp else 1.5.dp).toPx())
         repeat(ARCOS) { i ->
             val anchoArco = ancho * (0.5f + i * 0.2f)
             val radio = anchoArco / 2f
@@ -88,7 +88,7 @@ fun FondoUmbral(modifier: Modifier = Modifier) {
                 arcTo(Rect(izquierda, cima, derecha, cima + 2f * radio), 180f, 180f, false)
                 lineTo(derecha, alto)
             }
-            drawPath(arco, color = Luz.copy(alpha = 0.12f + 0.5f * pulso), style = trazo)
+            drawPath(arco, color = Luz.copy(alpha = (0.12f + 0.5f * pulso) * intensidad), style = trazo)
         }
     }
 }

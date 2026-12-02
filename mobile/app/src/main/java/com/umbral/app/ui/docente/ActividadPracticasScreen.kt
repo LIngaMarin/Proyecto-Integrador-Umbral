@@ -1,5 +1,12 @@
 package com.umbral.app.ui.docente
 
+import com.umbral.app.ui.theme.Tinta
+import com.umbral.app.ui.theme.Fondo
+import com.umbral.app.ui.common.Encabezado
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -53,16 +60,20 @@ fun ActividadPracticasScreen() {
             cargando = false
         }
     }
+    Column(Modifier.fillMaxSize().background(Fondo)) {
+    Encabezado("Prácticas", "Actividad de tus alumnos")
     LazyColumn(
-        Modifier.fillMaxSize(),
+        Modifier.weight(1f),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        item { TituloSeccion("Actividad de prácticas") }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(!anterior, { anterior = false }, { Text("Esta semana") })
-                FilterChip(anterior, { anterior = true }, { Text("Semana anterior") })
+                val colores = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = Tinta, selectedLabelColor = Color.White,
+                )
+                FilterChip(!anterior, { anterior = false }, { Text("Esta semana") }, colors = colores)
+                FilterChip(anterior, { anterior = true }, { Text("Semana anterior") }, colors = colores)
             }
         }
         when {
@@ -76,6 +87,7 @@ fun ActividadPracticasScreen() {
                 }
             }
         }
+    }
     }
 }
 

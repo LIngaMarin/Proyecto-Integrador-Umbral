@@ -44,7 +44,7 @@ fun Encabezado(
 ) {
     val forma = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)
     Box(modifier.fillMaxWidth().clip(forma).background(Tinta)) {
-        FondoUmbral(Modifier.matchParentSize())
+        FondoUmbral(Modifier.matchParentSize(), intensidad = 0.3f)
         Column(
             modifier = Modifier
                 .fillMaxWidth()

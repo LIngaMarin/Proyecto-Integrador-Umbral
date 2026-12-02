@@ -147,9 +147,15 @@ fun PracticaScreen() {
 @Composable
 private fun PestanaBoton(texto: String, seleccionada: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     if (seleccionada) {
-        Button(onClick = onClick, modifier = modifier) { Text(texto) }
+        Button(
+            onClick = onClick, modifier = modifier,
+            colors = ButtonDefaults.buttonColors(containerColor = Tinta, contentColor = Color.White),
+        ) { Text(texto, fontWeight = FontWeight.Bold) }
     } else {
-        OutlinedButton(onClick = onClick, modifier = modifier) { Text(texto) }
+        OutlinedButton(
+            onClick = onClick, modifier = modifier,
+            colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White, contentColor = Tinta),
+        ) { Text(texto) }
     }
 }
 

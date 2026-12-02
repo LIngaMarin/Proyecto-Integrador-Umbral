@@ -94,6 +94,7 @@ fun HorarioScreen() {
 fun HorarioContenido(
     clases: List<Clase>, cargando: Boolean, error: String?, reintentar: () -> Unit,
     modifier: Modifier = Modifier,
+    conEncabezado: Boolean = true,
 ) {
     var seleccion by remember(clases) { mutableStateOf<Clase?>(null) }
     seleccion?.let { clase ->
@@ -118,7 +119,7 @@ fun HorarioContenido(
         contentPadding = PaddingValues(bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item { Encabezado("Horario", "Desliza para ver de lunes a domingo") }
+        if (conEncabezado) item { Encabezado("Horario", "Desliza para ver de lunes a domingo") }
         when {
             error != null -> item { ErrorConReintento(error, reintentar, margen) }
             cargando -> item { CircularProgressIndicator(modifier = margen) }

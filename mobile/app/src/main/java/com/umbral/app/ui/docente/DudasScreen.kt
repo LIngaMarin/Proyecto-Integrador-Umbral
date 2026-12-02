@@ -1,5 +1,6 @@
 package com.umbral.app.ui.docente
 
+import androidx.compose.material3.ButtonDefaults
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.umbral.app.ui.common.ErrorConReintento
 import androidx.compose.foundation.background
@@ -84,9 +85,15 @@ fun DudasScreen(modifier: Modifier = Modifier) {
 @Composable
 private fun FiltroBoton(texto: String, activo: Boolean, onClick: () -> Unit) {
     if (activo) {
-        Button(onClick = onClick) { Text(texto) }
+        Button(
+            onClick = onClick,
+            colors = ButtonDefaults.buttonColors(containerColor = Tinta, contentColor = Color.White),
+        ) { Text(texto, fontWeight = FontWeight.Bold) }
     } else {
-        OutlinedButton(onClick = onClick) { Text(texto) }
+        OutlinedButton(
+            onClick = onClick,
+            colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White, contentColor = Tinta),
+        ) { Text(texto) }
     }
 }
 

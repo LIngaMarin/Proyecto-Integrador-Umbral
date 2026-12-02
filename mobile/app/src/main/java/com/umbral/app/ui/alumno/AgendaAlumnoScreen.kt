@@ -1,5 +1,9 @@
 package com.umbral.app.ui.alumno
 
+import com.umbral.app.ui.theme.Fondo
+import com.umbral.app.ui.common.Encabezado
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -86,8 +90,10 @@ fun AgendaAlumnoScreen() {
     val vm: AgendaAlumnoViewModel = viewModel(factory = AgendaAlumnoViewModel.Factory)
     val estado by vm.estado.collectAsStateWithLifecycle()
     val error = estado.error
+    Column(Modifier.fillMaxSize().background(Fondo)) {
+    Encabezado("Agenda", "Simulacros y asistencia de los últimos 30 días")
     LazyColumn(
-        Modifier.fillMaxSize(),
+        Modifier.weight(1f),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -113,5 +119,6 @@ fun AgendaAlumnoScreen() {
                 }
             }
         }
+    }
     }
 }

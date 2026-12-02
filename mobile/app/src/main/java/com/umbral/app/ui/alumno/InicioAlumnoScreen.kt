@@ -38,6 +38,8 @@ import com.umbral.app.domain.Usuario
 import com.umbral.app.domain.nombreDia
 import com.umbral.app.ui.common.EstadoVacio
 import com.umbral.app.ui.common.Tarjeta
+import com.umbral.app.ui.theme.Luz
+import com.umbral.app.ui.common.Encabezado
 import com.umbral.app.ui.common.TarjetaDato
 import com.umbral.app.ui.common.TituloSeccion
 
@@ -60,12 +62,9 @@ fun InicioAlumnoScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                horizontalArrangement = Arrangement.End,
-            ) {
-                onCuenta?.let { TextButton(onClick = it) { Text("Mi cuenta") } }
-                TextButton(onClick = onSalir) { Text("Salir") }
+            Encabezado("Inicio", "Tu semana en Umbral") {
+                onCuenta?.let { TextButton(onClick = it) { Text("Mi cuenta", color = Luz) } }
+                TextButton(onClick = onSalir) { Text("Salir", color = Luz) }
             }
         }
         item {

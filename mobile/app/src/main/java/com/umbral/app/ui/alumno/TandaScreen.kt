@@ -1,5 +1,9 @@
 package com.umbral.app.ui.alumno
 
+import com.umbral.app.ui.theme.Fondo
+import com.umbral.app.ui.common.Encabezado
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -46,11 +50,12 @@ fun TandaScreen(vm: TandaViewModel) {
     var nivel by remember { mutableStateOf(niveles.first()) }
     var respuesta by remember(pregunta?.id) { mutableStateOf<String?>(null) }
 
+    Column(Modifier.fillMaxSize().background(Fondo).verticalScroll(rememberScrollState())) {
+    Encabezado("Práctica", "Resuelve preguntas y revisa el solucionario")
     Column(
-        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),
+        Modifier.fillMaxWidth().padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text("Prácticas", style = MaterialTheme.typography.headlineMedium)
         if (estado.cargando) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         estado.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
@@ -144,6 +149,7 @@ fun TandaScreen(vm: TandaViewModel) {
                 Button(onClick = vm::cargar, enabled = !estado.cargando) { Text("Iniciar otra práctica") }
             }
         }
+    }
     }
 }
 
