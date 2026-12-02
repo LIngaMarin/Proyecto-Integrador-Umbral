@@ -1,6 +1,9 @@
 package com.umbral.app.ui.apoderado
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -11,6 +14,8 @@ import com.umbral.app.data.remote.aDominio
 import com.umbral.app.domain.Clase
 import com.umbral.app.domain.Hijo
 import com.umbral.app.ui.alumno.HorarioContenido
+import com.umbral.app.ui.common.Encabezado
+import com.umbral.app.ui.theme.Fondo
 import kotlinx.coroutines.CancellationException
 import retrofit2.HttpException
 
@@ -39,8 +44,10 @@ fun HorarioHijoScreen(hijos: List<Hijo>, hijoId: Int, elegir: (Int) -> Unit) {
             cargando = false
         }
     }
-    Column(Modifier.fillMaxSize()) {
-        SelectorHijos(hijos, hijoId, elegir)
+    val hijo = hijos.firstOrNull { it.id == hijoId }
+    Column(Modifier.fillMaxSize().background(Fondo)) {
+        Encabezado("Horario", hijo?.let { "Clases de ${it.nombre}" } ?: "Elige un hijo")
+        SelectorHijos(hijos, hijoId, elegir, Modifier.padding(vertical = 12.dp))
         HorarioContenido(clases, cargando, error, { recarga++ }, Modifier.weight(1f))
     }
 }

@@ -1,6 +1,8 @@
 package com.umbral.app.ui.apoderado
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -18,9 +20,10 @@ import androidx.compose.ui.unit.dp
 import com.umbral.app.UmbralApplication
 import com.umbral.app.data.remote.ResumenPracticasHijoDto
 import com.umbral.app.domain.Hijo
+import com.umbral.app.ui.common.Encabezado
 import com.umbral.app.ui.common.ErrorConReintento
+import com.umbral.app.ui.theme.Fondo
 import com.umbral.app.ui.common.Tarjeta
-import com.umbral.app.ui.common.TituloSeccion
 import kotlinx.coroutines.CancellationException
 import retrofit2.HttpException
 
@@ -43,20 +46,23 @@ fun PracticasHijoScreen(hijos: List<Hijo>, hijoId: Int?, elegir: (Int) -> Unit) 
             error = true
         }
     }
-    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TituloSeccion("Prácticas de mis hijos")
+    val hijo = hijos.firstOrNull { it.id == hijoId }
+    Column(Modifier.fillMaxSize().background(Fondo)) {
+        Encabezado("Prácticas", hijo?.let { "Avance de ${it.nombre}" } ?: "Elige un hijo")
         if (hijoId == null || hijoId <= 0) {
-            Text("No tienes un alumno seleccionado.")
+            Text("No tienes un alumno seleccionado.", Modifier.padding(16.dp))
             return@Column
         }
-        SelectorHijos(hijos, hijoId, elegir)
-        val datos = resumen
-        when {
-            error -> ErrorConReintento("No se pudo cargar el resumen.", { recarga++ })
-            datos == null -> CircularProgressIndicator()
-            else -> Tarjeta(Modifier.fillMaxWidth()) {
-                Text("${datos.intentos} respuestas enviadas")
-                Text("${datos.aciertos} aciertos")
+        SelectorHijos(hijos, hijoId, elegir, Modifier.padding(vertical = 12.dp))
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            val datos = resumen
+            when {
+                error -> ErrorConReintento("No se pudo cargar el resumen.", { recarga++ })
+                datos == null -> CircularProgressIndicator()
+                else -> Tarjeta(Modifier.fillMaxWidth()) {
+                    Text("${datos.intentos} respuestas enviadas")
+                    Text("${datos.aciertos} aciertos")
+                }
             }
         }
     }

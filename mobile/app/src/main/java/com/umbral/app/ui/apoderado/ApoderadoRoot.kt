@@ -8,6 +8,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
@@ -89,7 +97,7 @@ fun ApoderadoRoot(usuario: Usuario, onSalir: () -> Unit) {
     }
 }
 
-/** Fila de botones para elegir hijo. El elegido usa Button; los demás, OutlinedButton. */
+/** Fila para elegir hijo. El elegido va en azul marino con una marca amarilla; los demás, en blanco. */
 @Composable
 fun SelectorHijos(
     hijos: List<Hijo>,
@@ -103,15 +111,20 @@ fun SelectorHijos(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         items(hijos, key = { it.id }) { h ->
-            if (h.id == hijoId) {
+            val elegido = h.id == hijoId
+            if (elegido) {
                 Button(
                     onClick = { onElegir(h.id) },
-                    colors = ButtonDefaults.buttonColors(containerColor = Luz, contentColor = Tinta),
-                ) { Text(h.nombre) }
+                    colors = ButtonDefaults.buttonColors(containerColor = Tinta, contentColor = Color.White),
+                ) {
+                    Icon(Icons.Filled.Check, contentDescription = "Seleccionado", tint = Luz, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(h.nombre, fontWeight = FontWeight.Bold)
+                }
             } else {
                 OutlinedButton(
                     onClick = { onElegir(h.id) },
-                    colors = ButtonDefaults.buttonColors(containerColor = Luz, contentColor = Tinta),
+                    colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White, contentColor = Tinta),
                 ) { Text(h.nombre) }
             }
         }
