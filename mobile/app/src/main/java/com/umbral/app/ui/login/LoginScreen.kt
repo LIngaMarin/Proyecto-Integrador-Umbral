@@ -34,7 +34,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.sp
+import com.umbral.app.R
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -45,7 +50,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.umbral.app.domain.CuentaDemo
 import com.umbral.app.domain.Rol
-import com.umbral.app.ui.common.Tarjeta
 import com.umbral.app.ui.common.ImagenCampus
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
@@ -91,27 +95,40 @@ fun LoginContenido(
             .imePadding(),
         contentAlignment = Alignment.Center,
     ) {
+      ImagenCampus(Modifier.matchParentSize())
+      Box(Modifier.matchParentSize().background(Brush.verticalGradient(
+          listOf(Tinta.copy(alpha = .72f), Tinta.copy(alpha = .96f))
+      )))
       Column(
           Modifier.widthIn(max = 460.dp).fillMaxWidth()
               .verticalScroll(rememberScrollState()).padding(22.dp),
       ) {
-        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))) {
-            ImagenCampus(Modifier.matchParentSize())
-            Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(Modifier.size(14.dp).background(Luz, CircleShape))
-                Text("UMBRAL", style = MaterialTheme.typography.displaySmall, color = Color.White, fontWeight = FontWeight.Bold)
-                Text("Campus académico", style = MaterialTheme.typography.bodyLarge, color = Color.White)
-            }
-        }
-        Spacer(Modifier.height(24.dp))
-
-        Tarjeta {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(32.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
+        ) {
+          Column(
+              Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Tinta, Color(0xFF283E63)))).padding(22.dp),
+              horizontalAlignment = Alignment.CenterHorizontally,
+          ) {
+              Box(Modifier.size(68.dp).background(Tinta, CircleShape), contentAlignment = Alignment.Center) {
+                  Image(painterResource(R.drawable.umbral_portal), contentDescription = null)
+              }
+              Spacer(Modifier.height(8.dp))
+              Text("UMBRAL", fontWeight = FontWeight.ExtraBold, letterSpacing = 3.sp,
+                  style = MaterialTheme.typography.headlineMedium, color = Color.White)
+              Text("Campus académico", style = MaterialTheme.typography.labelLarge, color = Luz)
+          }
+          Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Ingresa a tu cuenta", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             Text("Acceso para alumnos y docentes.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             OutlinedTextField(
                 value = estado.correo,
                 onValueChange = onCorreo,
                 label = { Text("Correo") },
+                shape = RoundedCornerShape(16.dp),
                 singleLine = true,
                 enabled = !estado.cargando,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
@@ -121,6 +138,7 @@ fun LoginContenido(
                 value = estado.clave,
                 onValueChange = onClave,
                 label = { Text("Contraseña") },
+                shape = RoundedCornerShape(16.dp),
                 singleLine = true,
                 enabled = !estado.cargando,
                 visualTransformation = PasswordVisualTransformation(),
@@ -131,7 +149,7 @@ fun LoginContenido(
             Button(
                 onClick = onIngresar,
                 enabled = estado.puedeIngresar,
-                modifier = Modifier.fillMaxWidth().testTag("botonIngresar"),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("botonIngresar"),
             ) {
                 if (estado.cargando) {
                     CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp)
@@ -139,6 +157,7 @@ fun LoginContenido(
                     Text("Ingresar")
                 }
             }
+          }
         }
 
         if (cuentasDemo.isNotEmpty()) {
