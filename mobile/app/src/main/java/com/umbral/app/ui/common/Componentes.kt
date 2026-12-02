@@ -1,6 +1,19 @@
 package com.umbral.app.ui.common
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
+import com.umbral.app.ui.login.FondoUmbral
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,19 +34,30 @@ import androidx.compose.ui.unit.dp
 import com.umbral.app.ui.theme.Acento
 import com.umbral.app.ui.theme.Tinta
 
-/** Encabezado de pantalla sobre fondo tinta. */
+/** Encabezado de pantalla sobre fondo tinta, con los arcos de luz de la marca. */
 @Composable
-fun Encabezado(titulo: String, subtitulo: String? = null, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(Tinta, RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
-            .padding(start = 20.dp, end = 20.dp, top = 28.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Text(titulo, style = MaterialTheme.typography.headlineSmall, color = Color.White, fontWeight = FontWeight.Bold)
-        if (subtitulo != null) {
-            Text(subtitulo, style = MaterialTheme.typography.bodyMedium, color = Color(0xFFB4BDD6))
+fun Encabezado(
+    titulo: String,
+    subtitulo: String? = null,
+    modifier: Modifier = Modifier,
+    acciones: (@Composable RowScope.() -> Unit)? = null,
+) {
+    val forma = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)
+    Box(modifier.fillMaxWidth().clip(forma).background(Tinta)) {
+        FondoUmbral(Modifier.matchParentSize())
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 20.dp, end = 12.dp, top = if (acciones != null) 8.dp else 28.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            if (acciones != null) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, content = acciones)
+            }
+            Text(titulo, style = MaterialTheme.typography.headlineMedium, color = Color.White, fontWeight = FontWeight.Bold)
+            if (subtitulo != null) {
+                Text(subtitulo, style = MaterialTheme.typography.bodyLarge, color = Color(0xFFD5DBEE))
+            }
         }
     }
 }
@@ -139,4 +163,25 @@ fun AvisoDemo(detalle: String = "Datos de demostración: no vienen del servidor"
         color = com.umbral.app.ui.theme.Tinta,
         fontWeight = FontWeight.SemiBold,
     )
+}
+
+/** Anillo con el porcentaje al centro; se llena con una animación corta al aparecer. */
+@Composable
+fun AnilloPorcentaje(porcentaje: Int, modifier: Modifier = Modifier, color: Color = Acento) {
+    val avance = animateFloatAsState(
+        targetValue = porcentaje.coerceIn(0, 100) / 100f,
+        animationSpec = tween(900),
+        label = "anillo",
+    )
+    val pista = MaterialTheme.colorScheme.surfaceVariant
+    Box(modifier.size(92.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val grosor = 11.dp.toPx()
+            val tam = Size(size.width - grosor, size.height - grosor)
+            val inicio = Offset(grosor / 2, grosor / 2)
+            drawArc(pista, 0f, 360f, false, inicio, tam, style = Stroke(grosor))
+            drawArc(color, -90f, 360f * avance.value, false, inicio, tam, style = Stroke(grosor, cap = StrokeCap.Round))
+        }
+        Text("$porcentaje%", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Tinta)
+    }
 }

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,6 +30,8 @@ import com.umbral.app.ui.common.ErrorConReintento
 import com.umbral.app.ui.common.PantallaCarga
 import com.umbral.app.ui.navegacion.ContenedorConPestanas
 import com.umbral.app.ui.navegacion.Pestana
+import com.umbral.app.ui.theme.Luz
+import com.umbral.app.ui.theme.Tinta
 
 private val PESTANAS_APODERADO = listOf(
     Pestana("hijos", "👨‍👩‍👧", "Mis hijos"),
@@ -101,9 +104,15 @@ fun SelectorHijos(
     ) {
         items(hijos, key = { it.id }) { h ->
             if (h.id == hijoId) {
-                Button(onClick = { onElegir(h.id) }) { Text(h.nombre) }
+                Button(
+                    onClick = { onElegir(h.id) },
+                    colors = ButtonDefaults.buttonColors(containerColor = Luz, contentColor = Tinta),
+                ) { Text(h.nombre) }
             } else {
-                OutlinedButton(onClick = { onElegir(h.id) }) { Text(h.nombre) }
+                OutlinedButton(
+                    onClick = { onElegir(h.id) },
+                    colors = ButtonDefaults.buttonColors(containerColor = Luz, contentColor = Tinta),
+                ) { Text(h.nombre) }
             }
         }
     }

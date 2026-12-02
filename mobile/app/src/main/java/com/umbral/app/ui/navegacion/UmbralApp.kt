@@ -2,7 +2,23 @@ package com.umbral.app.ui.navegacion
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Create
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Face
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.umbral.app.ui.theme.Luz
+import com.umbral.app.ui.theme.Superficie
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -100,12 +116,17 @@ fun ContenedorConPestanas(
 
     Scaffold(
         bottomBar = {
-            if (mostrarPestanas) NavigationBar {
+            if (mostrarPestanas) NavigationBar(containerColor = Superficie) {
                 pestanas.forEach { p ->
                     NavigationBarItem(
                         selected = rutaActual == p.ruta,
                         onClick = { navController.irAPestana(p.ruta) },
-                        icon = { Text(p.icono) },
+                        icon = { Icon(iconoDe(p.ruta), contentDescription = null) },
+                        colors = NavigationBarItemDefaults.colors(
+                            indicatorColor = Luz,
+                            selectedIconColor = Tinta,
+                            selectedTextColor = Tinta,
+                        ),
                         label = { Text(p.etiqueta) },
                     )
                 }
@@ -123,4 +144,18 @@ fun NavHostController.irAPestana(ruta: String) {
         launchSingleTop = true
         restoreState = true
     }
+}
+
+/** Icono de cada pestaña según su ruta (reemplaza a los emojis). */
+private fun iconoDe(ruta: String): ImageVector = when (ruta) {
+    "hijos" -> Icons.Filled.Face
+    "avisos" -> Icons.Filled.Notifications
+    "simulacros", "practica", "practicas" -> Icons.Filled.Create
+    "progreso" -> Icons.Filled.Star
+    "horario", "hoy" -> Icons.Filled.DateRange
+    "inicio" -> Icons.Filled.Home
+    "mas" -> Icons.Filled.Add
+    "alumnos" -> Icons.Filled.Person
+    "dudas" -> Icons.Filled.Email
+    else -> Icons.Filled.Info
 }

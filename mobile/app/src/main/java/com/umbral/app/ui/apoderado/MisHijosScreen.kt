@@ -28,6 +28,7 @@ import com.umbral.app.domain.EstadoAsistencia
 import com.umbral.app.domain.Hijo
 import com.umbral.app.domain.RegistroAsistencia
 import com.umbral.app.domain.ResultadoSimulacro
+import com.umbral.app.ui.common.AnilloPorcentaje
 import com.umbral.app.ui.common.Encabezado
 import com.umbral.app.ui.common.Etiqueta
 import com.umbral.app.ui.common.EstadoVacio
@@ -62,11 +63,10 @@ fun MisHijosScreen(
     val listo = !estado.cargando && estado.hijoId == hijoId
 
     Column(modifier.fillMaxSize().background(Fondo)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.End) {
-            onCuenta?.let { TextButton(onClick = it) { Text("Mi cuenta") } }
-            TextButton(onClick = onSalir) { Text("Salir") }
+        Encabezado("Mis hijos", "Hola, $nombre") {
+            onCuenta?.let { TextButton(onClick = it) { Text("Mi cuenta", color = Luz) } }
+            TextButton(onClick = onSalir) { Text("Salir", color = Luz) }
         }
-        Encabezado("Mis hijos", "Hola, $nombre")
         SelectorHijos(
             hijos = hijos,
             hijoId = hijoId,
@@ -89,12 +89,19 @@ fun MisHijosScreen(
                 } else {
                     item { TituloSeccion("Asistencia de ${hijo?.nombre ?: "tu hijo"}") }
                     item {
-                        TarjetaDato(
-                            valor = "${estado.porcentaje}%",
-                            etiqueta = "de asistencia (presentes + tardanzas)",
-                            modifier = Modifier.fillMaxWidth(),
-                            color = AcentoOscuro,
-                        )
+                        Tarjeta {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                                AnilloPorcentaje(estado.porcentaje.toInt(), color = AcentoOscuro)
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text("Asistencia", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        "Cuenta presentes y tardanzas",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
                     }
                     item {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
