@@ -5,6 +5,7 @@ COPY pom.xml mvnw ./
 COPY .mvn .mvn
 RUN sh mvnw -q -DskipTests dependency:go-offline || true
 COPY src src
+COPY scripts/practicas-demo-postgresql.sql scripts/practicas-demo-postgresql.sql
 RUN sh mvnw -q -DskipTests package && cp target/umbral-backend-*.jar app.jar
 
 # Etapa 2: imagen liviana para ejecutar
