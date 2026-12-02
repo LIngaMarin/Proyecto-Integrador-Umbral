@@ -319,7 +319,7 @@ puede entrar al portal, sin sesión no se entra).
 
 ## 10. Cómo trabajamos con Git
 
-- **Ramas:** `main` (la versión estable), `feature/lucas-base-django` (Lucas), `web`
+- **Ramas:** `main` (la versión estable), `administrador` (Lucas), `web`
   (Sheila) y `mobiles` (Dario).
 - **Flujo:** se trabaja en la rama propia, se hacen commits pequeños y se une a `main` con
   `git merge --no-ff`, para dejar visible cada merge en el historial.
