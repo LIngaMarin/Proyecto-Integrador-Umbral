@@ -44,7 +44,7 @@ export function bindReportes(account){
     if(!account.secciones.some(s=>String(s.id)===selected.seccion)){error('Selecciona una sección asignada.');return;}
     valid=false;busy(true);status.textContent='Consultando resultados…';preview.innerHTML='';
     try{
-      const data=await api(route(selected),{signal:AbortSignal.any([abort.signal,AbortSignal.timeout(15000)])});
+      const data=await api(route(selected),{signal:AbortSignal.any([abort.signal,AbortSignal.timeout(90000)])});
       if(current!==version || !form.isConnected)return;
       form.elements.simulacro.innerHTML=opciones(data.simulacros,selected.simulacro);
       preview.innerHTML=contenido(data);valid=true;status.textContent='Resultados actualizados.';

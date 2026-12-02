@@ -8,7 +8,7 @@ export const session = {
 };
 
 /** Centraliza errores HTTP; un rechazo del servidor nunca se presenta como éxito. */
-export async function api(path, { method = 'GET', body, signal = AbortSignal.timeout(15000), blob = false, protegido = false } = {}) {
+export async function api(path, { method = 'GET', body, signal = AbortSignal.timeout(90000), blob = false, protegido = false } = {}) {
   if (protegido && !session.get()) throw new Error('Ingresa con tu acceso de alumno para continuar.');
   const headers = { Accept: blob ? 'application/pdf' : 'application/json' };
   const multipart=body instanceof FormData;
@@ -18,7 +18,7 @@ export async function api(path, { method = 'GET', body, signal = AbortSignal.tim
   try {
     response = await fetch(`/api${path}`, { method, headers, body: body === undefined ? undefined : multipart?body:JSON.stringify(body), signal, cache: 'no-store' });
   } catch (error) {
-    throw new Error(error.name === 'TimeoutError' ? 'El servidor tardó demasiado. Inténtalo de nuevo.' : 'No se pudo conectar con el servicio académico. Inténtalo de nuevo.');
+    throw new Error(error.name === 'TimeoutError' ? 'El servidor está despertando. Espera un momento e inténtalo de nuevo.' : 'No se pudo conectar con el servicio académico. Inténtalo de nuevo.');
   }
   if (!response.ok) {
     const error = await response.json().catch(() => ({}));
