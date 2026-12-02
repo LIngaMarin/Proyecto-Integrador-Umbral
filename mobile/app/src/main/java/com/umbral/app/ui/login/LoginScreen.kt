@@ -23,7 +23,9 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,6 +47,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
 import com.umbral.app.ui.theme.Luz
 import com.umbral.app.ui.theme.Tinta
+import com.umbral.app.ui.theme.TintaSuave
+import com.umbral.app.ui.theme.TextoSuave
 
 @Composable
 fun LoginScreen(vm: LoginViewModel = viewModel(factory = LoginViewModel.Factory)) {
@@ -97,11 +101,14 @@ fun LoginContenido(
             Spacer(Modifier.height(24.dp))
 
             Tarjeta {
+                Text("Entra a tu aula", style = MaterialTheme.typography.titleLarge, color = Tinta)
                 OutlinedTextField(
                     value = estado.correo,
                     onValueChange = onCorreo,
                     label = { Text("Correo") },
                     singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = camposUmbral(),
                     enabled = !estado.cargando,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
                     modifier = Modifier.fillMaxWidth().testTag("campoCorreo"),
@@ -111,6 +118,8 @@ fun LoginContenido(
                     onValueChange = onClave,
                     label = { Text("Contraseña") },
                     singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = camposUmbral(),
                     enabled = !estado.cargando,
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
@@ -119,10 +128,15 @@ fun LoginContenido(
                 Button(
                     onClick = onIngresar,
                     enabled = estado.puedeIngresar,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Luz, contentColor = Tinta,
+                        disabledContainerColor = TintaSuave, disabledContentColor = TextoSuave,
+                    ),
                     modifier = Modifier.fillMaxWidth().testTag("botonIngresar"),
                 ) {
                     if (estado.cargando) {
-                        CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp)
+                        CircularProgressIndicator(Modifier.size(18.dp), color = Tinta, strokeWidth = 2.dp)
                     } else {
                         Text("Ingresar")
                     }
@@ -145,6 +159,17 @@ fun LoginContenido(
         }
     }
 }
+
+@Composable
+private fun camposUmbral() = OutlinedTextFieldDefaults.colors(
+    focusedBorderColor = Tinta,
+    focusedLabelColor = Tinta,
+    cursorColor = Tinta,
+    unfocusedBorderColor = TextoSuave,
+    unfocusedLabelColor = TextoSuave,
+    focusedContainerColor = Color(0xFFF3F6FB),
+    unfocusedContainerColor = Color.White,
+)
 
 @Composable
 private fun TarjetaPerfil(cuenta: CuentaDemo, habilitada: Boolean, onClick: () -> Unit) {
