@@ -8,6 +8,7 @@ import { icon, marca } from './icons.js';
 import { reportes, bindReportes } from './reportes.js';
 import { semana, bindHorario } from './horario.js';
 import { inicioDestacado, bindInicioDestacado } from './inicio.js';
+import { catalogoCursos } from './cursos.js';
 import { gestion, bindGestion } from './gestion.js';
 
 // La cuenta confirmada por el backend decide las vistas; ocultar enlaces no sustituye sus permisos.
@@ -19,6 +20,7 @@ let disposeLanding=()=>{};
 // La limpieza es idempotente: Bootstrap no debe disponer dos veces el mismo carrusel.
 function clearLanding(){const dispose=disposeLanding;disposeLanding=()=>{};dispose();}
 const roles = { DOCENTE: 'Docente', ALUMNO: 'Alumno', APODERADO: 'Apoderado', VISITANTE: 'Visitante' };
+const minutosPractica = 20;
 const empty = message => `<div class="empty">${esc(message)}</div>`;
 const button = (label, attrs = '') => `<button class="btn btn-primary" ${attrs}>${label}</button>`;
 const field = (label, name, type = 'text', attrs = '') => `<label>${label}<input class="form-control" name="${name}" type="${type}" ${attrs}></label>`;
@@ -105,7 +107,7 @@ function publicHome(){
 
 function shell(page) {
   clearLanding();
-  const links = [['inicio', 'Inicio'], ...(account.rol === 'ALUMNO' ? [['practicas', 'Prácticas'], ['consultas', 'Mis consultas'], ['resultados', 'Resultados'], ['calendario', 'Simulacros'], ['asistencia', 'Asistencia']] : account.rol === 'DOCENTE' ? [['consultas', 'Consultas académicas'], ['clases', 'Clases y asistencia'], ['banco', 'Banco de preguntas'], ['resultados', 'Resultados'], ['reportes', 'Reportes académicos'], ['gestion', 'Gestión académica']] : account.rol === 'VISITANTE' ? [['practicas', 'Prácticas'], ['acceso', 'Ingresar']] : [['resultados', 'Prácticas'], ['calendario', 'Calendario'], ['seguimiento', 'Seguimiento'], ['notificaciones', 'Notificaciones']]), ...(account.rol === 'VISITANTE' ? [] : [['horario', 'Horario'], ['cuenta', 'Mi cuenta']])];
+  const links = [['inicio', 'Inicio'], ...(account.rol === 'ALUMNO' ? [['cursos', 'Cursos'], ['practicas', 'Prácticas'], ['consultas', 'Mis consultas'], ['resultados', 'Resultados'], ['calendario', 'Simulacros'], ['asistencia', 'Asistencia']] : account.rol === 'DOCENTE' ? [['cursos', 'Cursos'], ['consultas', 'Consultas académicas'], ['clases', 'Clases y asistencia'], ['banco', 'Banco de preguntas'], ['resultados', 'Resultados'], ['reportes', 'Reportes académicos'], ['gestion', 'Gestión académica']] : account.rol === 'VISITANTE' ? [['practicas', 'Prácticas'], ['acceso', 'Ingresar']] : [['resultados', 'Prácticas'], ['calendario', 'Calendario'], ['seguimiento', 'Seguimiento'], ['notificaciones', 'Notificaciones']]), ...(account.rol === 'VISITANTE' ? [] : [['horario', 'Horario'], ['cuenta', 'Mi cuenta']])];
   app.innerHTML = `<div class="shell"><aside class="sidebar"><div><div class="brand">${marca()} UMBRAL</div><div class="eyebrow mt-2">Campus académico</div></div><nav aria-label="Navegación principal">${links.map(([id, label]) => `<a href="#${id}" class="${page === id ? 'active' : ''}" ${page === id ? 'aria-current="page"' : ''}>${label}</a>`).join('')}</nav><footer>Tu siguiente paso,<br>cada día más cerca.</footer></aside><div class="workspace"><header class="topbar"><div>${esc(roles[account.rol])}<br><small>${esc(account.email)}</small></div><button id="logout" class="btn btn-outline-secondary">Cerrar sesión</button></header><main><div id="notice" aria-live="polite"></div><section id="content" aria-live="polite"></section></main></div></div>`;
   document.querySelector('#logout').textContent=account.rol==='VISITANTE'?'Iniciar sesión':'Cerrar sesión';
   document.querySelector('#logout').onclick = () => { session.clear(); limpiarResultados(); history.replaceState(null,'',account.rol==='VISITANTE'?'#acceso':'#portada'); if(account.rol==='VISITANTE')login();else publicHome(); };
@@ -125,7 +127,7 @@ async function render() {
   const content = document.querySelector('#content');
   content.innerHTML = '<p role="status">Cargando información académica…</p>';
   try {
-    const html = await ({ inicio: home, practicas, consultas, banco, resultados, calendario, asistencia, horario, cuenta, clases, notificaciones, seguimiento, reportes:()=>reportes(account), gestion:()=>gestion(account) }[page] || home)();
+    const html = await ({ inicio: home, cursos, practicas, consultas, banco, resultados, calendario, asistencia, horario, cuenta, clases, notificaciones, seguimiento, reportes:()=>reportes(account), gestion:()=>gestion(account) }[page] || home)();
     if (current !== generation) return;
     content.innerHTML = html;
     // Las respuestas se consultan de nuevo al navegar para reflejar su persistencia real.
@@ -139,6 +141,20 @@ async function render() {
     window.scrollTo({ top: 0, behavior: 'instant' });
     document.title = `UMBRAL · ${content.querySelector('h1')?.textContent || 'Campus académico'}`;
   } catch (error) { if (current === generation) { content.innerHTML = empty('No se pudo cargar esta sección.'); notice(error.message); } }
+}
+
+async function cursos() {
+  if (account.rol === 'ALUMNO') return catalogoCursos(await api('/alumno/tandas/cursos'), account.rol);
+  if (account.rol === 'DOCENTE') {
+    const asignados = new Map();
+    const nombre = [account.perfil?.nombres, account.perfil?.apellidos].filter(Boolean).join(' ') || account.email;
+    for (const s of account.secciones) {
+      if (!asignados.has(s.curso_id)) asignados.set(s.curso_id, { id: s.curso_id, nombre: s.curso, secciones: [] });
+      asignados.get(s.curso_id).secciones.push({ nombre: s.nombre, docentes: [nombre] });
+    }
+    return catalogoCursos([...asignados.values()], account.rol);
+  }
+  return empty('Esta sección está disponible para alumnos y docentes.');
 }
 
 async function home() {
@@ -492,6 +508,8 @@ function mostrarPractica(panel, estado) {
     <header class="exam-header">
       <div><p class="eyebrow">Práctica de admisión · ${esc(nivelPractica(estado.dificultad))}</p>
         <h2>${esc(estado.curso)}</h2></div>
+      <div class="exam-clock"><span>${icon('calendar')} Tiempo sugerido</span>
+        <output role="timer" aria-label="Tiempo de la práctica" aria-live="off"></output></div>
       </header>
     <div class="exam-progress">
       <p><strong>Pregunta ${estado.respondidas + 1} de 10</strong> <span>${estado.respondidas} respondidas</span></p>
@@ -506,6 +524,7 @@ function mostrarPractica(panel, estado) {
       </form>
     </article></section>`;
   const form = panel.querySelector('form');
+  iniciarCronometro(panel.querySelector('[role="timer"]'), estado.segundosTranscurridos);
   form.onsubmit = event => {
     event.preventDefault();
     const enviar = form.querySelector('button[type="submit"]');
@@ -519,6 +538,23 @@ function mostrarPractica(panel, estado) {
       if (destino === panel && panel.isConnected) mostrarPractica(panel, siguiente);
     });
   };
+}
+
+function iniciarCronometro(reloj, segundosTranscurridos) {
+  const limite = minutosPractica * 60;
+  const inicio = performance.now() - 1000 * Math.max(0, segundosTranscurridos || 0);
+  const actualizar = () => {
+    const segundos = Math.max(0, Math.ceil(limite - (performance.now() - inicio) / 1000));
+    const minutos = Math.floor(segundos / 60);
+    const resto = segundos % 60;
+    reloj.textContent = `${String(minutos).padStart(2, '0')}:${String(resto).padStart(2, '0')}`;
+    reloj.classList.toggle('over-time', segundos === 0);
+    return segundos;
+  };
+  if (actualizar() === 0) return;
+  const intervalo = setInterval(() => {
+    if (!reloj.isConnected || actualizar() === 0) clearInterval(intervalo);
+  }, 250);
 }
 
 /** La lista de asistencia sale de las matrículas reales; no se escriben alumnos manualmente. */
