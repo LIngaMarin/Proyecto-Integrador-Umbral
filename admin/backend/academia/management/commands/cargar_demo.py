@@ -207,7 +207,7 @@ class Command(BaseCommand):
 
         Marca.objects.get_or_create(
             academia=academia,
-            defaults={'color_primario': '#101B3B', 'color_secundario': '#FFC83D'},
+            defaults={'color_primario': '#CF3B18', 'color_secundario': '#101B3B'},
         )
         ConfiguracionIA.objects.get_or_create(academia=academia)
         for docente, usos in zip(docentes, (12, 5, 0, 2)):
