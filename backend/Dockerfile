@@ -14,4 +14,4 @@ WORKDIR /app
 COPY --from=build /app/app.jar app.jar
 ENV SPRING_PROFILES_ACTIVE=integrado
 # Render free tiene 512 MB: se limita el heap. PORT lo define Render.
-CMD ["sh", "-c", "java -Xmx300m -XX:+UseSerialGC -Dserver.port=${PORT:-8080} -jar app.jar"]
+CMD ["sh", "-c", "java -Duser.timezone=America/Lima -Xmx300m -XX:+UseSerialGC -Dserver.port=${PORT:-8080} -jar app.jar"]
