@@ -616,10 +616,11 @@ async function clases() {
       <label>Sección<select class="form-select" name="seccion">${sectionOptions()}</select></label>
       ${field('Finalización (hora de Lima)', 'fin', 'datetime-local', 'required')}
       ${button('Programar clase', 'type="submit"')}</form>` : empty('No tienes secciones asignadas.')}</section>
-    <section><h2>Clases abiertas <span class="status">${abiertas.length}</span></h2>
-      ${abiertas.map(claseHtml).join('') || empty('No hay clases abiertas.')}
-      <details class="mt-4"><summary>Clases cerradas (${cerradas.length})</summary>
-        <div class="mt-3">${cerradas.map(claseHtml).join('') || empty('Todavía no hay clases cerradas.')}</div></details>
+    <section><h2>Clases abiertas <span class="status" id="n-abiertas">${abiertas.length}</span></h2>
+      <p class="muted" id="aviso-clases" role="status" aria-live="polite"></p>
+      <div id="clases-abiertas">${abiertas.map(claseHtml).join('') || empty('No hay clases abiertas.')}</div>
+      <details class="mt-4"><summary>Clases cerradas (<span id="n-cerradas">${cerradas.length}</span>)</summary>
+        <div class="mt-3" id="clases-cerradas">${cerradas.map(claseHtml).join('') || empty('Todavía no hay clases cerradas.')}</div></details>
     </section></div>`;
 }
 
@@ -744,8 +745,20 @@ function bind(page) {
     const aviso=document.querySelector(`#aviso-${b.dataset.variant}`);
     if(aviso)aviso.textContent='Variante creada: aparece justo debajo, en estado PENDIENTE.';
   });
-  form('#new-class', async values => { const s = account.secciones[Number(values.seccion)]; await api('/docente/clases', { method: 'POST', body: { seccionId: s.id, titulo: values.titulo, fin: values.fin + ':00' } }); await render(); notice('La clase fue programada.', true); });
-  click('[data-close-class]', async b => { await api(`/docente/clases/${b.dataset.closeClass}/cerrar`, { method: 'PUT' }); await render(); notice('Asistencia cerrada. Los avisos están disponibles para los apoderados vinculados.', true); });
+  // Solo se actualizan las listas de clases; el formulario y el resto de la página no se recargan.
+  const refrescarClases = async mensaje => {
+    const lista = await api('/docente/clases');
+    const abiertas = lista.filter(c => !c.cerrada).sort((x, y) => x.fin.localeCompare(y.fin));
+    const cerradas = lista.filter(c => c.cerrada).sort((x, y) => y.fin.localeCompare(x.fin));
+    document.querySelector('#clases-abiertas').innerHTML = abiertas.map(claseHtml).join('') || empty('No hay clases abiertas.');
+    document.querySelector('#clases-cerradas').innerHTML = cerradas.map(claseHtml).join('') || empty('Todavía no hay clases cerradas.');
+    document.querySelector('#n-abiertas').textContent = abiertas.length;
+    document.querySelector('#n-cerradas').textContent = cerradas.length;
+    document.querySelector('#aviso-clases').textContent = mensaje;
+    bind('clases');
+  };
+  form('#new-class', async (values, f) => { const s = account.secciones[Number(values.seccion)]; await api('/docente/clases', { method: 'POST', body: { seccionId: s.id, titulo: values.titulo, fin: values.fin + ':00' } }); f.reset(); await refrescarClases('La clase fue programada.'); });
+  click('[data-close-class]', async b => { await api(`/docente/clases/${b.dataset.closeClass}/cerrar`, { method: 'PUT' }); await refrescarClases('Asistencia cerrada. Los avisos están disponibles para los apoderados vinculados.'); });
   click('[data-class-students]', async b => {
     const alumnos = await api(`/docente/clases/${b.dataset.classStudents}/alumnos`);
     document.querySelector(`#class-${b.dataset.classStudents}`).innerHTML = alumnos.map(a => `<div class="d-flex justify-content-between align-items-center question"><span>${esc([a.first_name, a.last_name].filter(Boolean).join(' ') || a.email)}</span>${a.presente ? badge('PRESENTE') : b.dataset.classClosed === 'true' ? badge('SIN ASISTENCIA') : `<button class="btn btn-outline-secondary" data-presente="${a.id}" data-class-id="${b.dataset.classStudents}">Registrar presente</button>`}</div>`).join('') || empty('No hay alumnos matriculados.');
