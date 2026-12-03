@@ -833,7 +833,15 @@ function bind(page) {
     art.querySelector('.d-flex h2').textContent = v.tema;
     art.querySelector(`#aviso-${f.dataset.question}`).textContent = 'Cambios guardados. La pregunta está aprobada.';
   });
-  form('[data-reject]', async (values, f) => { await api(`/docente/preguntas/${f.dataset.reject}/rechazar`, { method: 'PUT', body: values }); await render(); notice('Pregunta rechazada.', true); });
+  form('[data-reject]', async (values, f) => {
+    const r = await api(`/docente/preguntas/${f.dataset.reject}/rechazar`, { method: 'PUT', body: values });
+    // Solo cambia esta pregunta; la lista no se recarga.
+    const art = f.closest('article');
+    const insignia = art.querySelector('.status');
+    insignia.textContent = r?.estado || 'RECHAZADA'; insignia.classList.remove('pending');
+    art.querySelector(`#aviso-${f.dataset.reject}`).textContent = `Pregunta rechazada. Motivo: ${values.motivoRechazo}`;
+    f.querySelectorAll('input, button').forEach(e => { e.disabled = true; });
+  });
   click('[data-solution]', async b => {
     const id = b.dataset.solution, salida = document.querySelector(`#solution-${id}`);
     let existente = null;
