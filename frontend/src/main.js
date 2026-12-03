@@ -799,7 +799,21 @@ function bind(page) {
       nuevaConsulta.querySelector('button').disabled = !opciones.length;
     };
   }
-  form('#new-doubt', async values => { const s = account.secciones[Number(values.seccion)]; await api('/alumno/dudas', { method: 'POST', body: { docenteId: s.docente_id, seccionId: s.id, tema: values.tema, texto: values.texto } }); await render(); notice('Tu consulta fue registrada.', true); });
+  form('#new-doubt', async (values, f) => {
+    const s = account.secciones[Number(values.seccion)];
+    await api('/alumno/dudas', { method: 'POST', body: { docenteId: s.docente_id, seccionId: s.id, tema: values.tema, texto: values.texto } });
+    // Solo se actualiza el historial y se limpia el formulario; la página no se recarga.
+    const lista = document.querySelector('#doubts');
+    const dudas = await api('/alumno/dudas');
+    const filtro = document.querySelector('#doubt-state')?.value;
+    lista.innerHTML = dudas.filter(d => !filtro || estadoConsulta(d) === filtro).map(d => doubtRow(d)).join('') || empty('No hay consultas con este estado.');
+    bind('doubts');
+    f.reset();
+    f.elements.curso.onchange?.();
+    let aviso = f.querySelector('.aviso-envio');
+    if (!aviso) { aviso = document.createElement('p'); aviso.className = 'aviso-envio muted mt-2'; aviso.setAttribute('role', 'status'); f.append(aviso); }
+    aviso.textContent = 'Tu consulta fue registrada y aparece al inicio del historial.';
+  });
   const doubtState = document.querySelector('#doubt-state');
   if (doubtState) doubtState.onchange = () => perform(doubtState, async () => {
     const lista = document.querySelector('#doubts');
