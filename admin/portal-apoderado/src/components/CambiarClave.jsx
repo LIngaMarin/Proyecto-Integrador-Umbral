@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { api } from '../api'
+import CampoClave from './CampoClave'
 
-export default function CambiarClave({ onListo, onSalir }) {
+export default function CambiarClave({ onListo, onSalir, voluntario = false }) {
   const [actual, setActual] = useState('')
   const [nueva, setNueva] = useState('')
   const [confirmar, setConfirmar] = useState('')
@@ -41,37 +42,19 @@ export default function CambiarClave({ onListo, onSalir }) {
     <div className="acceso">
       <form className="tarjeta acceso-caja" onSubmit={guardar}>
         <strong className="acceso-marca">Umbral</strong>
-        <h1>Crea tu contraseña</h1>
-        <p>Ingresaste con una contraseña temporal. Elige una nueva para continuar.</p>
+        <h1>{voluntario ? 'Cambiar contraseña' : 'Crea tu contraseña'}</h1>
+        <p>{voluntario ? 'Escribe tu contraseña actual y la nueva dos veces.' : 'Ingresaste con una contraseña temporal. Elige una nueva para continuar.'}</p>
         <label>
-          <span>Contraseña temporal</span>
-          <input
-            type="password"
-            value={actual}
-            onChange={(e) => setActual(e.target.value)}
-            autoComplete="current-password"
-            required
-          />
+          <span>{voluntario ? 'Contraseña actual' : 'Contraseña temporal'}</span>
+          <CampoClave value={actual} onChange={(e) => setActual(e.target.value)} autoComplete="current-password" />
         </label>
         <label>
           <span>Contraseña nueva</span>
-          <input
-            type="password"
-            value={nueva}
-            onChange={(e) => setNueva(e.target.value)}
-            autoComplete="new-password"
-            required
-          />
+          <CampoClave value={nueva} onChange={(e) => setNueva(e.target.value)} autoComplete="new-password" />
         </label>
         <label>
           <span>Repite la contraseña nueva</span>
-          <input
-            type="password"
-            value={confirmar}
-            onChange={(e) => setConfirmar(e.target.value)}
-            autoComplete="new-password"
-            required
-          />
+          <CampoClave value={confirmar} onChange={(e) => setConfirmar(e.target.value)} autoComplete="new-password" />
         </label>
         {error && (
           <p className="error" role="alert">

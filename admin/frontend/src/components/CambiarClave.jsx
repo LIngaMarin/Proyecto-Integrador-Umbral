@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { api } from '../api'
+import CampoClave from './CampoClave'
 
 export default function CambiarClave({ onListo, onSalir }) {
   const [actual, setActual] = useState('')
@@ -47,30 +48,15 @@ export default function CambiarClave({ onListo, onSalir }) {
         <p>Ingresaste con una contraseña temporal. Crea una nueva para continuar.</p>
         <label>
           <span>Contraseña temporal</span>
-          <input
-            type="password"
-            value={actual}
-            onChange={(e) => setActual(e.target.value)}
-            required
-          />
+          <CampoClave value={actual} onChange={(e) => setActual(e.target.value)} autoComplete="current-password" />
         </label>
         <label>
           <span>Contraseña nueva</span>
-          <input
-            type="password"
-            value={nueva}
-            onChange={(e) => setNueva(e.target.value)}
-            required
-          />
+          <CampoClave value={nueva} onChange={(e) => setNueva(e.target.value)} autoComplete="new-password" />
         </label>
         <label>
           <span>Repite la contraseña nueva</span>
-          <input
-            type="password"
-            value={confirmar}
-            onChange={(e) => setConfirmar(e.target.value)}
-            required
-          />
+          <CampoClave value={confirmar} onChange={(e) => setConfirmar(e.target.value)} autoComplete="new-password" />
         </label>
         {error && <p className="errores-simple">{error}</p>}
         <button type="submit" disabled={guardando}>

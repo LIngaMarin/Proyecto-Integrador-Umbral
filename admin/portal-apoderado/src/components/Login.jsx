@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { api, CLAVES } from '../api'
 import './Login.css'
+import CampoClave from './CampoClave'
 
 // Calendario decorativo de asistencia: o = asistió, t = tardanza, f = faltó (5 días por semana).
 const DIAS = 'ootooofooootoooooftoooootooooo'
@@ -73,13 +74,7 @@ export default function Login({ onLogin }) {
           </label>
           <label>
             <span>Contraseña</span>
-            <input
-              type="password"
-              value={clave}
-              onChange={(e) => setClave(e.target.value)}
-              autoComplete="current-password"
-              required
-            />
+            <CampoClave value={clave} onChange={(e) => setClave(e.target.value)} autoComplete="current-password" />
           </label>
           {error && (
             <p className="error" role="alert">

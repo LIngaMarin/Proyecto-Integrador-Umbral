@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
 import EntregaCredencial from './EntregaCredencial'
+import CampoClave from './CampoClave'
 
 const roles = { ALUMNO: 'Alumnos', DOCENTE: 'Docentes', APODERADO: 'Apoderados', ADMIN: 'Administradores', COORDINADOR: 'Coordinadores' }
 
@@ -31,7 +32,12 @@ export default function RestablecerClave() {
   const restablecer = async (event) => {
     event.preventDefault()
     if (!seleccion || enviando) return
-    const password = new FormData(event.currentTarget).get('password')
+    const datosForm = new FormData(event.currentTarget)
+    const password = datosForm.get('password')
+    if (password !== datosForm.get('confirmar')) {
+      setError('Las dos contraseñas no coinciden.')
+      return
+    }
     setError('')
     setEnviando(true)
     try {
@@ -67,8 +73,8 @@ export default function RestablecerClave() {
     <dialog className="credencial-dialogo" ref={dialogo} onClose={() => setSeleccion(null)}>
       <form className="formulario" onSubmit={restablecer}>
         <h2>Restablecer contraseña</h2><p>{seleccion?.email}</p>
-        <label><span>Nueva contraseña</span><input name="password" type="password" autoComplete="new-password"
-          required minLength={8} maxLength={128} /></label>
+        <label><span>Nueva contraseña</span><CampoClave name="password" autoComplete="new-password" minLength={8} maxLength={128} /></label>
+        <label><span>Repite la nueva contraseña</span><CampoClave name="confirmar" autoComplete="new-password" minLength={8} maxLength={128} /></label>
         {error && <p role="alert" className="aviso">{error}</p>}
         <div className="acciones"><button type="submit" disabled={enviando}>Restablecer acceso</button>
           <button type="button" className="secundario" disabled={enviando} onClick={() => dialogo.current.close()}>Cancelar</button></div>

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { api } from '../api'
 import './Login.css'
+import CampoClave from './CampoClave'
 
 const ROLES_PERMITIDOS = ['ADMIN', 'COORDINADOR']
 
@@ -95,13 +96,7 @@ export default function Login({ onLogin }) {
           </label>
           <label>
             <span>Contraseña</span>
-            <input
-              type="password"
-              value={clave}
-              onChange={(e) => setClave(e.target.value)}
-              autoComplete="current-password"
-              required
-            />
+            <CampoClave value={clave} onChange={(e) => setClave(e.target.value)} autoComplete="current-password" />
           </label>
           {error && (
             <p className="errores-simple" role="alert">

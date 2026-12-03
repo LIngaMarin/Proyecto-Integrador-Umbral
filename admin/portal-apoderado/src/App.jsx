@@ -31,6 +31,7 @@ export default function App() {
   const [academia, setAcademia] = useState(null)
   const [hijos, setHijos] = useState(null)
   const [elegido, setElegido] = useState(null)
+  const [cambiandoClave, setCambiandoClave] = useState(false)
   const [error, setError] = useState('')
   const [vista, setVista] = useState('inicio')
 
@@ -66,6 +67,10 @@ export default function App() {
   }
 
   if (!sesion) return <Login onLogin={setSesion} />
+
+  if (cambiandoClave) {
+    return <CambiarClave voluntario onListo={() => setCambiandoClave(false)} onSalir={() => setCambiandoClave(false)} />
+  }
 
   if (sesion.cambiar) {
     return (
@@ -151,6 +156,13 @@ export default function App() {
           </>
         )}
         <Contacto />
+        <section className="tarjeta">
+          <h2>Contraseña</h2>
+          <p>Puedes cambiar tu contraseña cuando quieras.</p>
+          <button type="button" className="secundario" onClick={() => setCambiandoClave(true)}>
+            Cambiar contraseña
+          </button>
+        </section>
       </main>
     </>
   )

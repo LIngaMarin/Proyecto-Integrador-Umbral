@@ -643,3 +643,12 @@ input {
 .marca-arco { width: 30px; height: 34px; flex: none; color: var(--color-primario); }
 .ap-marca { display: inline-flex; align-items: center; gap: 10px; }
 .ap-marca .marca-arco { width: 26px; height: 30px; }
+
+.campo-clave { position: relative; display: block; }
+.campo-clave input { width: 100%; padding-right: 46px; box-sizing: border-box; }
+.campo-clave .ojo {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  border: 0; background: transparent; color: inherit; opacity: .65;
+  padding: 6px; border-radius: 8px; cursor: pointer; line-height: 0; width: auto; min-height: 0;
+}
+.campo-clave .ojo:hover { opacity: 1; background: rgba(16, 27, 59, .08); }
