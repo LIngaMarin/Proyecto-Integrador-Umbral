@@ -513,7 +513,8 @@ function mostrarPractica(panel, estado) {
       <div><p class="eyebrow">Práctica de admisión · ${esc(nivelPractica(estado.dificultad))}</p>
         <h2>${esc(estado.curso)}</h2></div>
       <div class="exam-clock"><span>${icon('calendar')} Tiempo sugerido</span>
-        <output role="timer" aria-label="Tiempo de la práctica" aria-live="off"></output></div>
+        <output role="timer" aria-label="Tiempo de la práctica" aria-live="off"></output>
+        <button type="button" class="btn btn-outline-light btn-sm" id="pausar-practica">Pausar práctica</button></div>
       </header>
     <div class="exam-progress">
       <p><strong>Pregunta ${estado.respondidas + 1} de 10</strong> <span>${estado.respondidas} respondidas</span></p>
@@ -528,7 +529,17 @@ function mostrarPractica(panel, estado) {
       </form>
     </article></section>`;
   const form = panel.querySelector('form');
-  iniciarCronometro(panel.querySelector('[role="timer"]'), estado.id);
+  const reloj = iniciarCronometro(panel.querySelector('[role="timer"]'), estado.id);
+  const botonPausa = panel.querySelector('#pausar-practica');
+  const hoja = panel.querySelector('.exam-paper');
+  botonPausa.onclick = () => {
+    const pausada = botonPausa.dataset.pausada !== '1';
+    botonPausa.dataset.pausada = pausada ? '1' : '0';
+    botonPausa.textContent = pausada ? 'Reanudar práctica' : 'Pausar práctica';
+    hoja.hidden = pausada;
+    panel.querySelector('.exam-progress').hidden = pausada;
+    reloj.pausar(pausada);
+  };
   form.onsubmit = event => {
     event.preventDefault();
     const enviar = form.querySelector('button[type="submit"]');
@@ -554,9 +565,10 @@ function iniciarCronometro(reloj, practicaId) {
     if (guardado !== null) restanteMs = Math.max(0, Number(guardado) || 0);
   } catch { /* sin almacenamiento: el reloj cuenta desde el inicio */ }
   let ultimo = performance.now();
+  let enPausa = false;
   const actualizar = () => {
     const ahora = performance.now();
-    restanteMs = Math.max(0, restanteMs - (ahora - ultimo));
+    if (!enPausa) restanteMs = Math.max(0, restanteMs - (ahora - ultimo));
     ultimo = ahora;
     try { localStorage.setItem(clave, String(Math.round(restanteMs))); } catch { /* sin almacenamiento */ }
     const segundos = Math.ceil(restanteMs / 1000);
@@ -566,10 +578,12 @@ function iniciarCronometro(reloj, practicaId) {
     reloj.classList.toggle('over-time', segundos === 0);
     return segundos;
   };
-  if (actualizar() === 0) return;
+  const control = { pausar: valor => { actualizar(); enPausa = valor; ultimo = performance.now(); reloj.classList.toggle('paused', valor); } };
+  if (actualizar() === 0) return control;
   const intervalo = setInterval(() => {
     if (!reloj.isConnected || actualizar() === 0) clearInterval(intervalo);
   }, 250);
+  return control;
 }
 
 /** La lista de asistencia sale de las matrículas reales; no se escriben alumnos manualmente. */

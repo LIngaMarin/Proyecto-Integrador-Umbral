@@ -645,3 +645,7 @@ caption{caption-side:top;padding:0 0 12px}
 .week-tone-2 { --class-bg:#fff0ca; --class-accent:#996619; }
 .week-tone-3 { --class-bg:#fae3df; --class-accent:#aa5149; }
 .week-tone-4 { --class-bg:#ebe4f8; --class-accent:#805da7; }
+
+.exam [hidden] { display: none !important; }
+.exam-clock output.paused { opacity: .55; }
+.exam-clock .btn { margin-top: .35rem; width: 100%; }
