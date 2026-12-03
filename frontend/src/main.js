@@ -317,7 +317,7 @@ async function consultas() {
 
 function groupsHtml(groups, term = '', state = '') {
   const visible = groups.filter(g => g.tema.toLocaleLowerCase().includes(term.toLocaleLowerCase()) && (!state || g.dudas.some(d => estadoConsulta(d) === state)));
-  return visible.map(g => `<article class="panel"><div class="d-flex justify-content-between"><h2>${esc(g.tema)}</h2><span class="status">${g.dudas.length} consultas</span></div><p class="muted">${esc(account.secciones.find(s => s.id === g.seccionId)?.nombre || 'Sección asignada')} · ${g.dudas.filter(d => estadoConsulta(d) === 'PENDIENTE').length} pendientes</p><details><summary>Ver preguntas relacionadas</summary>${g.dudas.filter(d => !state || estadoConsulta(d) === state).map(d => doubtRow(d, true)).join('')}<button class="btn btn-outline-secondary mt-2" data-group-history="${g.id}">Ver respuestas del grupo</button><div id="group-history-${g.id}" class="preserve mt-3"></div></details>${g.dudas.some(d => d.estado === 'PENDIENTE' && !d.respuestaId) ? `<form data-group-response="${g.id}" class="mt-4"><label class="w-100">Respuesta para las consultas sin atender<textarea class="form-control" name="texto" required maxlength="10000" rows="3"></textarea></label>${button('Enviar respuesta al grupo')}</form>` : '<p class="muted mt-3">Las consultas de este grupo ya fueron atendidas.</p>'}</article>`).join('') || empty('No hay consultas para estos filtros.');
+  return visible.map(g => `<article class="panel" data-grupo="${g.id}"><div class="d-flex justify-content-between"><h2>${esc(g.tema)}</h2><span class="status">${g.dudas.length} consultas</span></div><p class="muted">${esc(account.secciones.find(s => s.id === g.seccionId)?.nombre || 'Sección asignada')} · ${g.dudas.filter(d => estadoConsulta(d) === 'PENDIENTE').length} pendientes</p><details><summary>Ver preguntas relacionadas</summary>${g.dudas.filter(d => !state || estadoConsulta(d) === state).map(d => doubtRow(d, true)).join('')}<button class="btn btn-outline-secondary mt-2" data-group-history="${g.id}">Ver respuestas del grupo</button><div id="group-history-${g.id}" class="preserve mt-3"></div></details>${g.dudas.some(d => d.estado === 'PENDIENTE' && !d.respuestaId) ? `<form data-group-response="${g.id}" class="mt-4"><label class="w-100">Respuesta para las consultas sin atender<textarea class="form-control" name="texto" required maxlength="10000" rows="3"></textarea></label>${button('Enviar respuesta al grupo')}</form>` : '<p class="muted mt-3">Las consultas de este grupo ya fueron atendidas.</p>'}</article>`).join('') || empty('No hay consultas para estos filtros.');
 }
 
 async function banco() {
@@ -832,8 +832,30 @@ function bind(page) {
   const prefix = account.rol === 'DOCENTE' ? '/docente' : '/alumno';
   click('[data-answer]', async b => { const r = await api(`/alumno/dudas/${b.dataset.answer}/respuesta`); document.querySelector(`#detail-${b.dataset.answer}`).textContent = r.texto; });
   click('[data-history]', async b => { const history = await api(`${prefix}/dudas/${b.dataset.history}/historial`); const detalle = document.querySelector(`#detail-${b.dataset.history}`); if (!detalle) return; detalle.innerHTML = `<ol class="doubt-timeline">${history.map(h => `<li><strong>${esc(({ REGISTRADA: 'Consulta enviada', RESPONDIDA: 'Respuesta del docente', RESUELTA: 'Consulta resuelta' })[h.evento] ?? h.evento)}</strong><small>${esc(date(h.fecha))}</small></li>`).join('')}</ol>`; });
-  click('[data-resolve]', async b => { await api(`${prefix}/dudas/${b.dataset.resolve}/resolver`, { method: 'PUT' }); await render(); notice('La consulta quedó resuelta.', true); });
-  form('[data-group-response]', async (values, f) => { await api(`/docente/dudas/grupos/${f.dataset.groupResponse}/respuestas`, { method: 'POST', body: values }); await render(); notice('La respuesta se guardó para las consultas del grupo.', true); });
+  // Refresca solo el grupo (docente) o solo la lista (alumno) afectado; la página no se recarga.
+  const refrescarConsultas = async origen => {
+    const art = origen.closest('[data-grupo]');
+    if (art) {
+      const id = art.dataset.grupo;
+      const dudas = await api(`/docente/dudas/grupos/${id}`);
+      const g = window.umbralGroups.find(x => String(x.id) === id);
+      Object.assign(g, { dudas });
+      const abierto = art.querySelector('details')?.open;
+      art.outerHTML = groupsHtml([g]);
+      const nuevo = document.querySelector(`[data-grupo="${id}"]`);
+      if (abierto) nuevo.querySelector('details').open = true;
+      bind('group-list');
+      return nuevo;
+    }
+    const lista = document.querySelector('#doubts');
+    const dudas = await api('/alumno/dudas');
+    const filtro = document.querySelector('#doubt-state')?.value;
+    lista.innerHTML = dudas.filter(d => !filtro || estadoConsulta(d) === filtro).map(d => doubtRow(d)).join('') || empty('No hay consultas con este estado.');
+    bind('doubts');
+    return lista;
+  };
+  click('[data-resolve]', async b => { await api(`${prefix}/dudas/${b.dataset.resolve}/resolver`, { method: 'PUT' }); const el = await refrescarConsultas(b); const aviso = document.createElement('p'); aviso.className = 'muted mt-2'; aviso.setAttribute('role', 'status'); aviso.textContent = 'La consulta quedó resuelta.'; el.prepend(aviso); });
+  form('[data-group-response]', async (values, f) => { await api(`/docente/dudas/grupos/${f.dataset.groupResponse}/respuestas`, { method: 'POST', body: values }); const el = await refrescarConsultas(f); const aviso = document.createElement('p'); aviso.className = 'muted mt-2'; aviso.setAttribute('role', 'status'); aviso.textContent = 'La respuesta se guardó para las consultas del grupo.'; el.append(aviso); });
   click('[data-group-history]', async b => { const responses = await api(`/docente/dudas/grupos/${b.dataset.groupHistory}/respuestas`); document.querySelector(`#group-history-${b.dataset.groupHistory}`).textContent = responses.map(r => `${date(r.fecha)}\n${r.texto}`).join('\n\n') || 'Todavía no hay respuestas.'; });
   form('#bank-search', async values => { const qs = await api(`/docente/preguntas?${query({ ...values, docenteId: account.id })}`); document.querySelector('#bank-list').innerHTML = bankHtml(qs); bind('bank-list'); });
   form('[data-question]', async (v, f) => {
