@@ -649,3 +649,9 @@ caption{caption-side:top;padding:0 0 12px}
 .exam [hidden] { display: none !important; }
 .exam-clock output.paused { opacity: .55; }
 .exam-clock .btn { margin-top: .35rem; width: 100%; }
+
+.revision h3, .revision p:not(.revision-estado) { color: var(--tinta, #101b3b); }
+.solucion-caja { margin-top: .9rem; padding: .9rem 1.1rem; border: 1px solid #c9d0e2; border-radius: .8rem; background: #fff; color: var(--tinta, #101b3b); }
+.solucion-caja strong { display: block; margin-bottom: .35rem; }
+.solucion-caja p { margin: 0; color: var(--tinta, #101b3b); }
+.solucion-ia { border-color: #e3b93c; background: #fffaf0; }

@@ -491,17 +491,32 @@ function mostrarPractica(panel, estado) {
         <p class="revision-estado">${e.correcta ? '✓ Correcta' : '✕ Incorrecta'}</p>
         <h3 class="preserve">${esc(e.enunciado)}</h3>
         <p>Tu respuesta: ${esc(e.respuesta)}</p>
-        <button type="button" class="btn btn-outline-secondary" data-solucion="${e.preguntaId}">Ver solucionario</button>
-        <div class="preserve mt-3" aria-live="polite"></div></article>`).join('');
+        <div class="d-flex flex-wrap gap-2">
+          <button type="button" class="btn btn-outline-secondary" data-solucion="${e.preguntaId}">Ver solucionario</button>
+          <button type="button" class="btn btn-outline-secondary" data-ia="${e.preguntaId}">✨ Explícame con IA</button></div>
+        <div class="solucion-caja" data-caja="solucion" hidden></div>
+        <div class="solucion-caja solucion-ia" data-caja="ia" hidden></div></article>`).join('');
     panel.querySelector('#new-practice').onclick = () => render();
+    const mostrar = (caja, texto, titulo) => { caja.hidden = false; caja.innerHTML = `<strong>${titulo}</strong><p class="preserve">${esc(texto)}</p>`; };
     panel.querySelectorAll('[data-solucion]').forEach(b => {
       b.onclick = () => perform(b, async () => {
-        const salida = b.nextElementSibling;
+        const caja = b.closest('article').querySelector('[data-caja="solucion"]');
         try {
           const s = await api(`/practicas/preguntas/${b.dataset.solucion}/solucionario`);
-          salida.textContent = [`Respuesta: ${s.respuestaCorrecta}`, s.pasoAPaso, s.explicacionErroresComunes].filter(Boolean).join('\n');
+          mostrar(caja, [`Respuesta: ${s.respuestaCorrecta}`, s.pasoAPaso, s.explicacionErroresComunes].filter(Boolean).join('\n'), 'Solucionario');
         } catch (error) {
-          salida.textContent = error.status === 404 ? 'El docente todavía no ha publicado un solucionario.' : error.message;
+          mostrar(caja, error.status === 404 ? 'El docente todavía no ha publicado un solucionario.' : error.message, 'Solucionario');
+        }
+      });
+    });
+    panel.querySelectorAll('[data-ia]').forEach(b => {
+      b.onclick = () => perform(b, async () => {
+        const caja = b.closest('article').querySelector('[data-caja="ia"]');
+        try {
+          const x = await api(`/practicas/preguntas/${b.dataset.ia}/explicacion`, { method: 'POST' });
+          mostrar(caja, x.explicacion, x.generadaPorIA ? '✨ Explicación con IA' : 'Explicación');
+        } catch (error) {
+          mostrar(caja, error.message, '✨ Explicación con IA');
         }
       });
     });
