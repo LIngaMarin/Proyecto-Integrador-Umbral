@@ -2,7 +2,7 @@ from django.contrib.auth.models import User
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from .models import Perfil
+from .models import Academia, Perfil, Sede
 
 
 def crear_usuario(email, rol, password='clave12345'):
@@ -15,6 +15,8 @@ class UsuariosApiTests(APITestCase):
     def setUp(self):
         crear_usuario('admin@test.pe', Perfil.Rol.ADMIN)
         crear_usuario('docente@test.pe', Perfil.Rol.DOCENTE)
+        academia = Academia.objects.create(nombre='Academia de prueba')
+        self.sede = Sede.objects.create(academia=academia, nombre='Sede de prueba', direccion='Av. Prueba 123')
 
     def login(self, email):
         return self.client.post(
@@ -34,7 +36,18 @@ class UsuariosApiTests(APITestCase):
             'last_name': 'Usuario',
             'password': 'clave12345',
             'rol': 'DOCENTE',
+            'sede': self.sede.id,
         }
+
+    def test_alumno_y_docente_exigen_sede(self):
+        self.autenticar('admin@test.pe')
+        for rol in ('ALUMNO', 'DOCENTE'):
+            datos = self.nuevo_usuario(f'{rol.lower()}.sin.sede@test.pe')
+            datos['rol'] = rol
+            del datos['sede']
+            respuesta = self.client.post('/api/usuarios/', datos, format='json')
+            self.assertEqual(respuesta.status_code, status.HTTP_400_BAD_REQUEST)
+            self.assertIn('sede', respuesta.data)
 
     def test_login_devuelve_token_y_rol(self):
         respuesta = self.login('admin@test.pe')

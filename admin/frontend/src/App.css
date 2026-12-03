@@ -995,3 +995,5 @@ p.vacio {
   grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
   margin-bottom: 0;
 }
+
+.lateral-marca .marca-arco { width: 30px; height: 34px; flex: none; }

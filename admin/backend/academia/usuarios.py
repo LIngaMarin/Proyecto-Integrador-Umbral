@@ -34,6 +34,12 @@ class UsuarioSerializer(serializers.ModelSerializer):
         return password
 
     def validate(self, datos):
+        # Alumnos y docentes pertenecen siempre a una sede (se exige al crear o al cambiarla).
+        if self.instance is None or 'sede' in datos or 'rol' in datos:
+            rol = datos.get('rol', getattr(self.instance, 'rol', None))
+            sede = datos['sede'] if 'sede' in datos else getattr(self.instance, 'sede', None)
+            if rol in (Perfil.Rol.ALUMNO, Perfil.Rol.DOCENTE) and sede is None:
+                raise serializers.ValidationError({'sede': 'Selecciona la sede del alumno o docente.'})
         email = datos.get('user', {}).get('email')
         if email:
             existentes = User.objects.filter(username__iexact=email)

@@ -198,7 +198,7 @@ const SECCIONES = [
       { nombre: 'rol', etiqueta: 'Rol', tipo: 'select', requerido: true, opciones: ROLES },
       {
         nombre: 'sede',
-        etiqueta: 'Sede',
+        etiqueta: 'Sede (obligatoria para alumnos y docentes)',
         tipo: 'select',
         relacion: { endpoint: 'sedes', mostrar: 'nombre' },
       },
@@ -274,6 +274,7 @@ export default function App() {
     <div className="shell">
       <aside className="lateral">
         <div className="lateral-marca">
+          <svg className="marca-arco" viewBox="0 0 24 28" aria-hidden="true" focusable="false"><path d="M3.5 25V12a8.5 8.5 0 0 1 17 0v13" fill="none" stroke="#ffffff" strokeWidth="2.6" strokeLinecap="round" /><path d="M0.5 26.5h23" stroke="#ffc83d" strokeWidth="3" strokeLinecap="round" /></svg>
           <div>
             <strong>Umbral</strong>
             <span>Panel de administración</span>
