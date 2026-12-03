@@ -639,3 +639,7 @@ input {
     padding: 10px 12px;
   }
 }
+
+.marca-arco { width: 30px; height: 34px; flex: none; color: var(--color-primario); }
+.ap-marca { display: inline-flex; align-items: center; gap: 10px; }
+.ap-marca .marca-arco { width: 26px; height: 30px; }
