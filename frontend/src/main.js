@@ -144,7 +144,11 @@ async function render() {
 }
 
 async function cursos() {
-  if (account.rol === 'ALUMNO') return catalogoCursos(await api('/alumno/tandas/cursos'), account.rol);
+  if (account.rol === 'ALUMNO') {
+    const lista = await api('/alumno/tandas/cursos');
+    const conSecciones = lista.map(c => ({ ...c, secciones: c.secciones || account.secciones.filter(s => s.curso_id === c.id).map(s => ({ nombre: s.nombre, docentes: s.docente ? [s.docente] : [] })) }));
+    return catalogoCursos(conSecciones, account.rol);
+  }
   if (account.rol === 'DOCENTE') {
     const asignados = new Map();
     const nombre = [account.perfil?.nombres, account.perfil?.apellidos].filter(Boolean).join(' ') || account.email;

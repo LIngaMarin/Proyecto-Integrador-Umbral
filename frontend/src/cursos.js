@@ -12,7 +12,7 @@ export function catalogoCursos(cursos, rol) {
         <summary><span class="course-image"><img src="/images/${imagenes[i % imagenes.length]}.webp" alt="" loading="lazy"></span>
         <span class="course-copy"><strong>${esc(curso.nombre)}</strong><span aria-hidden="true">+</span></span></summary>
         <div class="course-details">
-        ${curso.secciones.map(s => `<dl><dt>Sección</dt><dd>${esc(s.nombre)}</dd>
+        ${(curso.secciones || []).map(s => `<dl><dt>Sección</dt><dd>${esc(s.nombre)}</dd>
           <dt>${s.docentes.length === 1 ? 'Docente' : 'Docentes'}</dt><dd>${esc(s.docentes.join(', ') || 'Por asignar')}</dd></dl>`).join('')}
         <a href="${destino}" aria-label="${rol === 'ALUMNO' ? 'Practicar' : 'Ver horario de'} ${esc(curso.nombre)}">
           ${rol === 'ALUMNO' ? 'Ir a practicar' : 'Ver horario'} ${icon('arrow')}</a></div>
