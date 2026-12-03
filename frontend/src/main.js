@@ -53,9 +53,10 @@ async function perform(element, operation) {
   try { await operation(); } catch (error) { notice(error.message); }
   finally {
     if (element.isConnected) {
-      element.disabled = false;
       element.removeAttribute('aria-busy');
-      if (isButton) element.innerHTML = original;
+      // Un botón marcado como "listo" queda desactivado con su texto final.
+      if (element.dataset.listo === '1') { element.disabled = true; if (isButton) element.textContent = element.dataset.textoFinal || original; }
+      else { element.disabled = false; if (isButton) element.innerHTML = element.dataset.textoFinal || original; }
     }
   }
 }
@@ -332,8 +333,10 @@ D) 8
 Correcta: B</pre><p>Los niveles admitidos son FACIL, INTERMEDIO y DIFICIL. Las imágenes escaneadas necesitan convertirse en texto antes de importar.</p></details></article><form id="bank-search" class="filters panel">${field('Tema', 'tema')}<label>Dificultad<select class="form-select" name="dificultad"><option value="">Todas</option>${levels}</select></label>${button('Filtrar')}</form><div id="bank-list">${bankHtml(questions)}</div>`;
 }
 
+const event_submitter = f => f.querySelector('.actions button:not([type="button"])');
+
 function bankHtml(questions) {
-  return questions.map(p => `<article class="panel"><div class="d-flex justify-content-between"><h2>${esc(p.tema)}</h2>${badge(p.estado)}</div><form data-question="${p.id}"><label class="w-100">Enunciado<textarea class="form-control" name="enunciado" required>${esc(p.enunciado)}</textarea></label><div class="filters mt-2">${field('Tema', 'tema', 'text', `required value="${esc(p.tema)}"`)}<label>Dificultad<select class="form-select" name="dificultad">${['FACIL', 'INTERMEDIO', 'DIFICIL'].map(l => `<option ${l === p.dificultad ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div><label class="w-100 mt-3">Opciones (una por línea)<textarea class="form-control" name="opciones" required>${esc(p.opciones.join('\n'))}</textarea></label>${field('Respuesta correcta', 'respuestaCorrecta', 'text', `required value="${esc(p.respuestaCorrecta)}"`)}<div class="actions">${button('Guardar y aprobar')}<button type="button" class="btn btn-outline-secondary" data-solution="${p.id}">Generar solucionario</button><button type="button" class="btn btn-outline-secondary" data-review-solution="${p.id}">Revisar solucionario</button><button type="button" class="btn btn-outline-secondary" data-variant="${p.id}">Crear variante de ecuación</button></div></form><form data-reject="${p.id}" class="filters mt-3">${field('Motivo de rechazo', 'motivoRechazo', 'text', 'required maxlength="255"')}<button class="btn btn-outline-danger">Rechazar</button></form><div id="solution-${p.id}" class="preserve mt-3"></div></article>`).join('') || empty('No se encontraron preguntas.');
+  return questions.map(p => `<article class="panel" data-pregunta="${p.id}"><div class="d-flex justify-content-between"><h2>${esc(p.tema)}</h2>${badge(p.estado)}</div><form data-question="${p.id}"><label class="w-100">Enunciado<textarea class="form-control" name="enunciado" required>${esc(p.enunciado)}</textarea></label><div class="filters mt-2">${field('Tema', 'tema', 'text', `required value="${esc(p.tema)}"`)}<label>Dificultad<select class="form-select" name="dificultad">${['FACIL', 'INTERMEDIO', 'DIFICIL'].map(l => `<option ${l === p.dificultad ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div><label class="w-100 mt-3">Opciones (una por línea)<textarea class="form-control" name="opciones" required>${esc(p.opciones.join('\n'))}</textarea></label>${field('Respuesta correcta', 'respuestaCorrecta', 'text', `required value="${esc(p.respuestaCorrecta)}"`)}<div class="actions">${button(p.estado === 'APROBADA' ? 'Guardar cambios' : 'Guardar y aprobar')}<button type="button" class="btn btn-outline-secondary" data-solution="${p.id}">Generar solucionario</button><button type="button" class="btn btn-outline-secondary" data-review-solution="${p.id}">Revisar solucionario</button><button type="button" class="btn btn-outline-secondary" data-variant="${p.id}">Crear variante de ecuación</button></div></form><form data-reject="${p.id}" class="filters mt-3">${field('Motivo de rechazo', 'motivoRechazo', 'text', 'required maxlength="255"')}<button class="btn btn-outline-danger">Rechazar</button></form><div id="solution-${p.id}" class="preserve mt-3"></div><p class="muted mt-2" id="aviso-${p.id}" role="status" aria-live="polite"></p></article>`).join('') || empty('No se encontraron preguntas.');
 }
 
 async function resultados() {
@@ -732,7 +735,14 @@ function bind(page) {
   });
   click('[data-variant]',async b=>{
     await api(`/docente/preguntas/${b.dataset.variant}/variantes?${query({docenteId:account.id})}`,{method:'POST'});
-    await render();notice('La variante se guardó para revisión.',true);
+    // Solo se agrega la variante nueva debajo de su pregunta; el resto de la lista no se recarga.
+    const todas=await api(`/docente/preguntas?${query({docenteId:account.id})}`);
+    const origen=document.querySelector(`[data-pregunta="${b.dataset.variant}"]`);
+    const existentes=new Set([...document.querySelectorAll('[data-pregunta]')].map(e=>e.dataset.pregunta));
+    const nuevas=todas.filter(q=>!existentes.has(String(q.id)));
+    if(origen&&nuevas.length){origen.insertAdjacentHTML('afterend',bankHtml(nuevas));bind('bank-list');}
+    const aviso=document.querySelector(`#aviso-${b.dataset.variant}`);
+    if(aviso)aviso.textContent='Variante creada: aparece justo debajo, en estado PENDIENTE.';
   });
   form('#new-class', async values => { const s = account.secciones[Number(values.seccion)]; await api('/docente/clases', { method: 'POST', body: { seccionId: s.id, titulo: values.titulo, fin: values.fin + ':00' } }); await render(); notice('La clase fue programada.', true); });
   click('[data-close-class]', async b => { await api(`/docente/clases/${b.dataset.closeClass}/cerrar`, { method: 'PUT' }); await render(); notice('Asistencia cerrada. Los avisos están disponibles para los apoderados vinculados.', true); });
@@ -815,14 +825,29 @@ function bind(page) {
   form('[data-question]', async (v, f) => {
     const opciones = v.opciones.split('\n').map(o => o.trim()).filter(Boolean);
     if (opciones.length < 2 || !opciones.includes(v.respuestaCorrecta)) throw new Error('Introduce al menos dos opciones y una respuesta correcta que coincida con una opción.');
-    await api(`/docente/preguntas/${f.dataset.question}/aprobar`, { method: 'PUT', body: { ...v, opciones } }); await render(); notice('Pregunta guardada y aprobada.', true);
+    await api(`/docente/preguntas/${f.dataset.question}/aprobar`, { method: 'PUT', body: { ...v, opciones } });
+    const art = f.closest('article');
+    const insignia = art.querySelector('.status');
+    insignia.textContent = 'APROBADA'; insignia.classList.remove('pending');
+    if (event_submitter(f)) event_submitter(f).dataset.textoFinal = 'Guardar cambios';
+    art.querySelector('.d-flex h2').textContent = v.tema;
+    art.querySelector(`#aviso-${f.dataset.question}`).textContent = 'Cambios guardados. La pregunta está aprobada.';
   });
   form('[data-reject]', async (values, f) => { await api(`/docente/preguntas/${f.dataset.reject}/rechazar`, { method: 'PUT', body: values }); await render(); notice('Pregunta rechazada.', true); });
-  click('[data-solution]', async b => { const s = await api(`/docente/preguntas/${b.dataset.solution}/solucionario`, { method: 'POST' }); document.querySelector(`#solution-${b.dataset.solution}`).textContent = `Solucionario ${s.id} · ${s.estado}\n${s.pasoAPaso}`; });
+  click('[data-solution]', async b => {
+    const id = b.dataset.solution, salida = document.querySelector(`#solution-${id}`);
+    let existente = null;
+    try { existente = await api(`/docente/preguntas/${id}/solucionario`); } catch { /* aún no existe: se genera */ }
+    const s = existente ?? await api(`/docente/preguntas/${id}/solucionario`, { method: 'POST' });
+    salida.innerHTML = `<p><strong>${existente ? 'Ya tiene solucionario' : 'Solucionario generado'}</strong> · ${esc(s.estado)}</p><p class="preserve">${esc(s.pasoAPaso)}</p>`;
+    b.dataset.listo = '1'; b.dataset.textoFinal = 'Solucionario generado';
+  });
   click('[data-review-solution]', async b => {
     const s = await api(`/docente/preguntas/${b.dataset.reviewSolution}/solucionario`);
     document.querySelector(`#solution-${b.dataset.reviewSolution}`).innerHTML = `<p>${esc(s.estado)}</p><p class="preserve">${esc(s.pasoAPaso)}</p>${s.estado === 'BORRADOR' ? button('Aprobar solucionario revisado', `data-approve-solution="${s.id}"`) : ''}`;
     bind('solution-review');
+    const generar = b.closest('form')?.querySelector('[data-solution]');
+    if (generar) { generar.disabled = true; generar.dataset.listo = '1'; generar.dataset.textoFinal = 'Solucionario generado'; generar.textContent = 'Solucionario generado'; }
   });
   click('[data-approve-solution]', async b => {
     await api(`/docente/solucionarios/${b.dataset.approveSolution}/aprobar`, { method: 'PUT' });
