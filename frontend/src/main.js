@@ -761,10 +761,10 @@ function bind(page) {
   click('[data-close-class]', async b => { await api(`/docente/clases/${b.dataset.closeClass}/cerrar`, { method: 'PUT' }); await refrescarClases('Asistencia cerrada. Los avisos están disponibles para los apoderados vinculados.'); });
   click('[data-class-students]', async b => {
     const alumnos = await api(`/docente/clases/${b.dataset.classStudents}/alumnos`);
-    document.querySelector(`#class-${b.dataset.classStudents}`).innerHTML = alumnos.map(a => `<div class="d-flex justify-content-between align-items-center question"><span>${esc([a.first_name, a.last_name].filter(Boolean).join(' ') || a.email)}</span>${a.presente ? badge('PRESENTE') : b.dataset.classClosed === 'true' ? badge('SIN ASISTENCIA') : `<button class="btn btn-outline-secondary" data-presente="${a.id}" data-class-id="${b.dataset.classStudents}">Registrar presente</button>`}</div>`).join('') || empty('No hay alumnos matriculados.');
+    document.querySelector(`#class-${b.dataset.classStudents}`).innerHTML = alumnos.map(a => `<div class="d-flex justify-content-between align-items-center question"><span>${esc([a.first_name, a.last_name].filter(Boolean).join(' ') || a.email)}</span>${a.presente ? badge('PRESENTE') : b.dataset.classClosed === 'true' ? badge('FALTA') : `<span class="d-flex align-items-center gap-3"><small class="muted">Sin registrar: se contará falta al cerrar</small><button class="btn btn-outline-secondary" data-presente="${a.id}" data-class-id="${b.dataset.classStudents}">Registrar presente</button></span>`}</div>`).join('') || empty('No hay alumnos matriculados.');
     bind('attendance-list');
   });
-  click('[data-presente]', async b => { await api(`/docente/clases/${b.dataset.classId}/presentes/${b.dataset.presente}`, { method: 'PUT' }); b.outerHTML = badge('PRESENTE'); });
+  click('[data-presente]', async b => { await api(`/docente/clases/${b.dataset.classId}/presentes/${b.dataset.presente}`, { method: 'PUT' }); b.parentElement.replaceWith(Object.assign(document.createElement('span'), { innerHTML: badge('PRESENTE') })); });
   const continuar = document.querySelector('#resume-practice');
   if (continuar) continuar.onclick = () => mostrarPractica(document.querySelector('#questions'), practicaActiva);
   click('#close-practice', async b => {
