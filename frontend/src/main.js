@@ -259,8 +259,24 @@ async function cuenta() {
     </section><section class="panel"><h2>${vinculos.titulo}</h2>
     ${vinculos.filas.map(([primario, secundario]) => `<div class="profile-row"><strong>${esc(primario)}</strong>
       <span>${esc(secundario)}</span></div>`).join('') || empty(vinculos.vacio)}
-    </section></div>`;
+    </section></div>
+    <section class="panel" aria-labelledby="clave-titulo"><h2 id="clave-titulo">Cambiar contraseña</h2>
+      <p class="muted">Escribe tu contraseña actual y la nueva dos veces. Debe tener al menos 8 caracteres.</p>
+      <form id="change-password" class="password-form" novalidate>
+        ${campoClave('Contraseña actual', 'actual', 'current-password')}
+        ${campoClave('Contraseña nueva', 'nueva', 'new-password')}
+        ${campoClave('Repite la contraseña nueva', 'confirmar', 'new-password')}
+        <p class="contact-error" id="password-error" role="alert"></p>
+        <div class="actions">${button('Cambiar contraseña', 'type="submit"')}</div>
+        <p class="muted" id="password-ok" role="status"></p>
+      </form></section>`;
 }
+
+/** Campo de contraseña con botón de ojo para mostrarla u ocultarla. */
+const campoClave = (etiqueta, nombre, auto) => `<label class="password-field"><span>${etiqueta}</span>
+  <span class="password-input"><input class="form-control" type="password" name="${nombre}" autocomplete="${auto}" maxlength="128" required>
+  <button type="button" class="eye-toggle" aria-label="Mostrar contraseña" aria-pressed="false" data-eye>
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>`;
 
 async function practicas() {
   if (!['ALUMNO', 'VISITANTE'].includes(account.rol)) return empty('Esta sección está disponible para alumnos.');
@@ -689,6 +705,34 @@ function bind(page) {
       salida.textContent = e.status === 404 ? 'El docente aún no ha publicado el solucionario.' : e.message;
     }
   });
+  document.querySelectorAll('[data-eye]').forEach(b => {
+    b.onclick = () => {
+      const input = b.parentElement.querySelector('input');
+      const ver = input.type === 'password';
+      input.type = ver ? 'text' : 'password';
+      b.setAttribute('aria-label', ver ? 'Ocultar contraseña' : 'Mostrar contraseña');
+      b.setAttribute('aria-pressed', String(ver));
+      b.classList.toggle('on', ver);
+    };
+  });
+  const cambioClave = document.querySelector('#change-password');
+  if (cambioClave) cambioClave.onsubmit = event => {
+    event.preventDefault();
+    const error = document.querySelector('#password-error'), ok = document.querySelector('#password-ok');
+    const v = Object.fromEntries(new FormData(cambioClave));
+    error.textContent = ''; ok.textContent = '';
+    if (!v.actual || !v.nueva) { error.textContent = 'Completa todos los campos.'; return; }
+    if (v.nueva.length < 8) { error.textContent = 'La contraseña nueva debe tener al menos 8 caracteres.'; return; }
+    if (v.nueva !== v.confirmar) { error.textContent = 'Las dos contraseñas nuevas no coinciden.'; return; }
+    if (v.nueva === v.actual) { error.textContent = 'La contraseña nueva debe ser distinta de la actual.'; return; }
+    return perform(event.submitter, async () => {
+      try {
+        await api('/cuenta/clave', { method: 'PUT', body: { claveActual: v.actual, claveNueva: v.nueva } });
+        cambioClave.reset();
+        ok.textContent = 'Tu contraseña fue actualizada.';
+      } catch (e) { error.textContent = e.message; }
+    });
+  };
   const editor = document.querySelector('#profile-edit');
   if (editor) {
     const formulario = editor.querySelector('form');

@@ -655,3 +655,11 @@ caption{caption-side:top;padding:0 0 12px}
 .solucion-caja strong { display: block; margin-bottom: .35rem; }
 .solucion-caja p { margin: 0; color: var(--tinta, #101b3b); }
 .solucion-ia { border-color: #e3b93c; background: #fffaf0; }
+
+.password-form{display:grid;gap:14px;max-width:460px}
+.password-field>span:first-child{display:block;font-weight:650;margin-bottom:4px}
+.password-input{position:relative;display:block}
+.password-input .form-control{padding-right:48px}
+.eye-toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:var(--suave,#5b6585);padding:6px;border-radius:8px;cursor:pointer;line-height:0}
+.eye-toggle:hover,.eye-toggle.on{color:var(--tinta,#101b3b);background:#eef0f7}
+.eye-toggle.on svg path:first-child{stroke-dasharray:none}
