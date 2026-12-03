@@ -24,6 +24,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -32,6 +34,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.umbral.app.AppContainer
+import com.umbral.app.data.remote.CambiarClaveDto
 import com.umbral.app.data.remote.CuentaDto
 import com.umbral.app.data.remote.ContactoDto
 import kotlinx.coroutines.CancellationException
@@ -47,7 +50,31 @@ private data class CuentaEstado(
     val guardado: Boolean = false,
 )
 
+private data class ClaveEstado(val enCurso: Boolean = false, val error: String? = null, val listo: Boolean = false)
+
 private class CuentaViewModel(private val app: AppContainer) : ViewModel() {
+    private val _clave = MutableStateFlow(ClaveEstado())
+    val clave = _clave.asStateFlow()
+
+    fun cambiarClave(actual: String, nueva: String) {
+        if (_clave.value.enCurso) return
+        _clave.value = ClaveEstado(enCurso = true)
+        viewModelScope.launch {
+            try {
+                app.api.cambiarClave(CambiarClaveDto(actual, nueva))
+                _clave.value = ClaveEstado(listo = true)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                if (error is HttpException && error.code() == 401) app.cerrarSesion()
+                _clave.value = ClaveEstado(
+                    error = if (error is HttpException && error.code() == 400) "La contraseña actual es incorrecta."
+                    else "No se pudo cambiar la contraseña. Inténtalo de nuevo.",
+                )
+            }
+        }
+    }
+
     private val _estado = MutableStateFlow(CuentaEstado())
     val estado = _estado.asStateFlow()
 
@@ -116,6 +143,7 @@ fun CuentaScreen(onVolver: () -> Unit) {
                         }) { Text("Actualizar datos") }
                         if (estado.guardado && !editar) Text("Cambios guardados.")
                     }
+                    TarjetaCambiarClave(vm)
                     TextButton(onClick = vm::cargar, enabled = !estado.enCurso) { Text("Recargar datos") }
                     if (estado.error != null && !editar && !estado.guardado) {
                         Text(estado.error.orEmpty(), color = MaterialTheme.colorScheme.error)
@@ -159,4 +187,46 @@ fun CuentaScreen(onVolver: () -> Unit) {
 private fun DatoGuardado(etiqueta: String, valor: String) {
     Text(etiqueta, style = MaterialTheme.typography.labelMedium)
     Text(valor.ifBlank { "Sin registrar" }, fontWeight = FontWeight.SemiBold)
+}
+
+@Composable
+private fun TarjetaCambiarClave(vm: CuentaViewModel) {
+    val estado by vm.clave.collectAsStateWithLifecycle()
+    var actual by rememberSaveable { mutableStateOf("") }
+    var nueva by rememberSaveable { mutableStateOf("") }
+    var repetir by rememberSaveable { mutableStateOf("") }
+    var ver by rememberSaveable { mutableStateOf(false) }
+    var aviso by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(estado.listo) {
+        if (estado.listo) { actual = ""; nueva = ""; repetir = ""; aviso = "Tu contraseña fue actualizada." }
+    }
+    Tarjeta {
+        Text("Cambiar contraseña", style = MaterialTheme.typography.titleLarge)
+        Text("Escribe tu contraseña actual y la nueva dos veces (mínimo 8 caracteres).", style = MaterialTheme.typography.bodySmall)
+        val transformacion = if (ver) VisualTransformation.None else PasswordVisualTransformation()
+        val ojo: @Composable () -> Unit = { TextButton(onClick = { ver = !ver }) { Text(if (ver) "Ocultar" else "Ver") } }
+        OutlinedTextField(actual, { if (it.length <= 128) actual = it }, modifier = Modifier.fillMaxWidth(),
+            label = { Text("Contraseña actual") }, singleLine = true, enabled = !estado.enCurso,
+            visualTransformation = transformacion, trailingIcon = ojo,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
+        OutlinedTextField(nueva, { if (it.length <= 128) nueva = it }, modifier = Modifier.fillMaxWidth(),
+            label = { Text("Contraseña nueva") }, singleLine = true, enabled = !estado.enCurso,
+            visualTransformation = transformacion, trailingIcon = ojo,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
+        OutlinedTextField(repetir, { if (it.length <= 128) repetir = it }, modifier = Modifier.fillMaxWidth(),
+            label = { Text("Repite la contraseña nueva") }, singleLine = true, enabled = !estado.enCurso,
+            visualTransformation = transformacion, trailingIcon = ojo,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
+        val problema = when {
+            nueva.isNotEmpty() && nueva.length < 8 -> "La contraseña nueva debe tener al menos 8 caracteres."
+            repetir.isNotEmpty() && nueva != repetir -> "Las dos contraseñas nuevas no coinciden."
+            else -> null
+        }
+        (problema ?: estado.error)?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        if (aviso != null && problema == null && estado.error == null) Text(aviso.orEmpty())
+        Button(
+            enabled = !estado.enCurso && actual.isNotEmpty() && nueva.length >= 8 && nueva == repetir && nueva != actual,
+            onClick = { aviso = null; vm.cambiarClave(actual, nueva) },
+        ) { Text(if (estado.enCurso) "Guardando…" else "Cambiar contraseña") }
+    }
 }

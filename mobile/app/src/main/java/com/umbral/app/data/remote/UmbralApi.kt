@@ -29,6 +29,9 @@ interface UmbralApi {
     @PUT("api/cuenta/contacto")
     suspend fun actualizarContacto(@Body datos: ContactoDto)
 
+    @PUT("api/cuenta/clave")
+    suspend fun cambiarClave(@Body datos: CambiarClaveDto)
+
     // Web y Android leen y mutan la misma práctica persistida del alumno.
     @GET("api/alumno/tandas/cursos")
     suspend fun cursosPractica(): List<CursoTandaDto>

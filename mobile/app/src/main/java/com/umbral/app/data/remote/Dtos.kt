@@ -29,6 +29,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable data class CuentaDto(val email: String, val perfil: ContactoDto)
 @Serializable data class ContactoDto(val telefono: String, val intereses: String)
+@Serializable data class CambiarClaveDto(val claveActual: String, val claveNueva: String)
 
 @Serializable data class ClaseDto(
     val id: Int, val curso: String, val seccion: String, val aula: String, val sede: String,
